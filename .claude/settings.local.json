@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C /c/Users/teaga/OneDrive/Documents/GitHub/freefoodnearme log --oneline -10)",
+      "Read(//c/Users/teaga/OneDrive/Documents/GitHub/**)",
+      "Bash(npx create-expo-app@latest freefoodnearme-temp --template blank-typescript)",
+      "Bash(npx expo *)",
+      "Bash(npm install *)",
+      "Bash(npx tsc *)",
+      "mcp__desktop-automation__focus_window",
+      "Bash(taskkill //F //IM node.exe)",
+      "Bash(npm run *)",
+      "mcp__desktop-automation__cdp_navigate",
+      "mcp__desktop-automation__cdp_connect",
+      "mcp__desktop-automation__take_screenshot"
+    ]
+  }
+}
