@@ -1,0 +1,54 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+```bash
+npm start          # Expo dev server (scan QR with Expo Go)
+npm run android    # Launch on Android emulator/device
+npm run ios        # Launch on iOS simulator
+npm run web        # Launch in browser
+```
+
+No test runner or lint script is configured.
+
+## Architecture
+
+**Free Food Near Me** is an Expo (React Native) app that helps users find, favorite, and crowdsource local food pantries. It uses expo-router for file-based navigation.
+
+### Directory split
+
+- `app/` — expo-router route files only (no logic here)
+- `src/` — all application logic, components, and data access
+
+### Routing (`app/`)
+
+Four tabs defined in `app/(tabs)/_layout.tsx`:
+- `discovery/` — map + list of pantries; `[id].tsx` is the detail screen, `add.tsx` is the submission form
+- `favorites/` — saved pantries (persisted via SQLite)
+- `upload/` — camera/image-picker to photograph pantry inventory
+- `chat/` — AI assistant powered by local Ollama
+
+### Data layer (`src/db/`)
+
+Uses **expo-sqlite** with a hand-rolled migration system (`migrations.ts`). Three tables: `pantries`, `favorites`, `inventory`. `client.ts` / `client.web.ts` are platform-split database clients (web uses a different SQLite driver).
+
+### State management (`src/store/`)
+
+Zustand stores:
+- `pantryStore` — pantry list and filters
+- `favoritesStore` — favorite pantry IDs, loaded from SQLite on app start
+- `chatStore` — chat message history
+
+### AI / Chat (`src/services/`)
+
+`ollamaClient.ts` calls a local **Ollama** instance at `http://localhost:11434` using the `gemma4` model with tool-calling support. For native builds, change `OLLAMA_BASE` to your machine's LAN IP. `aiChatMock.ts` and `gemma4Mock.ts` are mock fallbacks for development without Ollama running.
+
+### Platform variants
+
+Files ending in `.web.ts` / `.web.tsx` are automatically resolved on web by Metro (e.g. `MapView.web.tsx` replaces the native `react-native-maps` component with a leaflet-based fallback).
+
+### Theme
+
+All colors, font sizes, and spacing live in `src/theme.ts` — import from there rather than hardcoding values.

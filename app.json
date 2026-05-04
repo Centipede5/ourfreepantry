@@ -1,8 +1,9 @@
 {
   "expo": {
-    "name": "freefoodnearme-temp",
-    "slug": "freefoodnearme-temp",
+    "name": "Free Food Near Me",
+    "slug": "freefoodnearme",
     "version": "1.0.0",
+    "scheme": "freefoodnearme",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -13,7 +14,8 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pikerush.freefoodnearme"
     },
     "android": {
       "adaptiveIcon": {
@@ -21,10 +23,30 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "package": "com.pikerush.freefoodnearme"
     },
     "web": {
+      "bundler": "metro",
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-sqlite",
+      [
+        "expo-camera",
+        { "cameraPermission": "Needed to photograph pantry inventory." }
+      ],
+      [
+        "expo-image-picker",
+        { "photosPermission": "Needed to select pantry photos." }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Used to find nearby food pantries."
+        }
+      ]
+    ]
   }
 }

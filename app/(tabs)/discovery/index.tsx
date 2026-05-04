@@ -1,0 +1,175 @@
+import { useState, useMemo } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  Pressable,
+  Platform,
+  SafeAreaView,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { usePantries } from '../../../src/hooks/usePantries';
+import { useLocation } from '../../../src/hooks/useLocation';
+import { useInventory } from '../../../src/hooks/useInventory';
+import SearchBar from '../../../src/components/SearchBar';
+import PantryCard from '../../../src/components/PantryCard';
+import MapView from '../../../src/components/MapView';
+import { colors, spacing, radii, fontSize, fontWeight } from '../../../src/theme';
+import type { Pantry } from '../../../src/types/pantry';
+
+function PantryCardWithInventory({
+  pantry,
+  distance,
+  onPress,
+}: {
+  pantry: Pantry;
+  distance?: number;
+  onPress: () => void;
+}) {
+  const { inventory } = useInventory(pantry.id);
+  return (
+    <PantryCard pantry={pantry} inventory={inventory} distance={distance} onPress={onPress} />
+  );
+}
+
+export default function DiscoveryScreen() {
+  const router = useRouter();
+  const [search, setSearch] = useState('');
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('map');
+  const { pantries, loading, invalidate } = usePantries(search);
+  const { coords, getDistance } = useLocation();
+
+  useFocusEffect(useCallback(() => { invalidate(); }, []));
+
+  const sorted = useMemo(
+    () =>
+      [...pantries].sort(
+        (a, b) => getDistance(a.lat, a.lng) - getDistance(b.lat, b.lng)
+      ),
+    [pantries, coords]
+  );
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Food Near You</Text>
+        <View style={styles.headerButtons}>
+          <Pressable
+            style={styles.toggleBtn}
+            onPress={() => setViewMode(viewMode === 'list' ? 'map' : 'list')}
+          >
+            <Ionicons
+              name={viewMode === 'list' ? 'map-outline' : 'list-outline'}
+              size={20}
+              color={colors.primary}
+            />
+          </Pressable>
+          <Pressable
+            style={[styles.toggleBtn, styles.addBtn]}
+            onPress={() => router.push('/(tabs)/discovery/add' as never)}
+          >
+            <Ionicons name="add" size={22} color={colors.surface} />
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.searchWrap}>
+        <SearchBar value={search} onChangeText={setSearch} />
+      </View>
+
+      {viewMode === 'list' ? (
+        <FlatList
+          data={sorted}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={({ item }) => (
+            <PantryCardWithInventory
+              pantry={item}
+              distance={getDistance(item.lat, item.lng)}
+              onPress={() => router.push(`/(tabs)/discovery/${item.id}` as never)}
+            />
+          )}
+          ListEmptyComponent={
+            !loading ? (
+              <View style={styles.empty}>
+                <Ionicons name="leaf-outline" size={40} color={colors.textMuted} />
+                <Text style={styles.emptyText}>
+                  {search ? 'No pantries match your search.' : 'No pantries found nearby.'}
+                </Text>
+              </View>
+            ) : null
+          }
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+        />
+      ) : (
+        <MapView
+          pantries={sorted}
+          centerLat={coords.lat}
+          centerLng={coords.lng}
+          onMarkerPress={(p) => router.push(`/(tabs)/discovery/${p.id}` as never)}
+          style={styles.map}
+        />
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingTop: Platform.OS === 'android' ? spacing.xl : spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  title: {
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.bold,
+    color: colors.text,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  toggleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.full,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addBtn: {
+    backgroundColor: colors.primary,
+  },
+  searchWrap: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  list: {
+    paddingBottom: spacing.xl,
+  },
+  map: {
+    flex: 1,
+  },
+  empty: {
+    alignItems: 'center',
+    paddingTop: spacing.xxl,
+    gap: spacing.md,
+  },
+  emptyText: {
+    fontSize: fontSize.md,
+    color: colors.textMuted,
+    textAlign: 'center',
+    paddingHorizontal: spacing.xl,
+  },
+});

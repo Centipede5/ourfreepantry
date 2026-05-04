@@ -1,0 +1,271 @@
+import { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  Pressable,
+  Image,
+  ScrollView,
+  SafeAreaView,
+  Platform,
+  Alert,
+  KeyboardAvoidingView,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
+import { insertPantry } from '../../../src/db/pantries';
+import { colors, spacing, radii, fontSize, fontWeight } from '../../../src/theme';
+import { useLocation } from '../../../src/hooks/useLocation';
+import { usePantryStore } from '../../../src/store/pantryStore';
+
+export default function AddPantryScreen() {
+  const router = useRouter();
+  const { coords } = useLocation();
+
+  const bumpPantries = usePantryStore((s) => s.bump);
+  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
+  const [description, setDescription] = useState('');
+  const [imageUri, setImageUri] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function pickImage() {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow photo access to add a pantry image.');
+      return;
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    if (!res.canceled && res.assets[0]) setImageUri(res.assets[0].uri);
+  }
+
+  async function takePhoto() {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow camera access to photograph the pantry.');
+      return;
+    }
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.8 });
+    if (!res.canceled && res.assets[0]) setImageUri(res.assets[0].uri);
+  }
+
+  async function geocodeAddress(addr: string): Promise<{ lat: number; lng: number }> {
+    try {
+      const results = await Location.geocodeAsync(addr);
+      if (results.length > 0) {
+        return { lat: results[0].latitude, lng: results[0].longitude };
+      }
+    } catch {
+      // geocoding not supported on web — fall through to default
+    }
+    return { lat: coords.lat, lng: coords.lng };
+  }
+
+  async function save() {
+    if (!name.trim()) {
+      Alert.alert('Name required', 'Please enter a name for the pantry.');
+      return;
+    }
+    if (!address.trim()) {
+      Alert.alert('Address required', 'Please enter an address so others can find it.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const { lat, lng } = await geocodeAddress(address.trim());
+      insertPantry(name.trim(), address.trim(), lat, lng, description.trim());
+      bumpPantries();
+      router.back();
+    } catch (e) {
+      Alert.alert('Error', 'Could not save the pantry. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={22} color={colors.text} />
+          </Pressable>
+          <Text style={styles.title}>Add Pantry</Text>
+          <Pressable
+            style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
+            onPress={save}
+            disabled={saving}
+          >
+            <Text style={styles.saveBtnText}>{saving ? 'Saving…' : 'Save'}</Text>
+          </Pressable>
+        </View>
+
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Image picker */}
+          <Pressable style={styles.imagePicker} onPress={pickImage}>
+            {imageUri ? (
+              <Image source={{ uri: imageUri }} style={styles.imagePreview} resizeMode="cover" />
+            ) : (
+              <View style={styles.imagePlaceholder}>
+                <Ionicons name="camera" size={36} color={colors.textMuted} />
+                <Text style={styles.imagePlaceholderText}>Add Photo</Text>
+              </View>
+            )}
+          </Pressable>
+
+          {imageUri && (
+            <View style={styles.imageActions}>
+              <Pressable style={styles.imageActionBtn} onPress={pickImage}>
+                <Ionicons name="images-outline" size={16} color={colors.primary} />
+                <Text style={styles.imageActionText}>Change</Text>
+              </Pressable>
+              <Pressable style={styles.imageActionBtn} onPress={takePhoto}>
+                <Ionicons name="camera-outline" size={16} color={colors.primary} />
+                <Text style={styles.imageActionText}>Retake</Text>
+              </Pressable>
+              <Pressable style={styles.imageActionBtn} onPress={() => setImageUri(null)}>
+                <Ionicons name="trash-outline" size={16} color={colors.error} />
+                <Text style={[styles.imageActionText, { color: colors.error }]}>Remove</Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* Form fields */}
+          <View style={styles.field}>
+            <Text style={styles.label}>
+              Name <Text style={styles.required}>*</Text>
+            </Text>
+            <TextInput
+              style={styles.input}
+              value={name}
+              onChangeText={setName}
+              placeholder="e.g. Cheltenham Community Pantry"
+              placeholderTextColor={colors.textMuted}
+              returnKeyType="next"
+              autoCapitalize="words"
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>
+              Address <Text style={styles.required}>*</Text>
+            </Text>
+            <TextInput
+              style={styles.input}
+              value={address}
+              onChangeText={setAddress}
+              placeholder="e.g. 123 Main St, Philadelphia, PA 19103"
+              placeholderTextColor={colors.textMuted}
+              returnKeyType="next"
+              autoCapitalize="words"
+              autoCorrect={false}
+            />
+            <Text style={styles.hint}>Used to show this pantry on the map.</Text>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Description</Text>
+            <TextInput
+              style={[styles.input, styles.multiline]}
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Hours, languages spoken, anything helpful…"
+              placeholderTextColor={colors.textMuted}
+              multiline
+              numberOfLines={3}
+              returnKeyType="done"
+            />
+          </View>
+
+          <View style={styles.notice}>
+            <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
+            <Text style={styles.noticeText}>
+              After saving, go to the Upload tab to photograph and log this pantry's stock.
+            </Text>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingTop: Platform.OS === 'android' ? spacing.xl : spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  backBtn: {
+    width: 40, height: 40, borderRadius: radii.full,
+    backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
+  },
+  title: { fontSize: fontSize.lg, fontWeight: fontWeight.bold, color: colors.text },
+  saveBtn: {
+    backgroundColor: colors.primary, borderRadius: radii.full,
+    paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2,
+  },
+  saveBtnDisabled: { opacity: 0.5 },
+  saveBtnText: { color: colors.surface, fontWeight: fontWeight.semibold, fontSize: fontSize.md },
+
+  scroll: { flex: 1 },
+  content: { padding: spacing.md, paddingBottom: spacing.xxl },
+
+  imagePicker: {
+    width: '100%', height: 200, borderRadius: radii.lg,
+    overflow: 'hidden', marginBottom: spacing.sm,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 2, borderColor: colors.border, borderStyle: 'dashed',
+  },
+  imagePreview: { width: '100%', height: '100%' },
+  imagePlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  imagePlaceholderText: { fontSize: fontSize.md, color: colors.textMuted },
+
+  imageActions: {
+    flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md,
+  },
+  imageActionBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
+    paddingHorizontal: spacing.sm, paddingVertical: spacing.xs,
+    backgroundColor: colors.surface, borderRadius: radii.md,
+    borderWidth: 1, borderColor: colors.border,
+  },
+  imageActionText: { fontSize: fontSize.sm, color: colors.primary, fontWeight: fontWeight.medium },
+
+  field: { marginBottom: spacing.md },
+  label: { fontSize: fontSize.sm, fontWeight: fontWeight.semibold, color: colors.text, marginBottom: spacing.xs },
+  required: { color: colors.error },
+  input: {
+    backgroundColor: colors.surface, borderRadius: radii.md,
+    borderWidth: 1, borderColor: colors.border,
+    paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2,
+    fontSize: fontSize.md, color: colors.text,
+  },
+  multiline: { minHeight: 88, textAlignVertical: 'top', paddingTop: spacing.sm },
+  hint: { fontSize: fontSize.xs, color: colors.textMuted, marginTop: spacing.xs },
+
+  notice: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm,
+    backgroundColor: colors.surfaceAlt, borderRadius: radii.md,
+    padding: spacing.md, marginTop: spacing.sm,
+  },
+  noticeText: { flex: 1, fontSize: fontSize.sm, color: colors.textMuted, lineHeight: 20 },
+});
