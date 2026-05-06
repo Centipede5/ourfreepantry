@@ -1,6 +1,16 @@
-import RNMapView, { Marker } from 'react-native-maps';
-import { StyleSheet } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Image,
+  LayoutChangeEvent,
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { Pantry } from '../types/pantry';
+import { colors, fontSize, radii, spacing } from '../theme';
 
 interface Props {
   pantries: Pantry[];
@@ -10,32 +20,430 @@ interface Props {
   style?: object;
 }
 
-export default function MapView({ pantries, centerLat = 40.0285, centerLng = -75.1639, onMarkerPress, style }: Props) {
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface MapCenter {
+  lat: number;
+  lng: number;
+}
+
+const TILE_SIZE = 256;
+const MIN_ZOOM = 11;
+const MAX_ZOOM = 15;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function wrapTileX(x: number, zoom: number): number {
+  const tileCount = 2 ** zoom;
+  return ((x % tileCount) + tileCount) % tileCount;
+}
+
+function project(lat: number, lng: number, zoom: number): Point {
+  const scale = TILE_SIZE * 2 ** zoom;
+  const sinLat = Math.sin((clamp(lat, -85.05112878, 85.05112878) * Math.PI) / 180);
+
+  return {
+    x: ((lng + 180) / 360) * scale,
+    y: (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale,
+  };
+}
+
+function unproject(point: Point, zoom: number): MapCenter {
+  const scale = TILE_SIZE * 2 ** zoom;
+  const lng = (point.x / scale) * 360 - 180;
+  const n = Math.PI - (2 * Math.PI * point.y) / scale;
+  const lat = (180 / Math.PI) * Math.atan(Math.sinh(n));
+
+  return { lat, lng };
+}
+
+function getTileUrl(x: number, y: number, zoom: number): string {
+  const subdomains = ['a', 'b', 'c', 'd'];
+  const subdomain = subdomains[Math.abs(x + y) % subdomains.length];
+  return `https://${subdomain}.basemaps.cartocdn.com/rastertiles/voyager/${zoom}/${x}/${y}.png`;
+}
+
+export default function MapView({
+  pantries,
+  centerLat = 40.0285,
+  centerLng = -75.1639,
+  onMarkerPress,
+  style,
+}: Props) {
+  const [layout, setLayout] = useState({ width: 0, height: 0 });
+  const [zoom, setZoom] = useState(12);
+  const [center, setCenter] = useState<MapCenter>({ lat: centerLat, lng: centerLng });
+  const [selected, setSelected] = useState<Pantry | null>(null);
+  const [drag, setDrag] = useState<Point>({ x: 0, y: 0 });
+  const centerRef = useRef(center);
+  const zoomRef = useRef(zoom);
+  const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
+
+  useEffect(() => {
+    setCenter({ lat: centerLat, lng: centerLng });
+  }, [centerLat, centerLng]);
+
+  useEffect(() => {
+    centerRef.current = center;
+  }, [center]);
+
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: (event) => event.nativeEvent.touches.length >= 2,
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          Math.abs(gesture.dx) > 6 || Math.abs(gesture.dy) > 6,
+        onPanResponderGrant: (event) => {
+          const touches = event.nativeEvent.touches;
+          if (touches.length >= 2) {
+            const [a, b] = touches;
+            pinchRef.current = {
+              distance: Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY),
+              zoom: zoomRef.current,
+            };
+          }
+        },
+        onPanResponderMove: (event, gesture) => {
+          const touches = event.nativeEvent.touches;
+          if (touches.length >= 2) {
+            const [a, b] = touches;
+            const currentDistance = Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY);
+            if (!pinchRef.current) {
+              pinchRef.current = { distance: currentDistance, zoom: zoomRef.current };
+              return;
+            }
+
+            const scale = currentDistance / Math.max(pinchRef.current.distance, 1);
+            const nextZoom = clamp(
+              Math.round(pinchRef.current.zoom + Math.log2(scale)),
+              MIN_ZOOM,
+              MAX_ZOOM
+            );
+            setSelected(null);
+            setDrag({ x: 0, y: 0 });
+            setZoom(nextZoom);
+            return;
+          }
+
+          setDrag({ x: gesture.dx, y: gesture.dy });
+        },
+        onPanResponderRelease: (_, gesture) => {
+          pinchRef.current = null;
+          if (Math.abs(gesture.dx) < 1 && Math.abs(gesture.dy) < 1) return;
+
+          const currentCenter = project(
+            centerRef.current.lat,
+            centerRef.current.lng,
+            zoomRef.current
+          );
+          const nextCenter = unproject(
+            {
+              x: currentCenter.x - gesture.dx,
+              y: currentCenter.y - gesture.dy,
+            },
+            zoomRef.current
+          );
+
+          setSelected(null);
+          setDrag({ x: 0, y: 0 });
+          setCenter(nextCenter);
+        },
+        onPanResponderTerminate: () => {
+          pinchRef.current = null;
+          setDrag({ x: 0, y: 0 });
+        },
+      }),
+    []
+  );
+
+  const viewport = useMemo(() => {
+    const centerPoint = project(center.lat, center.lng, zoom);
+    return {
+      left: centerPoint.x - layout.width / 2 - drag.x,
+      top: centerPoint.y - layout.height / 2 - drag.y,
+    };
+  }, [center, drag, layout.height, layout.width, zoom]);
+
+  const tiles = useMemo(() => {
+    if (!layout.width || !layout.height) return [];
+
+    const tileCount = 2 ** zoom;
+    const startX = Math.floor(viewport.left / TILE_SIZE);
+    const endX = Math.floor((viewport.left + layout.width) / TILE_SIZE);
+    const startY = Math.floor(viewport.top / TILE_SIZE);
+    const endY = Math.floor((viewport.top + layout.height) / TILE_SIZE);
+    const result: { key: string; x: number; y: number; left: number; top: number; url: string }[] = [];
+
+    for (let x = startX; x <= endX; x += 1) {
+      for (let y = startY; y <= endY; y += 1) {
+        if (y < 0 || y >= tileCount) continue;
+        const wrappedX = wrapTileX(x, zoom);
+        result.push({
+          key: `${zoom}-${wrappedX}-${y}-${x}`,
+          x: wrappedX,
+          y,
+          left: x * TILE_SIZE - viewport.left,
+          top: y * TILE_SIZE - viewport.top,
+          url: getTileUrl(wrappedX, y, zoom),
+        });
+      }
+    }
+
+    return result;
+  }, [layout.height, layout.width, viewport.left, viewport.top, zoom]);
+
+  function onLayout(event: LayoutChangeEvent) {
+    const { width, height } = event.nativeEvent.layout;
+    setLayout({ width, height });
+  }
+
+  function changeZoom(delta: number) {
+    setZoom((current) => clamp(current + delta, MIN_ZOOM, MAX_ZOOM));
+    setSelected(null);
+  }
+
+  function recenter() {
+    setCenter({ lat: centerLat, lng: centerLng });
+    setZoom(12);
+    setSelected(null);
+  }
+
   return (
-    <RNMapView
-      style={[styles.map, style]}
-      initialRegion={{
-        latitude: centerLat,
-        longitude: centerLng,
-        latitudeDelta: 0.15,
-        longitudeDelta: 0.15,
-      }}
+    <View
+      style={[styles.container, style]}
+      onLayout={onLayout}
     >
-      {pantries.map((p) => (
-        <Marker
-          key={p.id}
-          coordinate={{ latitude: p.lat, longitude: p.lng }}
-          title={p.name}
-          description={p.address}
-          onPress={() => onMarkerPress?.(p)}
-        />
-      ))}
-    </RNMapView>
+      <View
+        style={styles.mapLayer}
+        {...panResponder.panHandlers}
+      >
+        {tiles.map((tile) => (
+          <Image
+            key={tile.key}
+            source={{ uri: tile.url }}
+            style={[styles.tile, { left: tile.left, top: tile.top }]}
+          />
+        ))}
+
+        {pantries.map((pantry) => {
+          if (!layout.width || !layout.height) return null;
+
+          const point = project(pantry.lat, pantry.lng, zoom);
+          const left = point.x - viewport.left;
+          const top = point.y - viewport.top;
+          const isVisible =
+            left >= -40 && left <= layout.width + 40 && top >= -40 && top <= layout.height + 40;
+
+          if (!isVisible) return null;
+
+          return (
+            <Pressable
+              key={pantry.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${pantry.name}`}
+              onPress={() => setSelected(pantry)}
+              style={[
+                styles.marker,
+                { left, top },
+                selected?.id === pantry.id && styles.markerSelected,
+              ]}
+            >
+              <Ionicons name="storefront" size={14} color={colors.surface} />
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.countBadge}>
+        <Text style={styles.countText}>{pantries.length} pantries near you</Text>
+      </View>
+
+      <View style={styles.zoomControls}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Zoom in"
+          style={styles.zoomButton}
+          onPress={() => changeZoom(1)}
+        >
+          <Ionicons name="add" size={20} color={colors.primary} />
+        </Pressable>
+        <View style={styles.zoomDivider} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Zoom out"
+          style={styles.zoomButton}
+          onPress={() => changeZoom(-1)}
+        >
+          <Ionicons name="remove" size={20} color={colors.primary} />
+        </Pressable>
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Recenter map"
+        style={styles.recenterButton}
+        onPress={recenter}
+      >
+        <Ionicons name="locate" size={18} color={colors.primary} />
+      </Pressable>
+
+      {selected && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View ${selected.name}`}
+          style={styles.popup}
+          onPress={() => onMarkerPress?.(selected)}
+        >
+          <View style={styles.popupText}>
+            <Text style={styles.popupTitle} numberOfLines={1}>
+              {selected.name}
+            </Text>
+            <Text style={styles.popupAddress} numberOfLines={1}>
+              {selected.address}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color={colors.primary} />
+        </Pressable>
+      )}
+
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  map: {
+  container: {
     flex: 1,
+    backgroundColor: '#E5ECE8',
+    overflow: 'hidden',
+  },
+  tile: {
+    position: 'absolute',
+    width: TILE_SIZE,
+    height: TILE_SIZE,
+  },
+  mapLayer: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  marker: {
+    position: 'absolute',
+    width: 34,
+    height: 34,
+    marginLeft: -17,
+    marginTop: -17,
+    borderRadius: radii.full,
+    backgroundColor: colors.primary,
+    borderWidth: 3,
+    borderColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  markerSelected: {
+    backgroundColor: colors.accent,
+  },
+  countBadge: {
+    position: 'absolute',
+    zIndex: 5,
+    elevation: 5,
+    top: spacing.md,
+    right: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+  },
+  countText: {
+    color: colors.primary,
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+  },
+  zoomControls: {
+    position: 'absolute',
+    zIndex: 5,
+    elevation: 5,
+    left: spacing.md,
+    top: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+  },
+  zoomButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+  },
+  recenterButton: {
+    position: 'absolute',
+    zIndex: 5,
+    elevation: 5,
+    left: spacing.md,
+    top: spacing.md + 92,
+    width: 40,
+    height: 40,
+    borderRadius: radii.full,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+  },
+  popup: {
+    position: 'absolute',
+    zIndex: 20,
+    elevation: 20,
+    left: spacing.md,
+    right: spacing.md,
+    bottom: 96,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.14,
+    shadowRadius: 10,
+  },
+  popupText: {
+    flex: 1,
+  },
+  popupTitle: {
+    color: colors.text,
+    fontSize: fontSize.md,
+    fontWeight: '700',
+  },
+  popupAddress: {
+    color: colors.textMuted,
+    fontSize: fontSize.sm,
+    marginTop: 2,
   },
 });

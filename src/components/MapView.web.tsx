@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import type { Pantry } from '../types/pantry';
 import { colors, spacing, fontSize, radii } from '../theme';
@@ -14,12 +14,22 @@ interface Props {
 function buildMapHtml(pantries: Pantry[], centerLat: number, centerLng: number): string {
   const markersJs = pantries
     .map((p) => {
-      const name = p.name.replace(/'/g, "\\'");
-      const addr = p.address.replace(/'/g, "\\'");
+      const name = p.name
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+      const addr = p.address
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
       return `
         L.marker([${p.lat}, ${p.lng}], { icon: pantryIcon })
           .addTo(map)
-          .bindPopup('<b>${name}</b><br><span style="color:#6B7280;font-size:12px">${addr}</span>');
+          .bindPopup('<button class="popup-button" data-pantry-id="${p.id}"><b>${name}</b><br><span>${addr}</span></button>');
       `;
     })
     .join('');
@@ -46,6 +56,22 @@ function buildMapHtml(pantries: Pantry[], centerLat: number, centerLng: number):
       border-radius: 50%;
       box-shadow: 0 2px 6px rgba(0,0,0,0.3);
     }
+    .popup-button {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      color: #1A1D23;
+      cursor: pointer;
+      display: block;
+      font: inherit;
+      padding: 0;
+      text-align: left;
+      width: 100%;
+    }
+    .popup-button span {
+      color: #6B7280;
+      font-size: 12px;
+    }
   </style>
 </head>
 <body>
@@ -68,6 +94,17 @@ function buildMapHtml(pantries: Pantry[], centerLat: number, centerLng: number):
     });
 
     ${markersJs}
+
+    map.on('popupopen', (event) => {
+      const button = event.popup.getElement().querySelector('.popup-button');
+      if (!button) return;
+      button.addEventListener('click', () => {
+        window.parent.postMessage({
+          type: 'pantry-popup-click',
+          pantryId: Number(button.dataset.pantryId),
+        }, '*');
+      });
+    });
   </script>
 </body>
 </html>`;
@@ -82,6 +119,18 @@ export default function MapView({
 }: Props) {
   const [open, setOpen] = useState(false);
   const html = buildMapHtml(pantries, centerLat, centerLng);
+
+  useEffect(() => {
+    function handleMessage(event: MessageEvent) {
+      if (event.data?.type !== 'pantry-popup-click') return;
+      const pantryId = Number(event.data.pantryId);
+      const pantry = pantries.find((p) => p.id === pantryId);
+      if (pantry) onMarkerPress?.(pantry);
+    }
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [onMarkerPress, pantries]);
 
   return (
     <View style={[styles.container, style]}>
@@ -105,7 +154,7 @@ export default function MapView({
               {pantries.map((p, i) => (
                 <Pressable
                   key={p.id}
-                  style={({ hovered }) => [styles.item, i < pantries.length - 1 && styles.itemBorder, hovered && styles.itemHovered]}
+                  style={({ pressed }) => [styles.item, i < pantries.length - 1 && styles.itemBorder, pressed && styles.itemPressed]}
                   onPress={() => { setOpen(false); onMarkerPress?.(p); }}
                 >
                   <Text style={styles.itemName} numberOfLines={1}>{p.name}</Text>
@@ -137,10 +186,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: 999,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
+    boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
   },
   badgeText: {
     fontSize: fontSize.sm,
@@ -153,10 +199,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     width: 240,
     maxHeight: 280,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
+    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
     overflow: 'hidden',
   },
   scroll: {
@@ -180,7 +223,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     marginTop: 2,
   },
-  itemHovered: {
+  itemPressed: {
     backgroundColor: 'rgba(26, 92, 56, 0.12)',
   },
 });

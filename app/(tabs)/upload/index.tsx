@@ -6,10 +6,10 @@ import {
   Pressable,
   Image,
   ScrollView,
-  SafeAreaView,
   Platform,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { analyzeImage } from '../../../src/services/gemma4Mock';
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingTop: Platform.OS === 'android' ? spacing.xl : spacing.md,
+    paddingTop: spacing.md,
     paddingBottom: spacing.sm,
   },
   title: { fontSize: fontSize.xxl, fontWeight: fontWeight.bold, color: colors.text },

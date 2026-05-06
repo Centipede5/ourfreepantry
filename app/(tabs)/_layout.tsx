@@ -1,25 +1,34 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fontSize, radii, spacing } from '../../src/theme';
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+  const bottomOffset = Platform.OS === 'android' ? Math.max(insets.bottom, 56) : 0;
+
   return (
     <Tabs
+      initialRouteName="discovery/index"
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: '#FFFFFF',
         tabBarInactiveTintColor: 'rgba(255,255,255,0.72)',
         tabBarStyle: {
           position: 'absolute',
+          bottom: bottomOffset,
           backgroundColor: 'rgba(26, 92, 56, 0.55)',
           borderTopWidth: 0,
           paddingHorizontal: spacing.sm,
-          paddingTop: 4,
-          paddingBottom: 4,
-          height: 60,
+          paddingTop: 6,
+          paddingBottom: 6,
+          height: 62,
         },
         tabBarItemStyle: {
-          borderRadius: radii.lg,
+          borderRadius: radii.md,
+          minHeight: 48,
           marginHorizontal: 3,
           paddingHorizontal: spacing.xs,
         },
@@ -28,6 +37,7 @@ export default function TabLayout() {
         tabBarLabelStyle: {
           fontSize: fontSize.xs,
           fontWeight: '700',
+          lineHeight: 14,
         },
       }}
     >

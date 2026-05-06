@@ -6,10 +6,10 @@ import {
   StyleSheet,
   Pressable,
   Linking,
-  SafeAreaView,
   Platform,
   ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { getPantryById } from '../../../src/db/pantries';
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   topBar: {
     paddingHorizontal: spacing.md,
-    paddingTop: Platform.OS === 'android' ? spacing.xl : spacing.md,
+    paddingTop: spacing.md,
     paddingBottom: spacing.sm,
   },
   backBtn: {

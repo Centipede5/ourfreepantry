@@ -7,11 +7,11 @@ import {
   Pressable,
   Image,
   ScrollView,
-  SafeAreaView,
   Platform,
   Alert,
   KeyboardAvoidingView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingTop: Platform.OS === 'android' ? spacing.xl : spacing.md,
+    paddingTop: spacing.md,
     paddingBottom: spacing.sm,
   },
   backBtn: {

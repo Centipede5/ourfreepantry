@@ -6,11 +6,12 @@ import {
   StyleSheet,
   Pressable,
   FlatList,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useChatStore } from '../../../src/store/chatStore';
 import { sendMessage } from '../../../src/services/aiChatMock';
 import ChatBubble from '../../../src/components/ChatBubble';
@@ -30,6 +31,7 @@ export default function ChatScreen() {
   const [input, setInput] = useState('');
   const { messages, isThinking, appendMessage, updateMessage, setThinking, clearMessages } = useChatStore();
   const { coords } = useLocation();
+  const tabBarHeight = useBottomTabBarHeight();
   const listRef = useRef<FlatList>(null);
 
   async function submit(text?: string) {
@@ -135,7 +137,7 @@ export default function ChatScreen() {
           />
         )}
 
-        <View style={styles.inputRow}>
+        <View style={[styles.inputRow, { paddingBottom: tabBarHeight + spacing.sm }]}>
           <TextInput
             style={styles.input}
             value={input}
@@ -168,7 +170,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingTop: Platform.OS === 'android' ? spacing.xl : spacing.md,
+    paddingTop: spacing.md,
     paddingBottom: spacing.sm,
   },
   title: { fontSize: fontSize.xxl, fontWeight: fontWeight.bold, color: colors.text },
@@ -200,7 +202,7 @@ const styles = StyleSheet.create({
 
   inputRow: {
     flexDirection: 'row', alignItems: 'flex-end',
-    paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: 68,
+    paddingHorizontal: spacing.md, paddingTop: spacing.sm,
     backgroundColor: colors.surface,
     borderTopWidth: 1, borderTopColor: colors.border,
     gap: spacing.sm,

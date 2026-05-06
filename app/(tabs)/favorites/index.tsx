@@ -3,9 +3,8 @@ import {
   Text,
   FlatList,
   StyleSheet,
-  SafeAreaView,
-  Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useFavoritesStore } from '../../../src/store/favoritesStore';
@@ -76,7 +75,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingTop: Platform.OS === 'android' ? spacing.xl : spacing.md,
+    paddingTop: spacing.md,
     paddingBottom: spacing.sm,
   },
   title: { fontSize: fontSize.xxl, fontWeight: fontWeight.bold, color: colors.text },
