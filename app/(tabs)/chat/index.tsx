@@ -50,30 +50,39 @@ export default function ChatScreen() {
 
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
 
-    await sendMessage(userText, messages, coords.lat, coords.lng, {
-      onThinking: (msg) => {
-        appendMessage(msg);
-        setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
-      },
-      onToolStart: (msg) => {
-        appendMessage(msg);
-        setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
-      },
-      onToolDone: (msgId, result) => {
-        const current = useChatStore.getState().messages.find((m) => m.id === msgId);
-        if (current?.toolCalls) {
-          updateMessage(msgId, {
-            toolCalls: current.toolCalls.map((tc) => ({ ...tc, result, status: 'done' as const })),
-          });
-        }
-      },
-      onReply: (msg) => {
-        // remove thinking bubbles and replace with reply
-        appendMessage(msg);
-        setThinking(false);
-        setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
-      },
-    });
+    try {
+      await sendMessage(userText, messages, coords.lat, coords.lng, {
+        onThinking: (msg) => {
+          appendMessage(msg);
+          setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
+        },
+        onToolStart: (msg) => {
+          appendMessage(msg);
+          setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
+        },
+        onToolDone: (msgId, result) => {
+          const current = useChatStore.getState().messages.find((m) => m.id === msgId);
+          if (current?.toolCalls) {
+            updateMessage(msgId, {
+              toolCalls: current.toolCalls.map((tc) => ({ ...tc, result, status: 'done' as const })),
+            });
+          }
+        },
+        onReply: (msg) => {
+          appendMessage(msg);
+          setThinking(false);
+          setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
+        },
+      });
+    } catch (error) {
+      appendMessage({
+        id: Math.random().toString(36).slice(2),
+        role: 'assistant',
+        content: error instanceof Error ? error.message : 'The on-device model failed to respond.',
+        timestamp: Date.now(),
+      });
+      setThinking(false);
+    }
   }
 
   function renderItem({ item }: { item: ChatMessage }) {
@@ -94,7 +103,9 @@ export default function ChatScreen() {
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>Food Assistant</Text>
-          <Text style={styles.subtitle}>Powered by Gemma4 (on-device)</Text>
+          <Text style={styles.subtitle}>
+            {Platform.OS === 'web' ? 'Powered by Gemma4 via Ollama' : 'Powered by Gemma4 E2B via LiteRT-LM'}
+          </Text>
         </View>
         {messages.length > 0 && (
           <Pressable onPress={clearMessages} style={styles.clearBtn}>

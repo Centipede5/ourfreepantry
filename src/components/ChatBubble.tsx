@@ -32,8 +32,6 @@ const markdownStyles = {
   },
   list_item: {
     marginBottom: spacing.xs,
-    flexDirection: 'row' as const,
-    alignItems: 'flex-start' as const,
   },
   bullet_list_icon: {
     color: '#C4B5FD',
@@ -113,7 +111,11 @@ export default function ChatBubble({ message }: Props) {
 
   return (
     <View style={[styles.wrap, isUser ? styles.userWrap : styles.assistantWrap]}>
-      <View style={[styles.bubble, isUser ? styles.userBubble : styles.assistantBubble]}>
+      <View style={[
+        styles.bubble,
+        isUser ? styles.userBubble : styles.assistantBubble,
+        !isUser && styles.assistantContentBubble,
+      ]}>
         {isUser ? (
           <Text style={styles.userText}>{message.content}</Text>
         ) : (
@@ -144,6 +146,9 @@ const styles = StyleSheet.create({
   assistantBubble: {
     backgroundColor: '#7C3AED',
     borderBottomLeftRadius: radii.sm,
+  },
+  assistantContentBubble: {
+    width: '82%',
   },
   thinkingBubble: {
     flexDirection: 'row',

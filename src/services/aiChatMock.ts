@@ -1,8 +1,9 @@
+import { Platform } from 'react-native';
 import type { ChatMessage, ToolCall, ToolName } from '../types/chat';
 import { getAllPantries, getPantryById } from '../db/pantries';
 import { searchInventoryByItem, searchInventoryByCategories, getInventoryForPantry } from '../db/inventory';
-import { ollamaChat } from './ollamaClient';
-import type { OllamaMessage, OllamaTool } from './ollamaClient';
+import { llmChat } from './llmClient';
+import type { LlmMessage, LlmTool } from './llmClient';
 
 function uid(): string {
   return Math.random().toString(36).slice(2);
@@ -10,7 +11,7 @@ function uid(): string {
 
 // ── tool definitions sent to the model ───────────────────────────────────
 
-const TOOLS: OllamaTool[] = [
+const TOOLS: LlmTool[] = [
   {
     type: 'function',
     function: {
@@ -73,6 +74,7 @@ const TOOLS: OllamaTool[] = [
 const SYSTEM_PROMPT = `You are a helpful food assistance AI for a free food pantry finder app.
 You help people find free food at nearby food pantries.
 Always use the provided tools to search the database before answering questions about food or pantries.
+The app already knows the user's approximate location, so do not ask for their location before using available pantry data.
 Be concise and warm. Use bullet points when listing items or pantries.
 When you reference a pantry, include its name and address.`;
 
@@ -114,6 +116,156 @@ function executeTool(name: ToolName, args: Record<string, string>): unknown {
   return null;
 }
 
+type RoutedToolCall = {
+  name: ToolName;
+  arguments: Record<string, string>;
+};
+
+type CompletedToolCall = {
+  call: RoutedToolCall;
+  result: unknown;
+};
+
+function cleanQuery(value: string): string {
+  return value
+    .replace(/[?.!,]+$/g, '')
+    .replace(/\b(near me|nearby|around me|please|for free|free)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractItemQuery(text: string): string | null {
+  const patterns = [
+    /\bwhere can i (?:get|find)\s+(.+?)(?:\s+(?:near me|nearby|around me))?[?.!]*$/i,
+    /\b(?:find|search for|look for)\s+(.+?)(?:\s+(?:near me|nearby|around me))?[?.!]*$/i,
+    /\b(?:i need|need|looking for)\s+(.+?)(?:\s+(?:near me|nearby|around me))?[?.!]*$/i,
+    /\b(?:any|which|what)\s+pantr(?:y|ies)\s+(?:have|has|carry|carries)\s+(.+?)[?.!]*$/i,
+    /\b(?:do|does)\s+.+\s+(?:have|carry)\s+(.+?)[?.!]*$/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    const query = match?.[1] ? cleanQuery(match[1]) : '';
+    if (query && !/\b(pantry|pantries|food pantry|meal|dinner|lunch|breakfast)\b/i.test(query)) {
+      return query;
+    }
+  }
+
+  return null;
+}
+
+function extractMealType(text: string): string {
+  const lower = text.toLowerCase();
+  if (lower.includes('breakfast')) return 'breakfast';
+  if (lower.includes('lunch')) return 'lunch';
+  if (lower.includes('dinner')) return 'dinner';
+  return 'meal';
+}
+
+function extractDietaryRestrictions(text: string): string {
+  return ['vegan', 'vegetarian', 'gluten-free', 'dairy-free', 'halal', 'kosher']
+    .filter((restriction) => text.toLowerCase().includes(restriction))
+    .join(', ');
+}
+
+function routeMobileToolCalls(userText: string): RoutedToolCall[] {
+  const lower = userText.toLowerCase();
+
+  if (/\b(plan|make|cook|meal|breakfast|lunch|dinner)\b/.test(lower)) {
+    const dietaryRestrictions = extractDietaryRestrictions(userText);
+    return [{
+      name: 'plan_meal',
+      arguments: {
+        meal_type: extractMealType(userText),
+        ...(dietaryRestrictions ? { dietary_restrictions: dietaryRestrictions } : {}),
+      },
+    }];
+  }
+
+  const inventoryMatch = lower.match(/\b(?:inventory|stock|items)\b.*\b(?:pantry\s*)?#?(\d+)\b/);
+  if (inventoryMatch?.[1]) {
+    return [{ name: 'get_inventory', arguments: { pantry_id: inventoryMatch[1] } }];
+  }
+
+  const itemQuery = extractItemQuery(userText);
+  if (itemQuery) {
+    return [{ name: 'search_items', arguments: { item_name: itemQuery } }];
+  }
+
+  if (/\b(pantry|pantries|nearby|open|food bank|free food)\b/.test(lower)) {
+    return [{ name: 'search_pantries', arguments: { query: cleanQuery(userText) } }];
+  }
+
+  return [];
+}
+
+function runToolCall(
+  call: RoutedToolCall,
+  callbacks: {
+    onToolStart: (msg: ChatMessage) => void;
+    onToolDone: (id: string, result: unknown) => void;
+  }
+): unknown {
+  const toolMsgId = uid();
+  const toolCall: ToolCall = {
+    id: uid(),
+    name: call.name,
+    arguments: call.arguments,
+    status: 'running',
+  };
+
+  callbacks.onToolStart({
+    id: toolMsgId,
+    role: 'assistant',
+    content: '',
+    toolCalls: [toolCall],
+    timestamp: Date.now(),
+  });
+
+  const result = executeTool(call.name, call.arguments);
+  callbacks.onToolDone(toolMsgId, result);
+  return result;
+}
+
+function looksLikeLocationRequest(content: string): boolean {
+  return /\b(zip code|address|your location|current location|where are you|tell me your location)\b/i.test(content);
+}
+
+function isUsableModelAnswer(content: string): boolean {
+  if (!content.trim() || looksLikeLocationRequest(content)) return false;
+  return content.replace(/[\s`*_>#\-\u2022.,:;!?()[\]{}]/g, '').length >= 10;
+}
+
+function formatFallbackAnswer(completed: CompletedToolCall[]): string {
+  const first = completed[0];
+  if (!first) return 'I had trouble finding that information. Try rephrasing your question.';
+
+  if (first.call.name === 'search_items') {
+    const rows = first.result as { pantry?: string; address?: string; matchingItems: string[] }[];
+    if (!rows.length) return `I couldn't find ${first.call.arguments.item_name} in the current pantry inventory.`;
+    return rows
+      .map((row) => `- ${row.pantry ?? 'Unknown pantry'} - ${row.address ?? 'Address unavailable'}: ${row.matchingItems.join(', ')}`)
+      .join('\n');
+  }
+
+  if (first.call.name === 'search_pantries') {
+    const rows = first.result as { name: string; address: string; description: string }[];
+    if (!rows.length) return 'I could not find matching pantries in the current database.';
+    return rows.map((row) => `- ${row.name} - ${row.address}: ${row.description}`).join('\n');
+  }
+
+  if (first.call.name === 'get_inventory') {
+    const rows = first.result as { category: string; items: string[] }[];
+    if (!rows.length) return 'I could not find inventory for that pantry.';
+    return rows.map((row) => `- ${row.category}: ${row.items.join(', ')}`).join('\n');
+  }
+
+  const grouped = first.result as Record<string, { items: string[] }[]>;
+  return Object.entries(grouped)
+    .map(([category, rows]) => `- ${category}: ${rows.flatMap((row) => row.items).slice(0, 6).join(', ')}`)
+    .join('\n');
+}
+
 // ── main sendMessage ──────────────────────────────────────────────────────
 
 export async function sendMessage(
@@ -135,20 +287,51 @@ export async function sendMessage(
     timestamp: Date.now(),
   });
 
-  // Build Ollama message history from chat history
-  const ollamaMessages: OllamaMessage[] = [
+  // Build model message history from chat history
+  const llmMessages: LlmMessage[] = [
     { role: 'system', content: SYSTEM_PROMPT },
+    {
+      role: 'system',
+      content: `Current approximate user coordinates: ${lat.toFixed(4)}, ${lng.toFixed(4)}. The local pantry database is the source of truth.`,
+    },
     ...history
       .filter((m) => m.role === 'user' || m.role === 'assistant')
-      .map((m): OllamaMessage => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+      .map((m): LlmMessage => ({ role: m.role as 'user' | 'assistant', content: m.content })),
     { role: 'user', content: userText },
   ];
+
+  const routedToolCalls = Platform.OS === 'web' ? [] : routeMobileToolCalls(userText);
+  if (routedToolCalls.length > 0) {
+    const completed: CompletedToolCall[] = routedToolCalls.map((call) => {
+      const result = runToolCall(call, callbacks);
+      llmMessages.push({
+        role: 'tool',
+        content: JSON.stringify({ tool: call.name, arguments: call.arguments, result }),
+      });
+      return { call, result };
+    });
+
+    llmMessages.push({
+      role: 'system',
+      content: 'Answer the user directly using the TOOL result above. Do not ask for location; the app already has it. If no rows matched, say that clearly.',
+    });
+
+    const response = await llmChat(llmMessages);
+    const content = response.content.trim();
+    callbacks.onReply({
+      id: uid(),
+      role: 'assistant',
+      content: isUsableModelAnswer(content) ? content : formatFallbackAnswer(completed),
+      timestamp: Date.now(),
+    });
+    return;
+  }
 
   // Agentic loop: call model → execute tool calls → call again until final reply
   const MAX_ITERATIONS = 5;
   for (let i = 0; i < MAX_ITERATIONS; i++) {
-    const response = await ollamaChat(ollamaMessages, TOOLS);
-    ollamaMessages.push(response);
+    const response = await llmChat(llmMessages, TOOLS);
+    llmMessages.push(response);
 
     if (!response.tool_calls || response.tool_calls.length === 0) {
       // Final text reply
@@ -165,28 +348,10 @@ export async function sendMessage(
     for (const tc of response.tool_calls) {
       const toolName = tc.function.name as ToolName;
       const toolArgs = tc.function.arguments;
-      const toolMsgId = uid();
+      const result = runToolCall({ name: toolName, arguments: toolArgs }, callbacks);
 
-      const toolCall: ToolCall = {
-        id: uid(),
-        name: toolName,
-        arguments: toolArgs,
-        status: 'running',
-      };
-
-      callbacks.onToolStart({
-        id: toolMsgId,
-        role: 'assistant',
-        content: '',
-        toolCalls: [toolCall],
-        timestamp: Date.now(),
-      });
-
-      const result = executeTool(toolName, toolArgs);
-      callbacks.onToolDone(toolMsgId, result);
-
-      // Feed result back to Ollama
-      ollamaMessages.push({
+      // Feed result back to the model
+      llmMessages.push({
         role: 'tool',
         content: JSON.stringify(result),
       });

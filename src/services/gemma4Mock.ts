@@ -1,5 +1,5 @@
 import type { Gemma4Response } from '../types/gemma4';
-import { ollamaChat } from './ollamaClient';
+import { llmChat } from './llmClient';
 
 const VISION_PROMPT = `You are analyzing an image of a food pantry shelf.
 Identify all visible food items and organize them into categories.
@@ -34,7 +34,7 @@ export async function analyzeImage(imageUri: string, base64?: string): Promise<G
     });
   }
 
-  const response = await ollamaChat([
+  const response = await llmChat([
     {
       role: 'user',
       content: VISION_PROMPT,

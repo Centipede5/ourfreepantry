@@ -101,7 +101,9 @@ export default function UploadScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       {step === 'analyzing' && (
-        <LoadingOverlay message={'Analyzing with Gemma4…\nThis may take a moment.'} />
+        <LoadingOverlay
+          message={`Analyzing with ${Platform.OS === 'web' ? 'Gemma4 via Ollama' : 'Gemma4 E2B via LiteRT-LM'}...\nThis may take a moment.`}
+        />
       )}
 
       <View style={styles.header}>
@@ -147,7 +149,9 @@ export default function UploadScreen() {
               disabled={step === 'analyzing'}
             >
               <Ionicons name="sparkles" size={20} color={colors.surface} />
-              <Text style={styles.primaryBtnText}>Analyze with Gemma4</Text>
+              <Text style={styles.primaryBtnText}>
+                Analyze with {Platform.OS === 'web' ? 'Gemma4' : 'Gemma4 E2B'}
+              </Text>
             </Pressable>
           </View>
         )}

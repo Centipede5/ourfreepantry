@@ -38,4 +38,16 @@ yarn-error.*
 
 # generated native folders
 /ios
-/android
+
+# local Android build toolchains used by this workspace
+.android-sdk/
+.jdk/
+
+# local verification artifacts
+.expo-adb-verify*.log
+.metro-native*.log
+adb-*.png
+
+# local model artifacts
+models/
+*.litertlm

@@ -28,7 +28,7 @@ Four tabs defined in `app/(tabs)/_layout.tsx`:
 - `discovery/` — map + list of pantries; `[id].tsx` is the detail screen, `add.tsx` is the submission form
 - `favorites/` — saved pantries (persisted via SQLite)
 - `upload/` — camera/image-picker to photograph pantry inventory
-- `chat/` — AI assistant powered by local Ollama
+- `chat/` — AI assistant powered by local Ollama on desktop web and LiteRT-LM on native mobile
 
 ### Data layer (`src/db/`)
 
@@ -43,7 +43,7 @@ Zustand stores:
 
 ### AI / Chat (`src/services/`)
 
-`ollamaClient.ts` calls a local **Ollama** instance at `http://localhost:11434` using the `gemma4` model with tool-calling support. For native builds, change `OLLAMA_BASE` to your machine's LAN IP. `aiChatMock.ts` and `gemma4Mock.ts` are mock fallbacks for development without Ollama running.
+`llmClient.web.ts` calls a local **Ollama** instance at `http://localhost:11434` using the `gemma4` model with tool-calling support for desktop web builds. `llmClient.ts` is the native mobile path and calls a `LiteRTLM` React Native native module to load and run `gemma-4-E2B-it-litert-lm` on the user's device. The native bridge must expose `loadModel(options)` and `chat(request)`; Expo Go will not provide this bridge, so use a prebuilt dev client/native build once the Android/iOS LiteRT-LM module is added.
 
 ### Platform variants
 
