@@ -14,7 +14,7 @@ import { getPantryById } from '../../../src/db/pantries';
 import { useInventory } from '../../../src/hooks/useInventory';
 import { useLocation } from '../../../src/hooks/useLocation';
 import CategoryBadge from '../../../src/components/CategoryBadge';
-import { openDirectionsToPantry } from '../../../src/utils/directions';
+import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { InventoryCategory } from '../../../src/types/pantry';
 
@@ -71,7 +71,7 @@ export default function PantryDetailScreen() {
   const distance = getDistance(pantry.lat, pantry.lng);
 
   function openDirections() {
-    void openDirectionsToPantry(pantry!);
+    void chooseDirectionsAppForPantry(pantry!);
   }
 
   return (
@@ -107,7 +107,7 @@ export default function PantryDetailScreen() {
           </View>
           <Pressable style={styles.directionsBtn} onPress={openDirections}>
             <Ionicons name="navigate" size={16} color={colors.surface} />
-            <Text style={styles.directionsBtnText}>Get Directions</Text>
+            <Text style={styles.directionsBtnText}>Directions</Text>
           </Pressable>
         </View>
 

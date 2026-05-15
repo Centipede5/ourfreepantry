@@ -17,6 +17,7 @@ interface Props {
   centerLat?: number;
   centerLng?: number;
   pantryDetails?: Record<number, { categories: string[]; distanceKm?: number }>;
+  markerColors?: Record<number, string>;
   onMarkerPress?: (pantry: Pantry) => void;
   style?: object;
 }
@@ -80,6 +81,7 @@ export default function MapView({
   centerLat = 40.0285,
   centerLng = -75.1639,
   pantryDetails = {},
+  markerColors = {},
   onMarkerPress,
   style,
 }: Props) {
@@ -209,6 +211,24 @@ export default function MapView({
     return result;
   }, [layout.height, layout.width, viewport.left, viewport.top, zoom]);
 
+  const visiblePantries = useMemo(() => {
+    if (!layout.width || !layout.height) return [];
+
+    return pantries.filter((pantry) => {
+      const point = project(pantry.lat, pantry.lng, zoom);
+      const left = point.x - viewport.left;
+      const top = point.y - viewport.top;
+      return left >= -40 && left <= layout.width + 40 && top >= -40 && top <= layout.height + 40;
+    });
+  }, [layout.height, layout.width, pantries, viewport.left, viewport.top, zoom]);
+
+  useEffect(() => {
+    if (!layout.width || !layout.height || pantries.length === 0 || visiblePantries.length > 0) {
+      return;
+    }
+    setZoom((current) => (current > MIN_ZOOM ? current - 1 : current));
+  }, [layout.height, layout.width, pantries.length, visiblePantries.length]);
+
   function onLayout(event: LayoutChangeEvent) {
     const { width, height } = event.nativeEvent.layout;
     setLayout({ width, height });
@@ -273,6 +293,7 @@ export default function MapView({
               onPress={() => setSelected(pantry)}
               style={[
                 styles.marker,
+                markerColors[pantry.id] ? { backgroundColor: markerColors[pantry.id] } : null,
                 { left, top },
                 selected?.id === pantry.id && styles.markerSelected,
               ]}
@@ -294,7 +315,7 @@ export default function MapView({
       </View>
 
       <View style={styles.countBadge}>
-        <Text style={styles.countText}>{pantries.length} pantries near you</Text>
+        <Text style={styles.countText}>{visiblePantries.length} in view</Text>
       </View>
 
       <View style={styles.zoomControls}>
@@ -480,7 +501,7 @@ const styles = StyleSheet.create({
     zIndex: 20,
     left: spacing.md,
     right: spacing.md,
-    bottom: 98,
+    bottom: 112,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,

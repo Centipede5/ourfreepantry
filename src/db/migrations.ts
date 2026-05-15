@@ -32,6 +32,38 @@ const MIGRATIONS = [
       db.execSync(CREATE_AUTH_SESSION_TABLE);
     },
   },
+  {
+    version: 4,
+    up: () => {
+      const db = getDb();
+      const now = new Date(Date.now() - 35 * 60 * 1000).toISOString();
+      const result = db.runSync(
+        `INSERT INTO pantries (name, address, lat, lng, description, lastUpdated)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          'Elkins Park Demo Pantry',
+          'Demo location near Elkins Park, PA',
+          40.0289,
+          -75.1642,
+          'Mock pantry near the default app location for testing nearby prompts and donation matching.',
+          now,
+        ]
+      );
+      const pantryId = result.lastInsertRowId;
+      const capturedAt = new Date().toISOString();
+      for (const inv of [
+        { category: 'Canned Goods', items: ['Tomato Soup', 'Black Beans', 'Corn'] },
+        { category: 'Grains', items: ['White Rice', 'Pasta', 'Oatmeal'] },
+        { category: 'Protein', items: ['Peanut Butter', 'Canned Tuna'] },
+      ]) {
+        db.runSync(
+          `INSERT INTO inventory (pantry_id, category, items, captured_at)
+           VALUES (?, ?, ?, ?)`,
+          [pantryId, inv.category, JSON.stringify(inv.items), capturedAt]
+        );
+      }
+    },
+  },
 ];
 
 export function initDatabase(): void {

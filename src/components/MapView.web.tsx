@@ -8,6 +8,7 @@ interface Props {
   centerLat?: number;
   centerLng?: number;
   pantryDetails?: Record<number, { categories: string[]; distanceKm?: number }>;
+  markerColors?: Record<number, string>;
   onMarkerPress?: (pantry: Pantry) => void;
   style?: object;
 }
@@ -31,7 +32,8 @@ function buildMapHtml(
   pantries: Pantry[],
   centerLat: number,
   centerLng: number,
-  pantryDetails: Record<number, { categories: string[]; distanceKm?: number }>
+  pantryDetails: Record<number, { categories: string[]; distanceKm?: number }>,
+  markerColors: Record<number, string>
 ): string {
   const markersJs = pantries
     .map((p) => {
@@ -39,13 +41,14 @@ function buildMapHtml(
       const addr = escapeHtml(p.address);
       const details = pantryDetails[p.id];
       const distance = escapeHtml(formatDistance(details?.distanceKm ?? p.distance));
+      const color = escapeHtml(markerColors[p.id] ?? '#2D7A4F');
       const categories = (details?.categories ?? [])
         .slice(0, 3)
         .map((category) => `<span class="category-pill">${escapeHtml(category)}</span>`)
         .join('');
       const meta = distance || categories ? `<div class="popup-meta">${distance ? `<span class="distance">${distance}</span>` : ''}${categories}</div>` : '';
       return `
-        L.marker([${p.lat}, ${p.lng}], { icon: pantryIcon })
+        L.marker([${p.lat}, ${p.lng}], { icon: pantryIcon('${color}') })
           .addTo(map)
           .bindPopup('<button class="popup-button" data-pantry-id="${p.id}"><b>${name}</b><br><span class="address">${addr}</span>${meta}</button>');
       `;
@@ -141,12 +144,15 @@ function buildMapHtml(
       maxZoom: 19,
     }).addTo(map);
 
-    const pantryIcon = L.divIcon({
-      className: 'pantry-marker',
-      iconSize: [14, 14],
-      iconAnchor: [7, 7],
-      popupAnchor: [0, -10],
-    });
+    function pantryIcon(color) {
+      return L.divIcon({
+        className: '',
+        html: '<div class="pantry-marker" style="background:' + color + '"></div>',
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+        popupAnchor: [0, -10],
+      });
+    }
 
     const currentLocationIcon = L.divIcon({
       className: 'current-location-marker',
@@ -178,11 +184,12 @@ export default function MapView({
   centerLat = 40.0285,
   centerLng = -75.1639,
   pantryDetails = {},
+  markerColors = {},
   onMarkerPress,
   style,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const html = buildMapHtml(pantries, centerLat, centerLng, pantryDetails);
+  const html = buildMapHtml(pantries, centerLat, centerLng, pantryDetails, markerColors);
 
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
