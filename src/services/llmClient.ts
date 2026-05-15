@@ -1,4 +1,4 @@
-import { NativeModules, Platform } from 'react-native';
+import { DeviceEventEmitter, NativeModules, Platform } from 'react-native';
 
 export const LLM_MODEL = 'gemma-4-E2B-it-litert-lm';
 export const LLM_BASE = 'litert-lm://on-device';
@@ -44,7 +44,25 @@ interface LiteRTLMNativeModule {
     temperature: number;
     maxTokens: number;
   }) => Promise<string | LlmMessage>;
+  chatStream?: (request: {
+    requestId: string;
+    model: string;
+    messages: LlmMessage[];
+    prompt: string;
+    tools?: LlmTool[];
+    stream: true;
+    temperature: number;
+    maxTokens: number;
+    maxStreamChars: number;
+    maxStreamMs: number;
+  }) => Promise<string>;
+  cancelStream?: (requestId: string) => Promise<void>;
 }
+
+type LiteRTStreamEvent =
+  | { requestId: string; type: 'chunk'; text: string; elapsedMs?: number }
+  | { requestId: string; type: 'done'; elapsedMs?: number }
+  | { requestId: string; type: 'error'; error?: string; elapsedMs?: number };
 
 const LiteRTLM = NativeModules.LiteRTLM as LiteRTLMNativeModule | undefined;
 let modelLoadPromise: Promise<void> | null = null;
@@ -128,6 +146,12 @@ function parseLiteRTResponse(raw: string | LlmMessage): LlmMessage {
   return { role: 'assistant', content: cleaned };
 }
 
+function mergeNativeChunk(current: string, chunk: string): string {
+  if (!current) return chunk;
+  if (chunk.startsWith(current)) return chunk;
+  return `${current}${chunk}`;
+}
+
 export async function llmChat(messages: LlmMessage[], tools?: LlmTool[]): Promise<LlmMessage> {
   const module = assertNativeRuntime();
   await ensureModelLoaded(module);
@@ -143,4 +167,58 @@ export async function llmChat(messages: LlmMessage[], tools?: LlmTool[]): Promis
   });
 
   return parseLiteRTResponse(response);
+}
+
+export async function llmChatStream(
+  messages: LlmMessage[],
+  tools: LlmTool[] | undefined,
+  onChunk: (content: string, chunk: string) => void,
+): Promise<LlmMessage> {
+  const module = assertNativeRuntime();
+  if (!module.chatStream) {
+    return llmChat(messages, tools);
+  }
+  const chatStream = module.chatStream.bind(module);
+
+  await ensureModelLoaded(module);
+
+  const requestId = Math.random().toString(36).slice(2);
+  let content = '';
+
+  return new Promise<LlmMessage>((resolve, reject) => {
+    const subscription = DeviceEventEmitter.addListener('LiteRTLMStream', (event: LiteRTStreamEvent) => {
+      if (!event || event.requestId !== requestId) return;
+
+      if (event.type === 'chunk') {
+        content = mergeNativeChunk(content, event.text);
+        onChunk(content, event.text);
+        return;
+      }
+
+      subscription.remove();
+      if (event.type === 'error') {
+        reject(new Error(event.error ?? 'LiteRT-LM stream failed.'));
+        return;
+      }
+
+      resolve(parseLiteRTResponse(content));
+    });
+
+    chatStream({
+        requestId,
+        model: LLM_MODEL,
+        messages,
+        prompt: formatPrompt(messages, tools),
+        tools,
+        stream: true,
+        temperature: 0.2,
+        maxTokens: 512,
+        maxStreamChars: 1800,
+        maxStreamMs: 25000,
+      })
+      .catch((error) => {
+        subscription.remove();
+        reject(error);
+      });
+  });
 }

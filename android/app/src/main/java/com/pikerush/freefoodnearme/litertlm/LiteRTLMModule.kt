@@ -1,12 +1,16 @@
 package com.pikerush.freefoodnearme.litertlm
 
 import android.util.Base64
+import android.util.Log
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.bridge.ReadableMap
+import com.facebook.react.bridge.WritableMap
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -14,16 +18,24 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.LogSeverity
+import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.MessageCallback
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class LiteRTLMModule(
   private val reactContext: ReactApplicationContext
 ) : ReactContextBaseJavaModule(reactContext) {
   private val executor = Executors.newSingleThreadExecutor()
+  private val timeoutExecutor = Executors.newSingleThreadScheduledExecutor()
   private val engineLock = Any()
   private var engine: Engine? = null
   private var loadedModelPath: String? = null
+  private val streamLock = Any()
+  private val activeStreams = mutableMapOf<String, com.google.ai.edge.litertlm.Conversation>()
 
   override fun getName(): String = NAME
 
@@ -74,8 +86,169 @@ class LiteRTLMModule(
   }
 
   @ReactMethod
+  fun chatStream(request: ReadableMap, promise: Promise) {
+    val requestId = getString(request, "requestId") ?: System.nanoTime().toString()
+    executor.execute {
+      try {
+        ensureModelLoaded(request)
+        val activeEngine = synchronized(engineLock) {
+          engine ?: throw IllegalStateException("LiteRT-LM engine is not loaded.")
+        }
+        val prompt = getString(request, "prompt")
+          ?: throw IllegalArgumentException("LiteRT-LM chatStream request is missing prompt.")
+        val maxStreamChars = getInt(request, "maxStreamChars") ?: 1800
+        val maxStreamMs = getInt(request, "maxStreamMs") ?: 35000
+
+        val conversation = activeEngine.createConversation(createConversationConfig(request))
+        synchronized(streamLock) {
+          activeStreams[requestId]?.close()
+          activeStreams[requestId] = conversation
+        }
+        Log.d("LiteRTLMStream", "start requestId=$requestId maxStreamMs=$maxStreamMs maxStreamChars=$maxStreamChars")
+
+        val startedAt = System.currentTimeMillis()
+        val contents = buildContents(request, prompt)
+        val emittedChars = AtomicInteger(0)
+        val doneEmitted = AtomicBoolean(false)
+        fun finishStream(reason: String) {
+          if (!doneEmitted.compareAndSet(false, true)) return
+          val elapsed = System.currentTimeMillis() - startedAt
+          Log.d("LiteRTLMStream", "done requestId=$requestId reason=$reason elapsedMs=$elapsed chars=${emittedChars.get()}")
+          emitStreamEvent(
+            Arguments.createMap().apply {
+              putString("requestId", requestId)
+              putString("type", "done")
+              putDouble("elapsedMs", elapsed.toDouble())
+            }
+          )
+          synchronized(streamLock) {
+            activeStreams.remove(requestId)
+          }
+          executor.execute {
+            try {
+              conversation.cancelProcess()
+            } catch (_: Throwable) {
+              // The stream may already be ending.
+            }
+            try {
+              conversation.close()
+            } catch (_: Throwable) {
+              // The stream may already be closed.
+            }
+          }
+        }
+
+        timeoutExecutor.schedule({
+          Log.d("LiteRTLMStream", "watchdog requestId=$requestId doneEmitted=${doneEmitted.get()}")
+          finishStream("timeout")
+        }, maxStreamMs.toLong(), TimeUnit.MILLISECONDS)
+
+        val callback = object : MessageCallback {
+          override fun onMessage(message: Message) {
+            if (doneEmitted.get()) return
+            val text = messageText(message)
+            if (text.isNotBlank()) {
+              val chars = emittedChars.addAndGet(text.length)
+              Log.d("LiteRTLMStream", "chunk requestId=$requestId len=${text.length} elapsedMs=${System.currentTimeMillis() - startedAt}")
+              emitStreamEvent(
+                Arguments.createMap().apply {
+                  putString("requestId", requestId)
+                  putString("type", "chunk")
+                  putString("text", text)
+                  putDouble("elapsedMs", (System.currentTimeMillis() - startedAt).toDouble())
+                }
+              )
+              val elapsed = System.currentTimeMillis() - startedAt
+              if (chars >= maxStreamChars || elapsed >= maxStreamMs) {
+                finishStream("limit")
+              }
+            }
+          }
+
+          override fun onDone() {
+            if (!doneEmitted.compareAndSet(false, true)) return
+            val elapsed = System.currentTimeMillis() - startedAt
+            Log.d("LiteRTLMStream", "done requestId=$requestId reason=native elapsedMs=$elapsed chars=${emittedChars.get()}")
+            emitStreamEvent(
+              Arguments.createMap().apply {
+                putString("requestId", requestId)
+                putString("type", "done")
+                putDouble("elapsedMs", elapsed.toDouble())
+              }
+            )
+            synchronized(streamLock) {
+              activeStreams.remove(requestId)
+            }
+            executor.execute {
+              try {
+                conversation.close()
+              } catch (_: Throwable) {
+                // The stream may already be closed.
+              }
+            }
+          }
+
+          override fun onError(throwable: Throwable) {
+            if (!doneEmitted.compareAndSet(false, true)) return
+            val elapsed = System.currentTimeMillis() - startedAt
+            Log.e("LiteRTLMStream", "error requestId=$requestId", throwable)
+            emitStreamEvent(
+              Arguments.createMap().apply {
+                putString("requestId", requestId)
+                putString("type", "error")
+                putString("error", throwable.message ?: "LiteRT-LM stream failed.")
+                putDouble("elapsedMs", elapsed.toDouble())
+              }
+            )
+            synchronized(streamLock) {
+              activeStreams.remove(requestId)
+            }
+            executor.execute {
+              try {
+                conversation.close()
+              } catch (_: Throwable) {
+                // The stream may already be closed.
+              }
+            }
+          }
+        }
+
+        if (contents == null) {
+          conversation.sendMessageAsync(prompt, callback, emptyMap())
+        } else {
+          conversation.sendMessageAsync(contents, callback, emptyMap())
+        }
+        promise.resolve(requestId)
+      } catch (throwable: Throwable) {
+        promise.reject("LITERT_LM_STREAM_FAILED", throwable.message, throwable)
+      }
+    }
+  }
+
+  @ReactMethod
+  fun cancelStream(requestId: String, promise: Promise) {
+    executor.execute {
+      val conversation = synchronized(streamLock) {
+        activeStreams.remove(requestId)
+      }
+      conversation?.cancelProcess()
+      conversation?.close()
+      promise.resolve(null)
+    }
+  }
+
+  @ReactMethod
+  fun addListener(eventName: String) = Unit
+
+  @ReactMethod
+  fun removeListeners(count: Int) = Unit
+
+  @ReactMethod
   fun close(promise: Promise) {
     executor.execute {
+      synchronized(streamLock) {
+        activeStreams.values.toList().also { activeStreams.clear() }
+      }.forEach { it.close() }
       synchronized(engineLock) {
         closeEngineLocked()
       }
@@ -127,6 +300,17 @@ class LiteRTLMModule(
     if (content.isEmpty()) return null
     content.add(Content.Text(prompt))
     return Contents.of(*content.toTypedArray())
+  }
+
+  private fun messageText(message: Message): String =
+    message.contents.contents
+      .filterIsInstance<Content.Text>()
+      .joinToString(separator = "") { it.text }
+
+  private fun emitStreamEvent(payload: WritableMap) {
+    reactContext
+      .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+      .emit(STREAM_EVENT, payload)
   }
 
   private fun imageBase64Values(request: ReadableMap): List<String> {
@@ -190,11 +374,15 @@ class LiteRTLMModule(
   private fun getString(map: ReadableMap, key: String): String? =
     if (map.hasKey(key) && !map.isNull(key)) map.getString(key) else null
 
+  private fun getInt(map: ReadableMap, key: String): Int? =
+    if (map.hasKey(key) && !map.isNull(key)) map.getInt(key) else null
+
   private fun getArray(map: ReadableMap, key: String): ReadableArray? =
     if (map.hasKey(key) && !map.isNull(key)) map.getArray(key) else null
 
   companion object {
     const val NAME = "LiteRTLM"
+    const val STREAM_EVENT = "LiteRTLMStream"
     const val MODEL_FILE_NAME = "gemma-4-E2B-it.litertlm"
   }
 }

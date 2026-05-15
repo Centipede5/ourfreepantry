@@ -68,6 +68,15 @@ export default function ChatScreen() {
             });
           }
         },
+        onReplyStart: (msg) => {
+          appendMessage(msg);
+          setThinking(false);
+          setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
+        },
+        onReplyChunk: (msgId, content) => {
+          updateMessage(msgId, { content });
+          setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
+        },
         onReply: (msg) => {
           appendMessage(msg);
           setThinking(false);

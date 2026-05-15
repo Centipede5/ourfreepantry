@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import type { ChatMessage, ToolCall, ToolName } from '../types/chat';
 import { getAllPantries, getPantryById } from '../db/pantries';
 import { searchInventoryByItem, searchInventoryByCategories, getInventoryForPantry } from '../db/inventory';
-import { llmChat } from './llmClient';
+import { llmChat, llmChatStream } from './llmClient';
 import type { LlmMessage, LlmTool } from './llmClient';
 
 function uid(): string {
@@ -76,6 +76,7 @@ You help people find free food at nearby food pantries.
 Always use the provided tools to search the database before answering questions about food or pantries.
 The app already knows the user's approximate location, so do not ask for their location before using available pantry data.
 Be concise and warm. Use bullet points when listing items or pantries.
+Keep final answers under 100 words unless the user asks for detail.
 When you reference a pantry, include its name and address.`;
 
 // ── tool execution (real DB queries) ─────────────────────────────────────
@@ -277,6 +278,8 @@ export async function sendMessage(
     onThinking: (msg: ChatMessage) => void;
     onToolStart: (msg: ChatMessage) => void;
     onToolDone: (id: string, result: unknown) => void;
+    onReplyStart: (msg: ChatMessage) => void;
+    onReplyChunk: (id: string, content: string) => void;
     onReply: (msg: ChatMessage) => void;
   }
 ): Promise<void> {
@@ -316,14 +319,33 @@ export async function sendMessage(
       content: 'Answer the user directly using the TOOL result above. Do not ask for location; the app already has it. If no rows matched, say that clearly.',
     });
 
-    const response = await llmChat(llmMessages);
-    const content = response.content.trim();
-    callbacks.onReply({
-      id: uid(),
+    const replyId = uid();
+    callbacks.onReplyStart({
+      id: replyId,
       role: 'assistant',
-      content: isUsableModelAnswer(content) ? content : formatFallbackAnswer(completed),
+      content: '',
       timestamp: Date.now(),
     });
+    const response = await llmChatStream(llmMessages, undefined, (content) => {
+      callbacks.onReplyChunk(replyId, content);
+    });
+    const content = response.content.trim();
+    callbacks.onReplyChunk(replyId, isUsableModelAnswer(content) ? content : formatFallbackAnswer(completed));
+    return;
+  }
+
+  if (Platform.OS !== 'web') {
+    const replyId = uid();
+    callbacks.onReplyStart({
+      id: replyId,
+      role: 'assistant',
+      content: '',
+      timestamp: Date.now(),
+    });
+    const response = await llmChatStream(llmMessages, undefined, (content) => {
+      callbacks.onReplyChunk(replyId, content);
+    });
+    callbacks.onReplyChunk(replyId, response.content);
     return;
   }
 

@@ -45,3 +45,43 @@ export async function ollamaChat(
   const data = await res.json() as { message: OllamaMessage };
   return data.message;
 }
+
+export async function ollamaChatStream(
+  messages: OllamaMessage[],
+  tools: OllamaTool[] | undefined,
+  onChunk: (content: string, chunk: string) => void,
+): Promise<OllamaMessage> {
+  const res = await fetch(`${OLLAMA_BASE}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: OLLAMA_MODEL, messages, tools, stream: true }),
+  });
+  if (!res.ok) throw new Error(`Ollama ${res.status}: ${await res.text()}`);
+  if (!res.body) return ollamaChat(messages, tools);
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let content = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const payload = JSON.parse(line) as { message?: OllamaMessage; done?: boolean };
+      const chunk = payload.message?.content ?? '';
+      if (chunk) {
+        content += chunk;
+        onChunk(content, chunk);
+      }
+    }
+  }
+
+  return { role: 'assistant', content };
+}
