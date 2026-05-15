@@ -1,6 +1,6 @@
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import Markdown from 'react-native-markdown-display';
-import { colors, spacing, radii, fontSize, fontWeight } from '../theme';
+import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../theme';
 import type { ChatMessage } from '../types/chat';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
 
 const markdownStyles = {
   body: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: fontSize.md,
     lineHeight: 22,
   },
@@ -19,7 +19,7 @@ const markdownStyles = {
   },
   strong: {
     fontWeight: fontWeight.semibold,
-    color: '#FFFFFF',
+    color: colors.text,
   },
   em: {
     fontStyle: 'italic' as const,
@@ -34,21 +34,21 @@ const markdownStyles = {
     marginBottom: spacing.xs,
   },
   bullet_list_icon: {
-    color: '#C4B5FD',
+    color: colors.plum,
     fontSize: fontSize.md,
     lineHeight: 22,
     marginRight: spacing.xs,
   },
   code_inline: {
-    backgroundColor: 'rgba(0,0,0,0.2)',
+    backgroundColor: colors.surfaceAlt,
     borderRadius: radii.sm,
     paddingHorizontal: spacing.xs,
     fontFamily: 'monospace',
     fontSize: fontSize.sm,
-    color: '#E9D5FF',
+    color: colors.plum,
   },
   fence: {
-    backgroundColor: 'rgba(0,0,0,0.2)',
+    backgroundColor: colors.surfaceAlt,
     borderRadius: radii.md,
     padding: spacing.sm,
     marginBottom: spacing.sm,
@@ -56,42 +56,42 @@ const markdownStyles = {
   code_block: {
     fontFamily: 'monospace',
     fontSize: fontSize.sm,
-    color: '#E9D5FF',
+    color: colors.plum,
   },
   heading1: {
     fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
-    color: '#FFFFFF',
+    color: colors.text,
     marginBottom: spacing.sm,
   },
   heading2: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.semibold,
-    color: '#FFFFFF',
+    color: colors.text,
     marginBottom: spacing.xs,
   },
   heading3: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: '#FFFFFF',
+    color: colors.text,
     marginBottom: spacing.xs,
   },
   hr: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: colors.border,
     height: 1,
     marginVertical: spacing.sm,
   },
   blockquote: {
-    backgroundColor: 'rgba(0,0,0,0.15)',
+    backgroundColor: colors.surfaceAlt,
     borderLeftWidth: 3,
-    borderLeftColor: '#C4B5FD',
+    borderLeftColor: colors.plum,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     marginBottom: spacing.sm,
     borderRadius: radii.sm,
   },
   link: {
-    color: '#C4B5FD',
+    color: colors.plum,
     textDecorationLine: 'underline' as const,
   },
 };
@@ -142,10 +142,14 @@ const styles = StyleSheet.create({
   userBubble: {
     backgroundColor: colors.primary,
     borderBottomRightRadius: radii.sm,
+    ...shadows.sm,
   },
   assistantBubble: {
-    backgroundColor: '#7C3AED',
+    backgroundColor: colors.surface,
     borderBottomLeftRadius: radii.sm,
+    borderColor: colors.border,
+    borderWidth: 1,
+    ...shadows.sm,
   },
   assistantContentBubble: {
     width: '82%',

@@ -1,6 +1,6 @@
 import { View, TextInput, StyleSheet, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radii, fontSize } from '../theme';
+import { colors, spacing, radii, fontSize, shadows } from '../theme';
 
 interface Props {
   value: string;
@@ -8,7 +8,7 @@ interface Props {
   placeholder?: string;
 }
 
-export default function SearchBar({ value, onChangeText, placeholder = 'Search foods or pantries…' }: Props) {
+export default function SearchBar({ value, onChangeText, placeholder = 'Search foods or pantries...' }: Props) {
   return (
     <View style={styles.container}>
       <Ionicons name="search" size={18} color={colors.textMuted} style={styles.icon} />
@@ -29,12 +29,13 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radii.full,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
     paddingHorizontal: spacing.md,
-    paddingVertical: Platform.OS === 'ios' ? spacing.sm + 2 : spacing.sm,
+    paddingVertical: Platform.OS === 'ios' ? spacing.sm + 3 : spacing.sm + 1,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.sm,
   },
   icon: {
     marginRight: spacing.sm,

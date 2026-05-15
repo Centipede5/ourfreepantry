@@ -232,9 +232,29 @@ function looksLikeLocationRequest(content: string): boolean {
   return /\b(zip code|address|your location|current location|where are you|tell me your location)\b/i.test(content);
 }
 
+function looksMalformed(content: string): boolean {
+  return (
+    /[.!?][A-Z]/.test(content) ||
+    /\bat\d/i.test(content) ||
+    /\b[A-Z]{2}\d{5}\b/.test(content) ||
+    /[:.]\*[A-Z0-9]/.test(content)
+  );
+}
+
 function isUsableModelAnswer(content: string): boolean {
   if (!content.trim() || looksLikeLocationRequest(content)) return false;
+  if (looksMalformed(content)) return false;
   return content.replace(/[\s`*_>#\-\u2022.,:;!?()[\]{}]/g, '').length >= 10;
+}
+
+function normalizeAssistantContent(content: string): string {
+  return content
+    .replace(/([.!?])(?=[A-Z])/g, '$1 ')
+    .replace(/\bat(?=\d)/gi, 'at ')
+    .replace(/\b([A-Z]{2})(?=\d{5}\b)/g, '$1 ')
+    .replace(/([:.])\*(?=[A-Z0-9])/g, '$1\n- ')
+    .replace(/\s+\n/g, '\n')
+    .trim();
 }
 
 function formatFallbackAnswer(completed: CompletedToolCall[]): string {
@@ -286,7 +306,7 @@ export async function sendMessage(
   callbacks.onThinking({
     id: uid(),
     role: 'thinking',
-    content: 'Thinking…',
+    content: 'Thinking...',
     timestamp: Date.now(),
   });
 
@@ -329,7 +349,7 @@ export async function sendMessage(
     const response = await llmChatStream(llmMessages, undefined, (content) => {
       callbacks.onReplyChunk(replyId, content);
     });
-    const content = response.content.trim();
+    const content = normalizeAssistantContent(response.content);
     callbacks.onReplyChunk(replyId, isUsableModelAnswer(content) ? content : formatFallbackAnswer(completed));
     return;
   }
@@ -345,7 +365,7 @@ export async function sendMessage(
     const response = await llmChatStream(llmMessages, undefined, (content) => {
       callbacks.onReplyChunk(replyId, content);
     });
-    callbacks.onReplyChunk(replyId, response.content);
+    callbacks.onReplyChunk(replyId, normalizeAssistantContent(response.content));
     return;
   }
 

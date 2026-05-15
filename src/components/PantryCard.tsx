@@ -1,6 +1,6 @@
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radii, fontSize, fontWeight } from '../theme';
+import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../theme';
 import CategoryBadge from './CategoryBadge';
 import { useFavoritesStore } from '../store/favoritesStore';
 import type { Pantry } from '../types/pantry';
@@ -45,12 +45,12 @@ export default function PantryCard({ pantry, inventory, distance, onPress }: Pro
           <Ionicons name="storefront" size={22} color={colors.primary} />
         </View>
         <View style={styles.headerText}>
-          <Text style={styles.name} numberOfLines={1}>{pantry.name}</Text>
+          <Text style={styles.name} numberOfLines={2}>{pantry.name}</Text>
           <Text style={styles.address} numberOfLines={1}>{pantry.address}</Text>
+          {distance !== undefined && (
+            <Text style={styles.distance}>{formatDistance(distance)}</Text>
+          )}
         </View>
-        {distance !== undefined && (
-          <Text style={styles.distance}>{formatDistance(distance)}</Text>
-        )}
         <Pressable
           onPress={(e) => { e.stopPropagation?.(); toggle(pantry.id); }}
           hitSlop={8}
@@ -66,7 +66,7 @@ export default function PantryCard({ pantry, inventory, distance, onPress }: Pro
 
       {topItems.length > 0 && (
         <Text style={styles.items} numberOfLines={2}>
-          {topItems.join(' · ')}
+          {topItems.join(' / ')}
         </Text>
       )}
 
@@ -90,17 +90,13 @@ export default function PantryCard({ pantry, inventory, distance, onPress }: Pro
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.md,
     marginHorizontal: spacing.md,
-    marginVertical: spacing.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 8,
-    elevation: 3,
+    marginVertical: spacing.sm - 1,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.md,
   },
   pressed: {
     opacity: 0.92,
@@ -114,8 +110,8 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 44,
     height: 44,
-    borderRadius: radii.md,
-    backgroundColor: colors.primaryLight,
+    borderRadius: radii.lg,
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.sm,
@@ -137,7 +133,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
     color: colors.primary,
-    marginLeft: spacing.sm,
+    marginTop: 3,
   },
   heartBtn: {
     marginLeft: spacing.xs,
@@ -148,13 +144,16 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: spacing.sm,
     lineHeight: 20,
+    paddingLeft: 2,
   },
   footer: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   badges: {
+    flex: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.xs,
@@ -166,6 +165,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
+    backgroundColor: colors.surfaceTint,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
   },
   updatedText: {
     fontSize: fontSize.xs,

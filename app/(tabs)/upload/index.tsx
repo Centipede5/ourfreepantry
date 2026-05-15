@@ -23,7 +23,7 @@ import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
 import CategoryBadge from '../../../src/components/CategoryBadge';
 import { useAuthStore } from '../../../src/store/authStore';
-import { colors, spacing, radii, fontSize, fontWeight } from '../../../src/theme';
+import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { Gemma4Response } from '../../../src/types/gemma4';
 
 type Step = 'pick' | 'preview' | 'analyzing' | 'review' | 'done';
@@ -539,9 +539,10 @@ export default function UploadScreen() {
 
       <View style={styles.header}>
         <View>
+          <Text style={styles.eyebrow}>Restock the network</Text>
           <Text style={styles.title}>Upload Stock</Text>
           <Text style={styles.accountHint}>
-            {currentUser ? `Signed in as ${currentUser.name} · ${currentUser.score} pts` : 'Guest mode · sign in to earn score'}
+            {currentUser ? `Signed in as ${currentUser.name} - ${currentUser.score} pts` : 'Guest mode - sign in to earn score'}
           </Text>
         </View>
         {step !== 'pick' && (
@@ -560,7 +561,7 @@ export default function UploadScreen() {
             </View>
             <Text style={styles.pickTitle}>Photograph Pantry Stock</Text>
             <Text style={styles.pickSubtitle}>
-              Take or upload a photo of pantry shelves. Gemma4 will identify the available food items.
+              Take or upload a shelf photo. Gemma4 identifies the available food items and organizes the stock list.
             </Text>
             <Pressable style={styles.primaryBtn} onPress={takePhoto}>
               <Ionicons name="camera" size={20} color={colors.surface} />
@@ -716,7 +717,7 @@ const styles = StyleSheet.create({
   analysisOverlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
-    backgroundColor: 'rgba(8, 13, 18, 0.62)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     padding: spacing.md,
     zIndex: 100,
@@ -729,11 +730,7 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     padding: spacing.lg,
     width: '100%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.22,
-    shadowRadius: 24,
-    elevation: 12,
+    ...shadows.lg,
   },
   analysisPreview: {
     borderRadius: radii.lg,
@@ -838,25 +835,49 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
   },
-  title: { fontSize: fontSize.xxl, fontWeight: fontWeight.bold, color: colors.text },
+  eyebrow: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    textTransform: 'uppercase',
+  },
+  title: { fontSize: fontSize.xxxl, fontWeight: fontWeight.bold, color: colors.text },
   accountHint: {
     color: colors.textMuted,
     fontSize: fontSize.sm,
     marginTop: 2,
   },
-  resetBtn: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  resetBtn: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    ...shadows.sm,
+  },
   resetText: { fontSize: fontSize.sm, color: colors.primary, fontWeight: fontWeight.medium },
   scroll: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, paddingBottom: 220 },
 
-  pickContainer: { alignItems: 'center', paddingTop: spacing.xl },
+  pickContainer: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    padding: spacing.lg,
+    paddingTop: spacing.xl,
+    ...shadows.md,
+  },
   pickIllustration: {
     width: 120, height: 120, borderRadius: radii.xl,
-    backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center',
     marginBottom: spacing.lg,
+    ...shadows.sm,
   },
   pickTitle: { fontSize: fontSize.xl, fontWeight: fontWeight.bold, color: colors.text, marginBottom: spacing.sm },
   pickSubtitle: {
@@ -869,11 +890,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary, borderRadius: radii.full,
     paddingVertical: spacing.md, paddingHorizontal: spacing.xl,
     gap: spacing.sm, marginBottom: spacing.sm, width: '100%',
+    ...shadows.sm,
   },
   primaryBtnText: { fontSize: fontSize.md, fontWeight: fontWeight.semibold, color: colors.surface },
   secondaryBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.primaryLight, borderRadius: radii.full,
+    backgroundColor: colors.surfaceTint, borderRadius: radii.full,
     paddingVertical: spacing.md, paddingHorizontal: spacing.xl,
     gap: spacing.sm, width: '100%',
     borderWidth: 1, borderColor: colors.primary,
@@ -881,7 +903,15 @@ const styles = StyleSheet.create({
   secondaryBtnText: { fontSize: fontSize.md, fontWeight: fontWeight.semibold, color: colors.primary },
   disabledBtn: { opacity: 0.6 },
 
-  previewContainer: { alignItems: 'center' },
+  previewContainer: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    padding: spacing.md,
+    ...shadows.md,
+  },
   preview: { width: '100%', height: 260, borderRadius: radii.lg, marginBottom: spacing.md },
   previewCaption: { fontSize: fontSize.md, color: colors.textSecondary, textAlign: 'center', marginBottom: spacing.lg },
 
@@ -890,8 +920,9 @@ const styles = StyleSheet.create({
   reviewCaption: { fontSize: fontSize.sm, color: colors.textSecondary, marginBottom: spacing.md, lineHeight: 20, fontStyle: 'italic' },
   sectionLabel: { fontSize: fontSize.lg, fontWeight: fontWeight.semibold, color: colors.text, marginBottom: spacing.sm, marginTop: spacing.md },
   catCard: {
-    backgroundColor: colors.surface, borderRadius: radii.md, padding: spacing.md,
+    backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.md,
     marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.border,
+    ...shadows.sm,
   },
   catHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
   confidence: { fontSize: fontSize.xs, color: colors.textMuted },
@@ -902,14 +933,24 @@ const styles = StyleSheet.create({
   pantryOption: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     padding: spacing.md, backgroundColor: colors.surface,
-    borderRadius: radii.md, marginBottom: spacing.xs,
+    borderRadius: radii.lg, marginBottom: spacing.xs,
     borderWidth: 1, borderColor: colors.border,
+    ...shadows.sm,
   },
   pantrySelected: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
   pantryOptionText: { fontSize: fontSize.md, color: colors.text, flex: 1 },
   pantryOptionSelected: { color: colors.primary, fontWeight: fontWeight.semibold },
 
-  doneContainer: { alignItems: 'center', paddingTop: spacing.xxl },
+  doneContainer: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    padding: spacing.lg,
+    paddingTop: spacing.xxl,
+    ...shadows.md,
+  },
   doneIcon: { marginBottom: spacing.lg },
   doneTitle: { fontSize: fontSize.xxl, fontWeight: fontWeight.bold, color: colors.text, marginBottom: spacing.sm },
   scoreAward: {

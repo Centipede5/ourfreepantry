@@ -15,7 +15,7 @@ import { useInventory } from '../../../src/hooks/useInventory';
 import { useLocation } from '../../../src/hooks/useLocation';
 import CategoryBadge from '../../../src/components/CategoryBadge';
 import { openDirectionsToPantry } from '../../../src/utils/directions';
-import { colors, spacing, radii, fontSize, fontWeight } from '../../../src/theme';
+import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { InventoryCategory } from '../../../src/types/pantry';
 
 function timeAgo(isoString: string): string {
@@ -117,7 +117,7 @@ export default function PantryDetailScreen() {
         ) : (
           inventory.map((inv) => <InventorySection key={inv.id} inv={inv} />)
         )}
-        <View style={{ height: spacing.xxl }} />
+        <View style={{ height: 220 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -137,6 +137,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
+    borderColor: colors.border,
+    borderWidth: 1,
+    ...shadows.sm,
   },
   heroCard: {
     backgroundColor: colors.surface,
@@ -147,18 +150,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     marginBottom: spacing.lg,
+    ...shadows.md,
   },
   heroIcon: {
     width: 72,
     height: 72,
     borderRadius: radii.xl,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
   },
   heroName: {
-    fontSize: fontSize.xl,
+    fontSize: fontSize.xxl,
     fontWeight: fontWeight.bold,
     color: colors.text,
     textAlign: 'center',
@@ -199,6 +203,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm + 2,
     gap: spacing.xs,
+    ...shadows.sm,
   },
   directionsBtnText: {
     color: colors.surface,
@@ -216,10 +221,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     marginHorizontal: spacing.md,
     marginBottom: spacing.sm,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.sm,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -232,12 +238,14 @@ const styles = StyleSheet.create({
   },
   itemRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: spacing.sm,
   },
   itemText: {
+    flex: 1,
     fontSize: fontSize.md,
     color: colors.text,
+    lineHeight: 22,
   },
   error: {
     fontSize: fontSize.md,

@@ -2,11 +2,11 @@ import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fontSize, radii, spacing } from '../../src/theme';
+import { colors, fontSize, radii, shadows, spacing } from '../../src/theme';
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
-  const bottomOffset = Platform.OS === 'android' ? Math.max(insets.bottom, 56) : 0;
+  const bottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, 8) : Math.max(insets.bottom, 8);
 
   return (
     <Tabs
@@ -14,25 +14,29 @@ export default function TabLayout() {
       backBehavior="history"
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#FFFFFF',
-        tabBarInactiveTintColor: 'rgba(255,255,255,0.72)',
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
-          position: 'absolute',
-          bottom: bottomOffset,
-          backgroundColor: 'rgba(26, 92, 56, 0.55)',
+          marginHorizontal: spacing.md,
+          marginBottom: Platform.OS === 'android' ? 8 : 0,
+          backgroundColor: colors.surface,
           borderTopWidth: 0,
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderRadius: radii.xl,
           paddingHorizontal: spacing.sm,
-          paddingTop: 6,
-          paddingBottom: 6,
-          height: 62,
+          paddingTop: 7,
+          paddingBottom: bottomInset,
+          height: 60 + bottomInset,
+          ...shadows.lg,
         },
         tabBarItemStyle: {
-          borderRadius: radii.md,
+          borderRadius: radii.lg,
           minHeight: 48,
-          marginHorizontal: 3,
+          marginHorizontal: 2,
           paddingHorizontal: spacing.xs,
         },
-        tabBarActiveBackgroundColor: colors.primary,
+        tabBarActiveBackgroundColor: 'transparent',
         tabBarInactiveBackgroundColor: 'transparent',
         tabBarLabelStyle: {
           fontSize: fontSize.xs,

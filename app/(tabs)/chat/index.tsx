@@ -17,7 +17,7 @@ import { sendMessage } from '../../../src/services/aiChatMock';
 import ChatBubble from '../../../src/components/ChatBubble';
 import ToolCallBubble from '../../../src/components/ToolCallBubble';
 import { useLocation } from '../../../src/hooks/useLocation';
-import { colors, spacing, radii, fontSize, fontWeight } from '../../../src/theme';
+import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { ChatMessage } from '../../../src/types/chat';
 
 const SUGGESTIONS = [
@@ -111,6 +111,7 @@ export default function ChatScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
         <View>
+          <Text style={styles.eyebrow}>Smart pantry guide</Text>
           <Text style={styles.title}>Food Assistant</Text>
           <Text style={styles.subtitle}>
             {Platform.OS === 'web' ? 'Powered by Gemma4 via Ollama' : 'Powered by Gemma4 E2B via LiteRT-LM'}
@@ -131,7 +132,7 @@ export default function ChatScreen() {
         {messages.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
-              <Ionicons name="chatbubbles" size={48} color={colors.primary} />
+              <Ionicons name="sparkles" size={48} color={colors.primary} />
             </View>
             <Text style={styles.emptyTitle}>Ask about food near you</Text>
             <Text style={styles.emptySubtitle}>
@@ -162,7 +163,7 @@ export default function ChatScreen() {
             style={styles.input}
             value={input}
             onChangeText={setInput}
-            placeholder="Ask about food near you…"
+            placeholder="Ask about food near you..."
             placeholderTextColor={colors.textMuted}
             multiline
             maxLength={500}
@@ -190,22 +191,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
   },
-  title: { fontSize: fontSize.xxl, fontWeight: fontWeight.bold, color: colors.text },
+  eyebrow: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    textTransform: 'uppercase',
+  },
+  title: { fontSize: fontSize.xxxl, fontWeight: fontWeight.bold, color: colors.text },
   subtitle: { fontSize: fontSize.xs, color: colors.textMuted, marginTop: 2 },
   clearBtn: {
     width: 36, height: 36, borderRadius: radii.full,
-    backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center',
+    borderColor: colors.border, borderWidth: 1, ...shadows.sm,
   },
   messageList: { paddingVertical: spacing.sm, paddingBottom: spacing.md },
 
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   emptyIcon: {
-    width: 96, height: 96, borderRadius: radii.xl,
-    backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center',
+    width: 104, height: 104, borderRadius: radii.xl,
+    backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center',
     marginBottom: spacing.lg,
+    ...shadows.md,
   },
   emptyTitle: { fontSize: fontSize.xl, fontWeight: fontWeight.bold, color: colors.text, marginBottom: spacing.sm },
   emptySubtitle: {
@@ -214,21 +223,22 @@ const styles = StyleSheet.create({
   },
   suggestions: { width: '100%', gap: spacing.sm },
   suggestion: {
-    backgroundColor: colors.surface, borderRadius: radii.md,
+    backgroundColor: colors.surface, borderRadius: radii.lg,
     paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.md,
     borderWidth: 1, borderColor: colors.border,
+    ...shadows.sm,
   },
   suggestionText: { fontSize: fontSize.md, color: colors.primary, fontWeight: fontWeight.medium },
 
   inputRow: {
     flexDirection: 'row', alignItems: 'flex-end',
     paddingHorizontal: spacing.md, paddingTop: spacing.sm,
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.96)',
     borderTopWidth: 1, borderTopColor: colors.border,
     gap: spacing.sm,
   },
   input: {
-    flex: 1, backgroundColor: colors.surfaceAlt,
+    flex: 1, backgroundColor: colors.surfaceTint,
     borderRadius: radii.lg, paddingHorizontal: spacing.md,
     paddingVertical: Platform.OS === 'ios' ? spacing.sm + 2 : spacing.sm,
     fontSize: fontSize.md, color: colors.text,
@@ -237,6 +247,7 @@ const styles = StyleSheet.create({
   sendBtn: {
     width: 44, height: 44, borderRadius: radii.full,
     backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
+    ...shadows.sm,
   },
   sendBtnDisabled: { backgroundColor: colors.border },
 });

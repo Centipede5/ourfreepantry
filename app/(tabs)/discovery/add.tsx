@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { insertPantry } from '../../../src/db/pantries';
-import { colors, spacing, radii, fontSize, fontWeight } from '../../../src/theme';
+import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import { useLocation } from '../../../src/hooks/useLocation';
 import { usePantryStore } from '../../../src/store/pantryStore';
 
@@ -59,7 +59,7 @@ export default function AddPantryScreen() {
         return { lat: results[0].latitude, lng: results[0].longitude };
       }
     } catch {
-      // geocoding not supported on web — fall through to default
+      // Geocoding is not supported on web; fall through to default.
     }
     return { lat: coords.lat, lng: coords.lng };
   }
@@ -104,7 +104,7 @@ export default function AddPantryScreen() {
             onPress={save}
             disabled={saving}
           >
-            <Text style={styles.saveBtnText}>{saving ? 'Saving…' : 'Save'}</Text>
+            <Text style={styles.saveBtnText}>{saving ? 'Saving...' : 'Save'}</Text>
           </Pressable>
         </View>
 
@@ -182,7 +182,7 @@ export default function AddPantryScreen() {
               style={[styles.input, styles.multiline]}
               value={description}
               onChangeText={setDescription}
-              placeholder="Hours, languages spoken, anything helpful…"
+              placeholder="Hours, languages spoken, anything helpful..."
               placeholderTextColor={colors.textMuted}
               multiline
               numberOfLines={3}
@@ -217,23 +217,26 @@ const styles = StyleSheet.create({
   backBtn: {
     width: 40, height: 40, borderRadius: radii.full,
     backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
+    borderColor: colors.border, borderWidth: 1, ...shadows.sm,
   },
-  title: { fontSize: fontSize.lg, fontWeight: fontWeight.bold, color: colors.text },
+  title: { fontSize: fontSize.xl, fontWeight: fontWeight.bold, color: colors.text },
   saveBtn: {
     backgroundColor: colors.primary, borderRadius: radii.full,
     paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2,
+    ...shadows.sm,
   },
   saveBtnDisabled: { opacity: 0.5 },
   saveBtnText: { color: colors.surface, fontWeight: fontWeight.semibold, fontSize: fontSize.md },
 
   scroll: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, paddingBottom: 220 },
 
   imagePicker: {
-    width: '100%', height: 200, borderRadius: radii.lg,
+    width: '100%', height: 210, borderRadius: radii.xl,
     overflow: 'hidden', marginBottom: spacing.sm,
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 2, borderColor: colors.border, borderStyle: 'dashed',
+    backgroundColor: colors.surfaceTint,
+    borderWidth: 1, borderColor: colors.border,
+    ...shadows.md,
   },
   imagePreview: { width: '100%', height: '100%' },
   imagePlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
@@ -245,8 +248,9 @@ const styles = StyleSheet.create({
   imageActionBtn: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
     paddingHorizontal: spacing.sm, paddingVertical: spacing.xs,
-    backgroundColor: colors.surface, borderRadius: radii.md,
+    backgroundColor: colors.surface, borderRadius: radii.lg,
     borderWidth: 1, borderColor: colors.border,
+    ...shadows.sm,
   },
   imageActionText: { fontSize: fontSize.sm, color: colors.primary, fontWeight: fontWeight.medium },
 
@@ -254,7 +258,7 @@ const styles = StyleSheet.create({
   label: { fontSize: fontSize.sm, fontWeight: fontWeight.semibold, color: colors.text, marginBottom: spacing.xs },
   required: { color: colors.error },
   input: {
-    backgroundColor: colors.surface, borderRadius: radii.md,
+    backgroundColor: colors.surface, borderRadius: radii.lg,
     borderWidth: 1, borderColor: colors.border,
     paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2,
     fontSize: fontSize.md, color: colors.text,
@@ -264,8 +268,9 @@ const styles = StyleSheet.create({
 
   notice: {
     flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm,
-    backgroundColor: colors.surfaceAlt, borderRadius: radii.md,
+    backgroundColor: colors.surfaceTint, borderRadius: radii.lg,
     padding: spacing.md, marginTop: spacing.sm,
+    borderColor: colors.border, borderWidth: 1,
   },
   noticeText: { flex: 1, fontSize: fontSize.sm, color: colors.textMuted, lineHeight: 20 },
 });

@@ -19,7 +19,7 @@ import { getInventoryForPantry } from '../../../src/db/inventory';
 import SearchBar from '../../../src/components/SearchBar';
 import PantryCard from '../../../src/components/PantryCard';
 import MapView from '../../../src/components/MapView';
-import { colors, spacing, radii, fontSize, fontWeight } from '../../../src/theme';
+import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { Pantry } from '../../../src/types/pantry';
 
 function PantryCardWithInventory({
@@ -75,7 +75,13 @@ export default function DiscoveryScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Text style={styles.title}>Food Near You</Text>
+        <View style={styles.headerText}>
+          <Text style={styles.eyebrow}>Community pantry finder</Text>
+          <Text style={styles.title}>Food Near You</Text>
+          <Text style={styles.subtitle}>
+            {sorted.length} nearby sources with live stock updates
+          </Text>
+        </View>
         <View style={styles.headerButtons}>
           <Pressable
             style={styles.toggleBtn}
@@ -98,6 +104,30 @@ export default function DiscoveryScreen() {
 
       <View style={styles.searchWrap}>
         <SearchBar value={search} onChangeText={setSearch} />
+        <View style={styles.segmented}>
+          <Pressable
+            style={[styles.segment, viewMode === 'map' && styles.segmentActive]}
+            onPress={() => setViewMode('map')}
+          >
+            <Ionicons
+              name="map-outline"
+              size={15}
+              color={viewMode === 'map' ? colors.surface : colors.textSecondary}
+            />
+            <Text style={[styles.segmentText, viewMode === 'map' && styles.segmentTextActive]}>Map</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.segment, viewMode === 'list' && styles.segmentActive]}
+            onPress={() => setViewMode('list')}
+          >
+            <Ionicons
+              name="list-outline"
+              size={15}
+              color={viewMode === 'list' ? colors.surface : colors.textSecondary}
+            />
+            <Text style={[styles.segmentText, viewMode === 'list' && styles.segmentTextActive]}>List</Text>
+          </Pressable>
+        </View>
       </View>
 
       {viewMode === 'list' ? (
@@ -145,16 +175,34 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
   },
+  headerText: {
+    flex: 1,
+    paddingRight: spacing.md,
+  },
+  eyebrow: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    letterSpacing: 0,
+    marginBottom: 2,
+    textTransform: 'uppercase',
+  },
   title: {
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xxxl,
     fontWeight: fontWeight.bold,
     color: colors.text,
+  },
+  subtitle: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    lineHeight: 19,
+    marginTop: 3,
   },
   headerButtons: {
     flexDirection: 'row',
@@ -164,19 +212,50 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radii.full,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.sm,
   },
   addBtn: {
     backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   searchWrap: {
     paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingBottom: spacing.md,
+    gap: spacing.sm,
+  },
+  segmented: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radii.full,
+    flexDirection: 'row',
+    padding: 3,
+  },
+  segment: {
+    alignItems: 'center',
+    borderRadius: radii.full,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 1,
+  },
+  segmentActive: {
+    backgroundColor: colors.primary,
+  },
+  segmentText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+  },
+  segmentTextActive: {
+    color: colors.surface,
   },
   list: {
-    paddingBottom: spacing.xl,
+    paddingBottom: 220,
   },
   map: {
     flex: 1,

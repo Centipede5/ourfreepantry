@@ -1,21 +1,29 @@
 export const colors = {
-  primary: '#2D7A4F',
-  primaryLight: '#E8F5EE',
-  primaryDark: '#1A5C38',
-  accent: '#F4A72A',
-  accentLight: '#FEF3DC',
-  background: '#F8F9FA',
+  primary: '#176B4D',
+  primaryLight: '#E5F5ED',
+  primarySoft: '#D4F0E1',
+  primaryDark: '#0B3D2D',
+  accent: '#F59E0B',
+  accentLight: '#FFF3CF',
+  coral: '#E85D4F',
+  sky: '#2F80ED',
+  plum: '#7C3AED',
+  background: '#F4F7F2',
+  backgroundWarm: '#FFF9EC',
   surface: '#FFFFFF',
-  surfaceAlt: '#F2F4F6',
-  border: '#E0E4E8',
-  text: '#1A1D23',
-  textSecondary: '#6B7280',
-  textMuted: '#9CA3AF',
+  surfaceAlt: '#EEF3EE',
+  surfaceTint: '#FAFCF7',
+  border: '#DCE5DD',
+  borderStrong: '#C5D4C8',
+  text: '#18231F',
+  textSecondary: '#53645C',
+  textMuted: '#849089',
   error: '#DC2626',
   success: '#16A34A',
   warning: '#D97706',
-  toolCall: '#EDE9FE',
-  toolCallBorder: '#7C3AED',
+  toolCall: '#EEE7FF',
+  toolCallBorder: '#6D28D9',
+  overlay: 'rgba(13, 27, 22, 0.56)',
 };
 
 export const spacing = {
@@ -28,10 +36,10 @@ export const spacing = {
 };
 
 export const radii = {
-  sm: 6,
+  sm: 7,
   md: 12,
-  lg: 16,
-  xl: 24,
+  lg: 18,
+  xl: 26,
   full: 9999,
 };
 
@@ -50,4 +58,28 @@ export const fontWeight = {
   medium: '500' as const,
   semibold: '600' as const,
   bold: '700' as const,
+};
+
+export const shadows = {
+  sm: {
+    shadowColor: '#163528',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  md: {
+    shadowColor: '#163528',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    elevation: 5,
+  },
+  lg: {
+    shadowColor: '#0B241A',
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.16,
+    shadowRadius: 28,
+    elevation: 9,
+  },
 };

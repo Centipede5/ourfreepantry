@@ -12,7 +12,7 @@ import { useInventory } from '../../../src/hooks/useInventory';
 import { getPantryById } from '../../../src/db/pantries';
 import { useLocation } from '../../../src/hooks/useLocation';
 import PantryCard from '../../../src/components/PantryCard';
-import { colors, spacing, fontSize, fontWeight } from '../../../src/theme';
+import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { Pantry } from '../../../src/types/pantry';
 
 function FavoritePantryCard({ pantryId, onPress }: { pantryId: number; onPress: () => void }) {
@@ -39,8 +39,14 @@ export default function FavoritesScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Text style={styles.title}>Favorites</Text>
-        <Ionicons name="heart" size={24} color={colors.error} />
+        <View>
+          <Text style={styles.eyebrow}>Saved access points</Text>
+          <Text style={styles.title}>Favorites</Text>
+          <Text style={styles.subtitle}>{favoriteIds.length} saved pantries</Text>
+        </View>
+        <View style={styles.headerIcon}>
+          <Ionicons name="heart" size={22} color={colors.coral} />
+        </View>
       </View>
 
       <FlatList
@@ -75,18 +81,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
   },
-  title: { fontSize: fontSize.xxl, fontWeight: fontWeight.bold, color: colors.text },
-  list: { paddingBottom: spacing.xl },
-  emptyContainer: { flex: 1 },
-  empty: {
-    flex: 1,
+  eyebrow: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    textTransform: 'uppercase',
+  },
+  title: { fontSize: fontSize.xxxl, fontWeight: fontWeight.bold, color: colors.text },
+  subtitle: { color: colors.textSecondary, fontSize: fontSize.sm, marginTop: 2 },
+  headerIcon: {
     alignItems: 'center',
+    backgroundColor: '#FFE8E4',
+    borderRadius: radii.full,
+    height: 44,
     justifyContent: 'center',
-    paddingTop: spacing.xxl * 2,
+    width: 44,
+    ...shadows.sm,
+  },
+  list: { paddingBottom: 220 },
+  emptyContainer: { flexGrow: 1, paddingBottom: 180 },
+  empty: {
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    minHeight: 760,
+    margin: spacing.md,
+    marginTop: spacing.xl,
+    padding: spacing.xl,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    borderWidth: 1,
     gap: spacing.md,
+    ...shadows.md,
   },
   emptyTitle: {
     fontSize: fontSize.lg,

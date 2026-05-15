@@ -5,7 +5,7 @@ interface Props {
   message?: string;
 }
 
-export default function LoadingOverlay({ message = 'Loading…' }: Props) {
+export default function LoadingOverlay({ message = 'Loading...' }: Props) {
   return (
     <View style={styles.overlay}>
       <View style={styles.box}>

@@ -2,18 +2,18 @@ import { View, Text, StyleSheet } from 'react-native';
 import { colors, spacing, radii, fontSize } from '../theme';
 
 const CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
-  Grains:        { bg: '#FEF3C7', text: '#92400E' },
-  'Canned Goods':{ bg: '#DBEAFE', text: '#1E40AF' },
-  Produce:       { bg: '#DCFCE7', text: '#166534' },
-  Dairy:         { bg: '#F0F9FF', text: '#0369A1' },
-  Protein:       { bg: '#FCE7F3', text: '#9D174D' },
-  Snacks:        { bg: '#FFF7ED', text: '#9A3412' },
-  'Baby & Kids': { bg: '#F5F3FF', text: '#5B21B6' },
-  'Bread & Bakery':{ bg: '#FEF9C3', text: '#713F12' },
-  Beverages:     { bg: '#E0F2FE', text: '#0C4A6E' },
-  Condiments:    { bg: '#F0FDF4', text: '#14532D' },
-  Frozen:        { bg: '#EFF6FF', text: '#1D4ED8' },
-  'Prepared Meals':{ bg: '#FDF4FF', text: '#7E22CE' },
+  Grains: { bg: '#FFF1C2', text: '#815C00' },
+  'Canned Goods': { bg: '#DDEBFF', text: '#1C4E8E' },
+  Produce: { bg: '#DDF7E9', text: '#11603D' },
+  Dairy: { bg: '#E4F5FF', text: '#0F6684' },
+  Protein: { bg: '#FFE3EC', text: '#96324B' },
+  Snacks: { bg: '#FFEBD9', text: '#8D3D17' },
+  'Baby & Kids': { bg: '#EFE7FF', text: '#5A2CB5' },
+  'Bread & Bakery': { bg: '#FFF7BF', text: '#73530A' },
+  Beverages: { bg: '#DFF4FF', text: '#0C5E7C' },
+  Condiments: { bg: '#EAF8DF', text: '#2E5D19' },
+  Frozen: { bg: '#E5F0FF', text: '#255BC0' },
+  'Prepared Meals': { bg: '#F8E7FF', text: '#7A2AA5' },
 };
 
 const DEFAULT_COLORS = { bg: colors.surfaceAlt, text: colors.textSecondary };
@@ -40,6 +40,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radii.full,
     alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: 'rgba(24,35,31,0.06)',
   },
   small: {
     paddingHorizontal: spacing.sm,

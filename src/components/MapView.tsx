@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Pantry } from '../types/pantry';
-import { colors, fontSize, radii, spacing } from '../theme';
+import { colors, fontSize, radii, shadows, spacing } from '../theme';
 
 interface Props {
   pantries: Pantry[];
@@ -367,7 +367,7 @@ export default function MapView({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#E5ECE8',
+    backgroundColor: '#DDE9E2',
     overflow: 'hidden',
   },
   tile: {
@@ -390,14 +390,11 @@ const styles = StyleSheet.create({
     borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
+    ...shadows.md,
   },
   markerSelected: {
     backgroundColor: colors.accent,
+    transform: [{ scale: 1.12 }],
   },
   locationRing: {
     position: 'absolute',
@@ -426,17 +423,15 @@ const styles = StyleSheet.create({
   countBadge: {
     position: 'absolute',
     zIndex: 5,
-    elevation: 5,
     top: spacing.md,
     right: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
+    paddingVertical: spacing.xs + 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.sm,
   },
   countText: {
     color: colors.primary,
@@ -446,16 +441,14 @@ const styles = StyleSheet.create({
   zoomControls: {
     position: 'absolute',
     zIndex: 5,
-    elevation: 5,
     left: spacing.md,
     top: spacing.md,
     backgroundColor: colors.surface,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.sm,
   },
   zoomButton: {
     width: 40,
@@ -470,7 +463,6 @@ const styles = StyleSheet.create({
   recenterButton: {
     position: 'absolute',
     zIndex: 5,
-    elevation: 5,
     left: spacing.md,
     top: spacing.md + 92,
     width: 40,
@@ -479,28 +471,25 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.sm,
   },
   popup: {
     position: 'absolute',
     zIndex: 20,
-    elevation: 20,
     left: spacing.md,
     right: spacing.md,
-    bottom: 96,
+    bottom: 98,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.md,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.14,
-    shadowRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.lg,
   },
   popupText: {
     flex: 1,

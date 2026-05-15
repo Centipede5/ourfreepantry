@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../../src/store/authStore';
-import { colors, fontSize, fontWeight, radii, spacing } from '../../../src/theme';
+import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
 
 type Mode = 'signIn' | 'signUp';
 
@@ -61,6 +61,7 @@ export default function AccountScreen() {
     return (
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <Text style={styles.eyebrow}>Your contribution profile</Text>
           <Text style={styles.title}>Account</Text>
           <View style={styles.profileCard}>
             <View style={styles.avatar}>
@@ -102,6 +103,7 @@ export default function AccountScreen() {
         style={styles.keyboard}
       >
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <Text style={styles.eyebrow}>Your contribution profile</Text>
           <Text style={styles.title}>Account</Text>
           <Text style={styles.subtitle}>Sign in to track your upload score. You can keep using the app as a guest.</Text>
 
@@ -216,10 +218,17 @@ export default function AccountScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   keyboard: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl + 80 },
+  content: { padding: spacing.md, paddingBottom: 220 },
+  eyebrow: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    marginTop: spacing.sm,
+    textTransform: 'uppercase',
+  },
   title: {
     color: colors.text,
-    fontSize: fontSize.xxl,
+    fontSize: fontSize.xxxl,
     fontWeight: fontWeight.bold,
     marginBottom: spacing.xs,
   },
@@ -232,10 +241,11 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     borderWidth: 1,
     marginBottom: spacing.md,
     padding: spacing.md,
+    ...shadows.md,
   },
   modeRow: {
     backgroundColor: colors.surfaceAlt,
@@ -284,6 +294,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: spacing.xs,
     paddingVertical: spacing.md,
+    ...shadows.sm,
   },
   primaryText: { color: colors.surface, fontSize: fontSize.md, fontWeight: fontWeight.semibold },
   googleHeader: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xs },
@@ -291,7 +302,7 @@ const styles = StyleSheet.create({
   googleCopy: { color: colors.textSecondary, fontSize: fontSize.sm, lineHeight: 20, marginBottom: spacing.md },
   googleBtn: {
     alignItems: 'center',
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.surfaceTint,
     borderColor: colors.primary,
     borderRadius: radii.full,
     borderWidth: 1,
@@ -316,10 +327,11 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     borderWidth: 1,
     padding: spacing.lg,
+    ...shadows.md,
   },
   avatar: {
     alignItems: 'center',
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.primarySoft,
     borderRadius: radii.xl,
     height: 86,
     justifyContent: 'center',
@@ -339,7 +351,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     marginTop: spacing.sm,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
   },
   providerText: { color: colors.warning, fontSize: fontSize.sm, fontWeight: fontWeight.semibold },
   scoreCard: {
@@ -349,6 +361,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     marginTop: spacing.lg,
     padding: spacing.lg,
+    ...shadows.md,
   },
   scoreLabel: { color: 'rgba(255,255,255,0.78)', fontSize: fontSize.sm, fontWeight: fontWeight.semibold },
   scoreValue: { color: colors.surface, fontSize: 48, fontWeight: fontWeight.bold, marginVertical: spacing.xs },
@@ -358,7 +371,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     marginTop: spacing.lg,
-    padding: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
   },
   signOutText: { color: colors.primary, fontSize: fontSize.md, fontWeight: fontWeight.semibold },
 });
