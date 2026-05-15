@@ -18,7 +18,11 @@ import { useLocation } from '../../../src/hooks/useLocation';
 import { useInventory } from '../../../src/hooks/useInventory';
 import { getInventoryForPantry, replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
-import { getMockPantryPhotoAnalysis } from '../../../src/services/mockFoodAnalysis';
+import FoodPhotoAnalysisOverlay, {
+  estimateAnalysisDurationMs,
+  rememberAnalysisDuration,
+} from '../../../src/components/FoodPhotoAnalysisOverlay';
+import { analyzeImage } from '../../../src/services/gemma4Mock';
 import SearchBar from '../../../src/components/SearchBar';
 import PantryCard from '../../../src/components/PantryCard';
 import MapView from '../../../src/components/MapView';
@@ -47,6 +51,9 @@ export default function DiscoveryScreen() {
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('map');
   const [dismissedPromptIds, setDismissedPromptIds] = useState<Set<number>>(() => new Set());
+  const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
+  const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const { pantries, loading, invalidate } = usePantries(search);
   const { coords, getDistance } = useLocation();
 
@@ -102,25 +109,40 @@ export default function DiscoveryScreen() {
       return;
     }
 
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.8 });
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.8, base64: true });
     if (res.canceled || !res.assets[0]) return;
 
-    const mock = getMockPantryPhotoAnalysis();
-    replaceInventoryForPantry(
-      pantry.id,
-      mock.categories.map((category) => ({
-        category: category.name,
-        items: category.items,
-      }))
-    );
-    updatePantryTimestamp(pantry.id);
-    invalidate();
-    dismissPrompt(pantry.id);
-    Alert.alert('Pantry updated', 'The mock pantry photo refreshed available stock for nearby users.');
+    const startedAt = Date.now();
+    setAnalysisImageUri(res.assets[0].uri);
+    setAnalysisEstimateMs(estimateAnalysisDurationMs());
+    setIsAnalyzing(true);
+    try {
+      const result = await analyzeImage(res.assets[0].uri, res.assets[0].base64 ?? undefined);
+      rememberAnalysisDuration(Date.now() - startedAt);
+      replaceInventoryForPantry(
+        pantry.id,
+        result.categories.map((category) => ({
+          category: category.name,
+          items: category.items,
+        }))
+      );
+      updatePantryTimestamp(pantry.id);
+      invalidate();
+      dismissPrompt(pantry.id);
+      Alert.alert('Pantry updated', 'LiteRT-LM analyzed the photo and refreshed available stock for nearby users.');
+    } catch {
+      Alert.alert('Analysis failed', 'The model could not analyze this pantry photo. Please try another photo.');
+    } finally {
+      setIsAnalyzing(false);
+      setAnalysisImageUri(null);
+    }
   }
 
   return (
     <SafeAreaView style={styles.safe}>
+      {isAnalyzing && (
+        <FoodPhotoAnalysisOverlay imageUri={analysisImageUri} estimatedMs={analysisEstimateMs} />
+      )}
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text style={styles.eyebrow}>Community pantry finder</Text>

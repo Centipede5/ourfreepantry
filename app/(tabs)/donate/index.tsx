@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import MapView from '../../../src/components/MapView';
@@ -21,7 +22,6 @@ import {
   type DemandMatch,
 } from '../../../src/services/demandMatching';
 import { getMockDonationAnalysis } from '../../../src/services/mockFoodAnalysis';
-import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
 import type { Gemma4Response } from '../../../src/types/gemma4';
 
@@ -37,7 +37,15 @@ function confidenceLabel(score: number): string {
   return 'General option';
 }
 
-function MatchCard({ match, index }: { match: DemandMatch; index: number }) {
+function MatchCard({
+  match,
+  index,
+  onDonateHere,
+}: {
+  match: DemandMatch;
+  index: number;
+  onDonateHere: () => void;
+}) {
   const hasSpecificMatch = match.specificDemandScore !== null;
 
   return (
@@ -90,10 +98,10 @@ function MatchCard({ match, index }: { match: DemandMatch; index: number }) {
       <View style={styles.directionsRow}>
         <Pressable
           style={styles.directionsBtn}
-          onPress={() => chooseDirectionsAppForPantry(match.pantry)}
+          onPress={onDonateHere}
         >
-          <Ionicons name="navigate" size={16} color={colors.surface} />
-          <Text style={styles.directionsText}>Directions</Text>
+          <Ionicons name="storefront" size={16} color={colors.surface} />
+          <Text style={styles.directionsText}>Donate Here</Text>
         </Pressable>
       </View>
     </View>
@@ -101,6 +109,7 @@ function MatchCard({ match, index }: { match: DemandMatch; index: number }) {
 }
 
 export default function DonateFoodScreen() {
+  const router = useRouter();
   const [analysis, setAnalysis] = useState<Gemma4Response | null>(null);
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [skippedPhoto, setSkippedPhoto] = useState(false);
@@ -304,7 +313,12 @@ export default function DonateFoodScreen() {
             </View>
 
             {matches.map((match, index) => (
-              <MatchCard key={match.pantry.id} match={match} index={index} />
+              <MatchCard
+                key={match.pantry.id}
+                match={match}
+                index={index}
+                onDonateHere={() => router.push(`/(tabs)/discovery/${match.pantry.id}` as never)}
+              />
             ))}
           </>
         ) : (

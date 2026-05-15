@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Alert,
   View,
   Text,
   FlatList,
@@ -9,11 +10,18 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { getPantryById } from '../../../src/db/pantries';
+import { getPantryById, updatePantryTimestamp } from '../../../src/db/pantries';
+import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { useInventory } from '../../../src/hooks/useInventory';
 import { useLocation } from '../../../src/hooks/useLocation';
 import CategoryBadge from '../../../src/components/CategoryBadge';
+import FoodPhotoAnalysisOverlay, {
+  estimateAnalysisDurationMs,
+  rememberAnalysisDuration,
+} from '../../../src/components/FoodPhotoAnalysisOverlay';
+import { analyzeImage } from '../../../src/services/gemma4Mock';
 import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { InventoryCategory } from '../../../src/types/pantry';
@@ -56,8 +64,11 @@ function InventorySection({ inv }: { inv: InventoryCategory }) {
 export default function PantryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
+  const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const pantry = getPantryById(Number(id));
-  const { inventory } = useInventory(Number(id));
+  const { inventory, invalidate } = useInventory(Number(id));
   const { getDistance } = useLocation();
 
   if (!pantry) {
@@ -74,8 +85,68 @@ export default function PantryDetailScreen() {
     void chooseDirectionsAppForPantry(pantry!);
   }
 
+  async function analyzeAndSavePantryPhoto(imageUri: string, base64?: string | null) {
+    if (!pantry) return;
+    const startedAt = Date.now();
+    setAnalysisImageUri(imageUri);
+    setAnalysisEstimateMs(estimateAnalysisDurationMs());
+    setIsAnalyzing(true);
+    try {
+      const result = await analyzeImage(imageUri, base64 ?? undefined);
+      rememberAnalysisDuration(Date.now() - startedAt);
+      replaceInventoryForPantry(
+        pantry.id,
+        result.categories.map((category) => ({
+          category: category.name,
+          items: category.items,
+        }))
+      );
+      updatePantryTimestamp(pantry.id);
+      invalidate();
+      Alert.alert('Pantry updated', 'LiteRT-LM analyzed the photo and refreshed the available stock list.');
+    } catch {
+      Alert.alert('Analysis failed', 'The model could not analyze this pantry photo. Please try another photo.');
+    } finally {
+      setIsAnalyzing(false);
+      setAnalysisImageUri(null);
+    }
+  }
+
+  async function takePantryPhoto() {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow camera access to upload pantry photos.');
+      return;
+    }
+
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.8, base64: true });
+    if (!res.canceled && res.assets[0]) {
+      await analyzeAndSavePantryPhoto(res.assets[0].uri, res.assets[0].base64);
+    }
+  }
+
+  async function choosePantryPhoto() {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow photo access to upload pantry photos.');
+      return;
+    }
+
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+      base64: true,
+    });
+    if (!res.canceled && res.assets[0]) {
+      await analyzeAndSavePantryPhoto(res.assets[0].uri, res.assets[0].base64);
+    }
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
+      {isAnalyzing && (
+        <FoodPhotoAnalysisOverlay imageUri={analysisImageUri} estimatedMs={analysisEstimateMs} />
+      )}
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.text} />
@@ -109,6 +180,16 @@ export default function PantryDetailScreen() {
             <Ionicons name="navigate" size={16} color={colors.surface} />
             <Text style={styles.directionsBtnText}>Directions</Text>
           </Pressable>
+          <View style={styles.photoActions}>
+            <Pressable style={styles.photoBtn} onPress={takePantryPhoto}>
+              <Ionicons name="camera" size={16} color={colors.primary} />
+              <Text style={styles.photoBtnText}>Take Photo</Text>
+            </Pressable>
+            <Pressable style={styles.photoBtn} onPress={choosePantryPhoto}>
+              <Ionicons name="images-outline" size={16} color={colors.primary} />
+              <Text style={styles.photoBtnText}>Upload Photo</Text>
+            </Pressable>
+          </View>
         </View>
 
         <Text style={styles.sectionTitle}>Available Stock</Text>
@@ -208,6 +289,30 @@ const styles = StyleSheet.create({
   directionsBtnText: {
     color: colors.surface,
     fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+  },
+  photoActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    width: '100%',
+  },
+  photoBtn: {
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    borderColor: colors.primary,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    flex: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+  },
+  photoBtnText: {
+    color: colors.primary,
+    fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
   },
   sectionTitle: {
