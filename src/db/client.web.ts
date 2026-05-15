@@ -16,10 +16,13 @@ interface MockDB {
 
 let nextPantryId = 1;
 let nextInventoryId = 1;
+let nextUserId = 1;
 
 const pantries: Row[] = [];
 const inventory: Row[] = [];
+const users: Row[] = [];
 let migrationsVersion = 0;
+let currentUserId: number | null = null;
 
 // ── seed data (Philadelphia / Elkins Park area) ───────────────────────────
 
@@ -195,6 +198,37 @@ function execQuery<T>(sql: string, params: unknown[] = []): T[] {
     return favoritePantryIds.has(id) ? [{ pantry_id: id }] as T[] : [];
   }
 
+  if (/SELECT u\.\* FROM users u JOIN auth_session s/i.test(s)) {
+    const found = users.find((u) => u.id === currentUserId);
+    return found ? [found as T] : [];
+  }
+
+  if (/SELECT \* FROM users WHERE provider = 'password'/i.test(s)) {
+    const [email, username, passwordHash] = params;
+    const found = users.find(
+      (u) =>
+        u.provider === 'password' &&
+        (u.email === email || u.username === username) &&
+        u.password_hash === passwordHash
+    );
+    return found ? [found as T] : [];
+  }
+
+  if (/SELECT \* FROM users WHERE provider = 'google' AND email = \?/i.test(s)) {
+    const found = users.find((u) => u.provider === 'google' && u.email === params[0]);
+    return found ? [found as T] : [];
+  }
+
+  if (/SELECT \* FROM users WHERE username = \?/i.test(s)) {
+    const found = users.find((u) => u.username === params[0]);
+    return found ? [found as T] : [];
+  }
+
+  if (/SELECT \* FROM users WHERE id = \?/i.test(s)) {
+    const found = users.find((u) => u.id === params[0]);
+    return found ? [found as T] : [];
+  }
+
   return [];
 }
 
@@ -235,6 +269,42 @@ function execMutation(sql: string, params: unknown[] = []): number {
   // favorites — remove
   if (/DELETE FROM favorites WHERE pantry_id/i.test(s)) {
     favoritePantryIds.delete(params[0] as number);
+    return 0;
+  }
+
+  if (/INSERT INTO users/i.test(s)) {
+    const id = nextUserId++;
+    const hasPasswordHashParam = params.length >= 7;
+    users.push({
+      id,
+      provider: params[0],
+      name: params[1],
+      username: params[2],
+      email: params[3],
+      password_hash: hasPasswordHashParam ? params[4] : '',
+      score: 0,
+      created_at: hasPasswordHashParam ? params[5] : params[4],
+      updated_at: hasPasswordHashParam ? params[6] : params[5],
+    });
+    return id;
+  }
+
+  if (/INSERT OR REPLACE INTO auth_session/i.test(s)) {
+    currentUserId = params[0] as number;
+    return 0;
+  }
+
+  if (/DELETE FROM auth_session WHERE id = 1/i.test(s)) {
+    currentUserId = null;
+    return 0;
+  }
+
+  if (/UPDATE users SET score = score \+ \?/i.test(s)) {
+    const row = users.find((u) => u.id === params[2]);
+    if (row) {
+      row.score = Number(row.score) + Number(params[0]);
+      row.updated_at = params[1];
+    }
     return 0;
   }
 

@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
+  Dimensions,
+  ImageSourcePropType,
   View,
   Text,
   StyleSheet,
@@ -8,6 +11,8 @@ import {
   ScrollView,
   Platform,
   Alert,
+  Easing,
+  Vibration,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -16,12 +21,367 @@ import { analyzeImage } from '../../../src/services/gemma4Mock';
 import { usePantries } from '../../../src/hooks/usePantries';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
-import LoadingOverlay from '../../../src/components/LoadingOverlay';
 import CategoryBadge from '../../../src/components/CategoryBadge';
+import { useAuthStore } from '../../../src/store/authStore';
 import { colors, spacing, radii, fontSize, fontWeight } from '../../../src/theme';
 import type { Gemma4Response } from '../../../src/types/gemma4';
 
 type Step = 'pick' | 'preview' | 'analyzing' | 'review' | 'done';
+const SCORE_PER_UPLOAD = 10;
+const CONFETTI_COLORS = [
+  colors.primary,
+  colors.accent,
+  colors.success,
+  '#1A73E8',
+  '#EC4899',
+  '#F97316',
+  '#7C3AED',
+];
+const ANALYSIS_STEPS = [
+  'Preparing photo',
+  'Reading shelf labels',
+  'Finding food items',
+  'Sorting categories',
+  'Checking confidence',
+];
+let learnedAnalysisMs: number | null = null;
+
+function getPlatformConstant(name: string): string {
+  const constants = Platform.constants as Record<string, unknown> | undefined;
+  const value = constants?.[name];
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+}
+
+function estimateAnalysisDurationMs(): number {
+  if (learnedAnalysisMs) return learnedAnalysisMs;
+
+  if (Platform.OS === 'ios') return 15000;
+  if (Platform.OS !== 'android') return 20000;
+
+  const model = getPlatformConstant('Model').toLowerCase();
+  const manufacturer = getPlatformConstant('Manufacturer').toLowerCase();
+  const release = Number(getPlatformConstant('Release').split('.')[0]);
+  const hardware = `${manufacturer} ${model}`;
+
+  if (
+    /pixel\s(8|9)|galaxy\s?s2[3-9]|sm-s9|sm-s7|oneplus\s(11|12|13)/i.test(hardware) ||
+    release >= 15
+  ) {
+    return 15000;
+  }
+  if (/pixel\s(6|7)|galaxy\s?s2[0-2]|sm-s9|sm-g99|oneplus\s(8|9|10)/i.test(hardware) || release >= 12) {
+    return 22000;
+  }
+  return 32000;
+}
+
+function rememberAnalysisDuration(ms: number): void {
+  learnedAnalysisMs = learnedAnalysisMs ? Math.round(learnedAnalysisMs * 0.65 + ms * 0.35) : ms;
+}
+
+function ConfettiBurst({ active }: { active: boolean }) {
+  const { width, height } = Dimensions.get('window');
+  const pieces = useMemo(
+    () =>
+      Array.from({ length: 46 }, (_, index) => ({
+        id: index,
+        left: (width * ((index * 37) % 100)) / 100,
+        drift: ((index % 9) - 4) * 22,
+        delay: (index % 12) * 34,
+        color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
+        size: 7 + (index % 4) * 2,
+        startY: -28 - (index % 5) * 18,
+        endY: height * (0.58 + (index % 6) * 0.045),
+        rotate: index % 2 === 0 ? '540deg' : '-540deg',
+      })),
+    [height, width]
+  );
+  const animations = useRef(pieces.map(() => new Animated.Value(0))).current;
+
+  useEffect(() => {
+    if (!active) {
+      animations.forEach((value) => value.setValue(0));
+      return;
+    }
+
+    Animated.stagger(
+      12,
+      animations.map((value, index) => {
+        value.setValue(0);
+        return Animated.timing(value, {
+          toValue: 1,
+          duration: 1450 + (index % 5) * 90,
+          delay: pieces[index].delay,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        });
+      })
+    ).start();
+  }, [active, animations, pieces]);
+
+  if (!active) return null;
+
+  return (
+    <View pointerEvents="none" style={styles.confettiLayer}>
+      {pieces.map((piece, index) => {
+        const progress = animations[index];
+        return (
+          <Animated.View
+            key={piece.id}
+            style={[
+              styles.confettiPiece,
+              {
+                left: piece.left,
+                width: piece.size,
+                height: piece.size * 1.8,
+                borderRadius: piece.size > 9 ? 2 : piece.size / 2,
+                backgroundColor: piece.color,
+                opacity: progress.interpolate({
+                  inputRange: [0, 0.12, 0.78, 1],
+                  outputRange: [0, 1, 1, 0],
+                }),
+                transform: [
+                  {
+                    translateX: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0, piece.drift],
+                    }),
+                  },
+                  {
+                    translateY: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [piece.startY, piece.endY],
+                    }),
+                  },
+                  {
+                    rotate: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: ['0deg', piece.rotate],
+                    }),
+                  },
+                  {
+                    scale: progress.interpolate({
+                      inputRange: [0, 0.18, 1],
+                      outputRange: [0.35, 1, 0.85],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+function AnalysisOverlay({
+  imageUri,
+  estimatedMs,
+}: {
+  imageUri: string | null;
+  estimatedMs: number;
+}) {
+  const [stepIndex, setStepIndex] = useState(0);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const progress = useRef(new Animated.Value(0.08)).current;
+  const pulse = useRef(new Animated.Value(0)).current;
+  const spin = useRef(new Animated.Value(0)).current;
+  const imageMotion = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const startedAt = Date.now();
+    progress.setValue(0.08);
+    const progressRun = Animated.timing(progress, {
+      toValue: 0.91,
+      duration: Math.max(estimatedMs * 0.92, 8000),
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    });
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 720,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 720,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    const spinLoop = Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: 3200,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    );
+    const imageLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(imageMotion, {
+          toValue: 1,
+          duration: 3600,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(imageMotion, {
+          toValue: 0,
+          duration: 3600,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    progressRun.start();
+    pulseLoop.start();
+    spinLoop.start();
+    imageLoop.start();
+    const interval = setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const expected = Math.max(estimatedMs, 8000);
+      setElapsedMs(elapsed);
+      setStepIndex(Math.min(Math.floor((elapsed / expected) * ANALYSIS_STEPS.length), ANALYSIS_STEPS.length - 1));
+    }, 220);
+
+    return () => {
+      progressRun.stop();
+      pulseLoop.stop();
+      spinLoop.stop();
+      imageLoop.stop();
+      clearInterval(interval);
+    };
+  }, [estimatedMs, imageMotion, progress, pulse, spin]);
+
+  const progressWidth = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['8%', '92%'],
+  });
+  const pulseScale = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.08],
+  });
+  const pulseOpacity = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.7, 1],
+  });
+  const imageScale = imageMotion.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1.02, 1.1],
+  });
+  const imageX = imageMotion.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-8, 8],
+  });
+  const imageY = imageMotion.interpolate({
+    inputRange: [0, 1],
+    outputRange: [5, -5],
+  });
+  const shimmerX = imageMotion.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-260, 260],
+  });
+  const rotate = spin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+  const showTail = elapsedMs > estimatedMs;
+
+  return (
+    <View style={styles.analysisOverlay}>
+      <View style={styles.analysisPanel}>
+        <View style={styles.analysisPreview}>
+          {imageUri ? (
+            <Animated.Image
+              source={{ uri: imageUri } as ImageSourcePropType}
+              style={[
+                styles.analysisImage,
+                {
+                  transform: [
+                    { scale: imageScale },
+                    { translateX: imageX },
+                    { translateY: imageY },
+                  ],
+                },
+              ]}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={styles.analysisImageFallback} />
+          )}
+          <Animated.View
+            style={[
+              styles.shimmerBand,
+              {
+                opacity: pulseOpacity,
+                transform: [{ translateX: shimmerX }, { rotate: '-18deg' }],
+              },
+            ]}
+          />
+          <Animated.View
+            style={[
+              styles.sparkBadge,
+              {
+                opacity: pulseOpacity,
+                transform: [{ scale: pulseScale }, { rotate }],
+              },
+            ]}
+          >
+            <Ionicons name="sparkles" size={22} color={colors.surface} />
+          </Animated.View>
+        </View>
+
+        <Text style={styles.analysisTitle}>Analyzing pantry stock</Text>
+        <Text style={styles.analysisSubtitle}>
+          {showTail ? 'Finishing model pass' : ANALYSIS_STEPS[stepIndex]}
+        </Text>
+
+        <View style={styles.progressTrack}>
+          <Animated.View style={[styles.progressFill, { width: progressWidth }]} />
+        </View>
+
+        <View style={styles.analysisSteps}>
+          {ANALYSIS_STEPS.map((label, index) => {
+            const isDone = index < stepIndex;
+            const isActive = index === stepIndex;
+            return (
+              <View key={label} style={styles.analysisStepRow}>
+                <View
+                  style={[
+                    styles.analysisStepIcon,
+                    isDone && styles.analysisStepIconDone,
+                    isActive && styles.analysisStepIconActive,
+                  ]}
+                >
+                  <Ionicons
+                    name={isDone ? 'checkmark' : isActive ? 'sparkles' : 'ellipse'}
+                    size={isActive ? 12 : 10}
+                    color={isDone || isActive ? colors.surface : colors.textMuted}
+                  />
+                </View>
+                <Text
+                  style={[
+                    styles.analysisStepText,
+                    isDone && styles.analysisStepTextDone,
+                    isActive && styles.analysisStepTextActive,
+                  ]}
+                >
+                  {label}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
 
 export default function UploadScreen() {
   const [step, setStep] = useState<Step>('pick');
@@ -29,7 +389,13 @@ export default function UploadScreen() {
   const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [result, setResult] = useState<Gemma4Response | null>(null);
   const [selectedPantryId, setSelectedPantryId] = useState<number | null>(null);
+  const [scoreAwarded, setScoreAwarded] = useState(0);
+  const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
+  const scoreAnim = useState(() => new Animated.Value(0))[0];
+  const celebrationAnim = useState(() => new Animated.Value(0))[0];
   const { pantries, invalidate } = usePantries();
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const addScore = useAuthStore((s) => s.addScore);
 
   async function pickFromLibrary() {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -65,9 +431,12 @@ export default function UploadScreen() {
 
   async function analyze() {
     if (!imageUri) return;
+    const startedAt = Date.now();
+    setAnalysisEstimateMs(estimateAnalysisDurationMs());
     setStep('analyzing');
     try {
       const res = await analyzeImage(imageUri, imageBase64 ?? undefined);
+      rememberAnalysisDuration(Date.now() - startedAt);
       setResult(res);
       setStep('review');
     } catch {
@@ -87,6 +456,41 @@ export default function UploadScreen() {
     );
     updatePantryTimestamp(selectedPantryId);
     invalidate();
+    Vibration.vibrate([0, 45, 35, 65]);
+    celebrationAnim.setValue(0);
+    Animated.sequence([
+      Animated.timing(celebrationAnim, {
+        toValue: 1,
+        duration: 520,
+        easing: Easing.out(Easing.back(1.45)),
+        useNativeDriver: true,
+      }),
+      Animated.timing(celebrationAnim, {
+        toValue: 0.92,
+        duration: 150,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.spring(celebrationAnim, {
+        toValue: 1,
+        friction: 4,
+        tension: 130,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    if (currentUser) {
+      addScore(SCORE_PER_UPLOAD);
+      setScoreAwarded(SCORE_PER_UPLOAD);
+      scoreAnim.setValue(0);
+      Animated.spring(scoreAnim, {
+        toValue: 1,
+        friction: 5,
+        tension: 90,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      setScoreAwarded(0);
+    }
     setStep('done');
   }
 
@@ -96,18 +500,50 @@ export default function UploadScreen() {
     setImageBase64(null);
     setResult(null);
     setSelectedPantryId(null);
+    setScoreAwarded(0);
+    scoreAnim.setValue(0);
+    celebrationAnim.setValue(0);
   }
+
+  const scoreScale = scoreAnim.interpolate({
+    inputRange: [0, 0.7, 1],
+    outputRange: [0.7, 1.16, 1],
+  });
+  const scoreTranslate = scoreAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [18, 0],
+  });
+  const scoreOpacity = scoreAnim.interpolate({
+    inputRange: [0, 0.2, 1],
+    outputRange: [0, 1, 1],
+  });
+  const celebrationScale = celebrationAnim.interpolate({
+    inputRange: [0, 0.65, 1],
+    outputRange: [0.72, 1.14, 1],
+  });
+  const celebrationLift = celebrationAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [26, 0],
+  });
+  const celebrationOpacity = celebrationAnim.interpolate({
+    inputRange: [0, 0.14, 1],
+    outputRange: [0, 1, 1],
+  });
 
   return (
     <SafeAreaView style={styles.safe}>
+      <ConfettiBurst active={step === 'done'} />
       {step === 'analyzing' && (
-        <LoadingOverlay
-          message={`Analyzing with ${Platform.OS === 'web' ? 'Gemma4 via Ollama' : 'Gemma4 E2B via LiteRT-LM'}...\nThis may take a moment.`}
-        />
+        <AnalysisOverlay imageUri={imageUri} estimatedMs={analysisEstimateMs} />
       )}
 
       <View style={styles.header}>
-        <Text style={styles.title}>Upload Stock</Text>
+        <View>
+          <Text style={styles.title}>Upload Stock</Text>
+          <Text style={styles.accountHint}>
+            {currentUser ? `Signed in as ${currentUser.name} · ${currentUser.score} pts` : 'Guest mode · sign in to earn score'}
+          </Text>
+        </View>
         {step !== 'pick' && (
           <Pressable onPress={reset} style={styles.resetBtn}>
             <Text style={styles.resetText}>Start Over</Text>
@@ -208,10 +644,50 @@ export default function UploadScreen() {
 
         {step === 'done' && (
           <View style={styles.doneContainer}>
-            <View style={styles.doneIcon}>
-              <Ionicons name="checkmark-circle" size={72} color={colors.success} />
-            </View>
+            <Animated.View
+              style={[
+                styles.doneIcon,
+                {
+                  opacity: celebrationOpacity,
+                  transform: [{ scale: celebrationScale }, { translateY: celebrationLift }],
+                },
+              ]}
+            >
+              <Ionicons
+                name={scoreAwarded > 0 ? 'trophy' : 'checkmark-circle'}
+                size={72}
+                color={scoreAwarded > 0 ? colors.accent : colors.success}
+              />
+            </Animated.View>
             <Text style={styles.doneTitle}>Inventory Saved!</Text>
+            {scoreAwarded > 0 && currentUser ? (
+              <Animated.View
+                style={[
+                  styles.scoreAward,
+                  {
+                    opacity: scoreOpacity,
+                    transform: [{ scale: scoreScale }, { translateY: scoreTranslate }],
+                  },
+                ]}
+              >
+                <Ionicons name="sparkles" size={18} color={colors.warning} />
+                <Text style={styles.scoreAwardText}>+{scoreAwarded} points</Text>
+                <Text style={styles.scoreTotalText}>{currentUser.score} total</Text>
+              </Animated.View>
+            ) : (
+              <Animated.View
+                style={[
+                  styles.guestAward,
+                  {
+                    opacity: celebrationOpacity,
+                    transform: [{ scale: celebrationScale }, { translateY: celebrationLift }],
+                  },
+                ]}
+              >
+                <Ionicons name="person-circle-outline" size={18} color={colors.textMuted} />
+                <Text style={styles.guestAwardText}>Sign in from Account to earn points on uploads.</Text>
+              </Animated.View>
+            )}
             <Text style={styles.doneSubtitle}>
               The pantry stock has been updated and is now visible to everyone nearby.
             </Text>
@@ -228,6 +704,135 @@ export default function UploadScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
+  confettiLayer: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 50,
+    elevation: 50,
+  },
+  confettiPiece: {
+    position: 'absolute',
+    top: 0,
+  },
+  analysisOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    backgroundColor: 'rgba(8, 13, 18, 0.62)',
+    justifyContent: 'center',
+    padding: spacing.md,
+    zIndex: 100,
+    elevation: 100,
+  },
+  analysisPanel: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    maxWidth: 420,
+    padding: spacing.lg,
+    width: '100%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.22,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  analysisPreview: {
+    borderRadius: radii.lg,
+    height: 184,
+    marginBottom: spacing.md,
+    overflow: 'hidden',
+    width: '100%',
+  },
+  analysisImage: {
+    height: '100%',
+    width: '100%',
+  },
+  analysisImageFallback: {
+    backgroundColor: colors.primaryLight,
+    height: '100%',
+    width: '100%',
+  },
+  shimmerBand: {
+    backgroundColor: 'rgba(255,255,255,0.28)',
+    height: 260,
+    position: 'absolute',
+    top: -34,
+    width: 74,
+  },
+  sparkBadge: {
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    borderColor: colors.surface,
+    borderRadius: radii.full,
+    borderWidth: 3,
+    height: 48,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: spacing.md,
+    top: spacing.md,
+    width: 48,
+  },
+  analysisTitle: {
+    color: colors.text,
+    fontSize: fontSize.xl,
+    fontWeight: fontWeight.bold,
+    marginBottom: spacing.xs,
+    textAlign: 'center',
+  },
+  analysisSubtitle: {
+    color: colors.primary,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    marginBottom: spacing.md,
+    textAlign: 'center',
+  },
+  progressTrack: {
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radii.full,
+    height: 12,
+    marginBottom: spacing.md,
+    overflow: 'hidden',
+    width: '100%',
+  },
+  progressFill: {
+    backgroundColor: colors.primary,
+    borderRadius: radii.full,
+    height: '100%',
+  },
+  analysisSteps: {
+    alignSelf: 'stretch',
+    gap: spacing.sm,
+  },
+  analysisStepRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  analysisStepIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radii.full,
+    height: 24,
+    justifyContent: 'center',
+    width: 24,
+  },
+  analysisStepIconDone: {
+    backgroundColor: colors.success,
+  },
+  analysisStepIconActive: {
+    backgroundColor: colors.accent,
+  },
+  analysisStepText: {
+    color: colors.textMuted,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.medium,
+  },
+  analysisStepTextDone: {
+    color: colors.textSecondary,
+  },
+  analysisStepTextActive: {
+    color: colors.text,
+    fontWeight: fontWeight.bold,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -237,6 +842,11 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   title: { fontSize: fontSize.xxl, fontWeight: fontWeight.bold, color: colors.text },
+  accountHint: {
+    color: colors.textMuted,
+    fontSize: fontSize.sm,
+    marginTop: 2,
+  },
   resetBtn: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   resetText: { fontSize: fontSize.sm, color: colors.primary, fontWeight: fontWeight.medium },
   scroll: { flex: 1 },
@@ -302,6 +912,40 @@ const styles = StyleSheet.create({
   doneContainer: { alignItems: 'center', paddingTop: spacing.xxl },
   doneIcon: { marginBottom: spacing.lg },
   doneTitle: { fontSize: fontSize.xxl, fontWeight: fontWeight.bold, color: colors.text, marginBottom: spacing.sm },
+  scoreAward: {
+    alignItems: 'center',
+    backgroundColor: colors.accentLight,
+    borderColor: colors.accent,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  scoreAwardText: {
+    color: colors.warning,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.bold,
+  },
+  scoreTotalText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+  },
+  guestAward: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  guestAwardText: {
+    color: colors.textMuted,
+    flex: 1,
+    fontSize: fontSize.sm,
+    textAlign: 'center',
+  },
   doneSubtitle: {
     fontSize: fontSize.md, color: colors.textSecondary, textAlign: 'center',
     lineHeight: 22, marginBottom: spacing.xl, paddingHorizontal: spacing.md,

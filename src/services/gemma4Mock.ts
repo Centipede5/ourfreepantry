@@ -1,22 +1,17 @@
 import type { Gemma4Response } from '../types/gemma4';
 import { llmChat } from './llmClient';
 
-const VISION_PROMPT = `You are analyzing an image of a food pantry shelf.
-Identify all visible food items and organize them into categories.
+const VISION_PROMPT = `Analyze this food pantry shelf image. Identify visible food items and group them.
 
-Respond with ONLY valid JSON — no markdown fences, no explanation:
+Return ONLY valid JSON, no markdown:
 {
   "rawCaption": "one sentence describing what you see",
   "categories": [
-    {
-      "name": "Category Name",
-      "items": ["Specific Item 1 (size/qty if visible)", "Specific Item 2"],
-      "confidence": 0.95
-    }
+    {"name": "Category Name", "items": ["Specific Item"], "confidence": 0.95}
   ]
 }
 
-Use only these category names:
+Allowed categories:
 Grains, Canned Goods, Produce, Dairy, Protein, Snacks,
 Baby & Kids, Bread & Bakery, Beverages, Condiments, Frozen, Prepared Meals.`;
 

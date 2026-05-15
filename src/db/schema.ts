@@ -31,3 +31,26 @@ export const CREATE_INVENTORY_TABLE = `
     captured_at TEXT NOT NULL
   );
 `;
+
+export const CREATE_USERS_TABLE = `
+  CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    provider      TEXT NOT NULL DEFAULT 'password',
+    name          TEXT NOT NULL DEFAULT '',
+    username      TEXT NOT NULL DEFAULT '',
+    email         TEXT NOT NULL DEFAULT '',
+    password_hash TEXT NOT NULL DEFAULT '',
+    score         INTEGER NOT NULL DEFAULT 0,
+    created_at    TEXT NOT NULL DEFAULT '',
+    updated_at    TEXT NOT NULL DEFAULT '',
+    UNIQUE(provider, email),
+    UNIQUE(username)
+  );
+`;
+
+export const CREATE_AUTH_SESSION_TABLE = `
+  CREATE TABLE IF NOT EXISTS auth_session (
+    id      INTEGER PRIMARY KEY CHECK (id = 1),
+    user_id INTEGER REFERENCES users(id)
+  );
+`;

@@ -16,6 +16,7 @@ interface Props {
   pantries: Pantry[];
   centerLat?: number;
   centerLng?: number;
+  pantryDetails?: Record<number, { categories: string[]; distanceKm?: number }>;
   onMarkerPress?: (pantry: Pantry) => void;
   style?: object;
 }
@@ -68,10 +69,17 @@ function getTileUrl(x: number, y: number, zoom: number): string {
   return `https://${subdomain}.basemaps.cartocdn.com/rastertiles/voyager/${zoom}/${x}/${y}.png`;
 }
 
+function formatDistance(km?: number): string | null {
+  if (km === undefined) return null;
+  if (km < 1) return `${Math.round(km * 1000)} m away`;
+  return `${km.toFixed(1)} km away`;
+}
+
 export default function MapView({
   pantries,
   centerLat = 40.0285,
   centerLng = -75.1639,
+  pantryDetails = {},
   onMarkerPress,
   style,
 }: Props) {
@@ -217,6 +225,18 @@ export default function MapView({
     setSelected(null);
   }
 
+  const userPoint = layout.width && layout.height ? project(centerLat, centerLng, zoom) : null;
+  const userLeft = userPoint ? userPoint.x - viewport.left : 0;
+  const userTop = userPoint ? userPoint.y - viewport.top : 0;
+  const userVisible =
+    !!userPoint &&
+    userLeft >= -40 &&
+    userLeft <= layout.width + 40 &&
+    userTop >= -40 &&
+    userTop <= layout.height + 40;
+  const selectedDetails = selected ? pantryDetails[selected.id] : undefined;
+  const selectedDistance = formatDistance(selectedDetails?.distanceKm ?? selected?.distance);
+
   return (
     <View
       style={[styles.container, style]}
@@ -261,6 +281,16 @@ export default function MapView({
             </Pressable>
           );
         })}
+
+        {userVisible && (
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            style={[styles.locationRing, { left: userLeft, top: userTop }]}
+          >
+            <View style={styles.locationDot} />
+          </View>
+        )}
       </View>
 
       <View style={styles.countBadge}>
@@ -310,6 +340,21 @@ export default function MapView({
             <Text style={styles.popupAddress} numberOfLines={1}>
               {selected.address}
             </Text>
+            <View style={styles.popupMetaRow}>
+              {selectedDistance && (
+                <View style={styles.popupMetaItem}>
+                  <Ionicons name="navigate-outline" size={13} color={colors.primary} />
+                  <Text style={styles.popupMetaText}>{selectedDistance}</Text>
+                </View>
+              )}
+              {selectedDetails?.categories?.slice(0, 3).map((category) => (
+                <View key={category} style={styles.popupCategoryPill}>
+                  <Text style={styles.popupCategoryText} numberOfLines={1}>
+                    {category}
+                  </Text>
+                </View>
+              ))}
+            </View>
           </View>
           <Ionicons name="chevron-forward" size={22} color={colors.primary} />
         </Pressable>
@@ -353,6 +398,30 @@ const styles = StyleSheet.create({
   },
   markerSelected: {
     backgroundColor: colors.accent,
+  },
+  locationRing: {
+    position: 'absolute',
+    width: 36,
+    height: 36,
+    marginLeft: -18,
+    marginTop: -18,
+    borderRadius: radii.full,
+    backgroundColor: 'rgba(31, 111, 235, 0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  locationDot: {
+    width: 16,
+    height: 16,
+    borderRadius: radii.full,
+    backgroundColor: '#1A73E8',
+    borderWidth: 3,
+    borderColor: colors.surface,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.24,
+    shadowRadius: 3,
+    elevation: 4,
   },
   countBadge: {
     position: 'absolute',
@@ -445,5 +514,35 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: fontSize.sm,
     marginTop: 2,
+  },
+  popupMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+  },
+  popupMetaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    marginRight: spacing.xs,
+  },
+  popupMetaText: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+  },
+  popupCategoryPill: {
+    maxWidth: 112,
+    backgroundColor: colors.primaryLight,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
+  popupCategoryText: {
+    color: colors.primaryDark,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
   },
 });

@@ -7,29 +7,47 @@ interface Props {
   pantries: Pantry[];
   centerLat?: number;
   centerLng?: number;
+  pantryDetails?: Record<number, { categories: string[]; distanceKm?: number }>;
   onMarkerPress?: (pantry: Pantry) => void;
   style?: object;
 }
 
-function buildMapHtml(pantries: Pantry[], centerLat: number, centerLng: number): string {
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatDistance(km?: number): string {
+  if (km === undefined) return '';
+  if (km < 1) return `${Math.round(km * 1000)} m away`;
+  return `${km.toFixed(1)} km away`;
+}
+
+function buildMapHtml(
+  pantries: Pantry[],
+  centerLat: number,
+  centerLng: number,
+  pantryDetails: Record<number, { categories: string[]; distanceKm?: number }>
+): string {
   const markersJs = pantries
     .map((p) => {
-      const name = p.name
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-      const addr = p.address
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      const name = escapeHtml(p.name);
+      const addr = escapeHtml(p.address);
+      const details = pantryDetails[p.id];
+      const distance = escapeHtml(formatDistance(details?.distanceKm ?? p.distance));
+      const categories = (details?.categories ?? [])
+        .slice(0, 3)
+        .map((category) => `<span class="category-pill">${escapeHtml(category)}</span>`)
+        .join('');
+      const meta = distance || categories ? `<div class="popup-meta">${distance ? `<span class="distance">${distance}</span>` : ''}${categories}</div>` : '';
       return `
         L.marker([${p.lat}, ${p.lng}], { icon: pantryIcon })
           .addTo(map)
-          .bindPopup('<button class="popup-button" data-pantry-id="${p.id}"><b>${name}</b><br><span>${addr}</span></button>');
+          .bindPopup('<button class="popup-button" data-pantry-id="${p.id}"><b>${name}</b><br><span class="address">${addr}</span>${meta}</button>');
       `;
     })
     .join('');
@@ -56,6 +74,22 @@ function buildMapHtml(pantries: Pantry[], centerLat: number, centerLng: number):
       border-radius: 50%;
       box-shadow: 0 2px 6px rgba(0,0,0,0.3);
     }
+    .current-location-marker {
+      background: rgba(26,115,232,0.18);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .current-location-marker::after {
+      content: '';
+      width: 16px;
+      height: 16px;
+      background: #1A73E8;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+    }
     .popup-button {
       appearance: none;
       background: transparent;
@@ -68,9 +102,30 @@ function buildMapHtml(pantries: Pantry[], centerLat: number, centerLng: number):
       text-align: left;
       width: 100%;
     }
-    .popup-button span {
+    .popup-button .address {
       color: #6B7280;
       font-size: 12px;
+    }
+    .popup-meta {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .distance {
+      color: #2D7A4F;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .category-pill {
+      background: #E8F5EE;
+      border-radius: 999px;
+      color: #1A5C38;
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
     }
   </style>
 </head>
@@ -93,6 +148,14 @@ function buildMapHtml(pantries: Pantry[], centerLat: number, centerLng: number):
       popupAnchor: [0, -10],
     });
 
+    const currentLocationIcon = L.divIcon({
+      className: 'current-location-marker',
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
+    });
+
+    L.marker([${centerLat}, ${centerLng}], { icon: currentLocationIcon, interactive: false }).addTo(map);
+
     ${markersJs}
 
     map.on('popupopen', (event) => {
@@ -114,11 +177,12 @@ export default function MapView({
   pantries,
   centerLat = 40.0285,
   centerLng = -75.1639,
+  pantryDetails = {},
   onMarkerPress,
   style,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const html = buildMapHtml(pantries, centerLat, centerLng);
+  const html = buildMapHtml(pantries, centerLat, centerLng, pantryDetails);
 
   useEffect(() => {
     function handleMessage(event: MessageEvent) {

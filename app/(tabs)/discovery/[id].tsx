@@ -5,8 +5,6 @@ import {
   FlatList,
   StyleSheet,
   Pressable,
-  Linking,
-  Platform,
   ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +14,7 @@ import { getPantryById } from '../../../src/db/pantries';
 import { useInventory } from '../../../src/hooks/useInventory';
 import { useLocation } from '../../../src/hooks/useLocation';
 import CategoryBadge from '../../../src/components/CategoryBadge';
+import { openDirectionsToPantry } from '../../../src/utils/directions';
 import { colors, spacing, radii, fontSize, fontWeight } from '../../../src/theme';
 import type { InventoryCategory } from '../../../src/types/pantry';
 
@@ -72,12 +71,7 @@ export default function PantryDetailScreen() {
   const distance = getDistance(pantry.lat, pantry.lng);
 
   function openDirections() {
-    const url = Platform.select({
-      ios: `maps://app?daddr=${pantry!.lat},${pantry!.lng}`,
-      android: `geo:${pantry!.lat},${pantry!.lng}?q=${encodeURIComponent(pantry!.address)}`,
-      default: `https://www.google.com/maps/dir/?api=1&destination=${pantry!.lat},${pantry!.lng}`,
-    });
-    Linking.openURL(url!);
+    void openDirectionsToPantry(pantry!);
   }
 
   return (

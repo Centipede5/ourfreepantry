@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { usePantries } from '../../../src/hooks/usePantries';
 import { useLocation } from '../../../src/hooks/useLocation';
 import { useInventory } from '../../../src/hooks/useInventory';
+import { getInventoryForPantry } from '../../../src/db/inventory';
 import SearchBar from '../../../src/components/SearchBar';
 import PantryCard from '../../../src/components/PantryCard';
 import MapView from '../../../src/components/MapView';
@@ -47,10 +48,28 @@ export default function DiscoveryScreen() {
 
   const sorted = useMemo(
     () =>
-      [...pantries].sort(
-        (a, b) => getDistance(a.lat, a.lng) - getDistance(b.lat, b.lng)
-      ),
+      pantries
+        .map((pantry) => ({
+          ...pantry,
+          distance: getDistance(pantry.lat, pantry.lng),
+        }))
+        .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0)),
     [pantries, coords]
+  );
+
+  const pantryDetails = useMemo(
+    () =>
+      sorted.reduce<Record<number, { categories: string[]; distanceKm?: number }>>(
+        (details, pantry) => {
+          details[pantry.id] = {
+            categories: getInventoryForPantry(pantry.id).map((inv) => inv.category),
+            distanceKm: pantry.distance,
+          };
+          return details;
+        },
+        {}
+      ),
+    [sorted]
   );
 
   return (
@@ -110,6 +129,7 @@ export default function DiscoveryScreen() {
           pantries={sorted}
           centerLat={coords.lat}
           centerLng={coords.lng}
+          pantryDetails={pantryDetails}
           onMarkerPress={(p) => router.push(`/(tabs)/discovery/${p.id}` as never)}
           style={styles.map}
         />

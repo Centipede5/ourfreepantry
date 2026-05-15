@@ -139,7 +139,7 @@ export async function llmChat(messages: LlmMessage[], tools?: LlmTool[]): Promis
     tools,
     stream: false,
     temperature: 0.2,
-    maxTokens: 1024,
+    maxTokens: 512,
   });
 
   return parseLiteRTResponse(response);

@@ -4,6 +4,8 @@ import {
   CREATE_PANTRIES_TABLE,
   CREATE_INVENTORY_TABLE,
   CREATE_FAVORITES_TABLE,
+  CREATE_USERS_TABLE,
+  CREATE_AUTH_SESSION_TABLE,
 } from './schema';
 import { seedDatabase } from './seed';
 
@@ -20,6 +22,14 @@ const MIGRATIONS = [
     version: 2,
     up: () => {
       getDb().execSync(CREATE_FAVORITES_TABLE);
+    },
+  },
+  {
+    version: 3,
+    up: () => {
+      const db = getDb();
+      db.execSync(CREATE_USERS_TABLE);
+      db.execSync(CREATE_AUTH_SESSION_TABLE);
     },
   },
 ];
