@@ -36,7 +36,7 @@ function buildMapHtml(
   markerColors: Record<number, string>
 ): string {
   const markersJs = pantries
-    .map((p) => {
+    .map((p, index) => {
       const name = escapeHtml(p.name);
       const addr = escapeHtml(p.address);
       const details = pantryDetails[p.id];
@@ -48,9 +48,10 @@ function buildMapHtml(
         .join('');
       const meta = distance || categories ? `<div class="popup-meta">${distance ? `<span class="distance">${distance}</span>` : ''}${categories}</div>` : '';
       return `
-        L.marker([${p.lat}, ${p.lng}], { icon: pantryIcon('${color}') })
+        const marker${index} = L.marker([${p.lat}, ${p.lng}], { icon: pantryIcon('${color}') })
           .addTo(map)
           .bindPopup('<button class="popup-button" data-pantry-id="${p.id}"><b>${name}</b><br><span class="address">${addr}</span>${meta}</button>');
+        pantryMarkers.push(marker${index});
       `;
     })
     .join('');
@@ -139,6 +140,7 @@ function buildMapHtml(
       zoomControl: true,
       attributionControl: false,
     }).setView([${centerLat}, ${centerLng}], 14);
+    const pantryMarkers = [];
 
     L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
       maxZoom: 19,
@@ -163,6 +165,24 @@ function buildMapHtml(
     L.marker([${centerLat}, ${centerLng}], { icon: currentLocationIcon, interactive: false }).addTo(map);
 
     ${markersJs}
+
+    function visibleMarkerCount() {
+      const bounds = map.getBounds();
+      return pantryMarkers.filter((marker) => bounds.contains(marker.getLatLng())).length;
+    }
+    function postVisibleCount() {
+      window.parent.postMessage({ type: 'pantry-visible-count', count: visibleMarkerCount() }, '*');
+    }
+    function zoomOutUntilMarkerVisible() {
+      if (visibleMarkerCount() > 0 || map.getZoom() <= 6) {
+        postVisibleCount();
+        return;
+      }
+      map.setZoom(map.getZoom() - 1);
+      setTimeout(zoomOutUntilMarkerVisible, 0);
+    }
+    map.on('moveend zoomend', postVisibleCount);
+    setTimeout(zoomOutUntilMarkerVisible, 0);
 
     map.on('popupopen', (event) => {
       const button = event.popup.getElement().querySelector('.popup-button');
@@ -189,10 +209,19 @@ export default function MapView({
   style,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(pantries.length);
   const html = buildMapHtml(pantries, centerLat, centerLng, pantryDetails, markerColors);
 
   useEffect(() => {
+    setVisibleCount(pantries.length);
+  }, [pantries.length]);
+
+  useEffect(() => {
     function handleMessage(event: MessageEvent) {
+      if (event.data?.type === 'pantry-visible-count') {
+        setVisibleCount(Number(event.data.count) || 0);
+        return;
+      }
       if (event.data?.type !== 'pantry-popup-click') return;
       const pantryId = Number(event.data.pantryId);
       const pantry = pantries.find((p) => p.id === pantryId);
@@ -215,7 +244,7 @@ export default function MapView({
       <View style={styles.overlay}>
         <Pressable style={styles.badge} onPress={() => setOpen(o => !o)}>
           <Text style={styles.badgeText}>
-            {pantries.length} pantries near you {open ? '▲' : '▼'}
+            {visibleCount} near you {open ? '▲' : '▼'}
           </Text>
         </Pressable>
 

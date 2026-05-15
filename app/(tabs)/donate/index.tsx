@@ -38,8 +38,10 @@ function confidenceLabel(score: number): string {
 }
 
 function MatchCard({ match, index }: { match: DemandMatch; index: number }) {
+  const hasSpecificMatch = match.specificDemandScore !== null;
+
   return (
-    <View style={styles.matchCard}>
+    <View style={[styles.matchCard, hasSpecificMatch && styles.matchCardHighlighted]}>
       <View style={styles.matchTop}>
         <View style={[styles.rankBadge, { backgroundColor: match.markerColor }]}>
           <Text style={styles.rankText}>{index + 1}</Text>
@@ -59,11 +61,26 @@ function MatchCard({ match, index }: { match: DemandMatch; index: number }) {
           <Ionicons name="flash" size={13} color={colors.warning} />
           <Text style={styles.demandPillText}>{match.globalLabel}</Text>
         </View>
-        <View style={styles.demandPill}>
-          <Ionicons name="basket" size={13} color={colors.primary} />
-          <Text style={styles.demandPillText}>{match.specificLabel}</Text>
+        <View style={[styles.demandPill, hasSpecificMatch && styles.matchedDemandPill]}>
+          <Ionicons
+            name={hasSpecificMatch ? 'checkmark-circle' : 'basket'}
+            size={13}
+            color={hasSpecificMatch ? colors.surface : colors.primary}
+          />
+          <Text style={[styles.demandPillText, hasSpecificMatch && styles.matchedDemandPillText]}>
+            {match.specificLabel}
+          </Text>
         </View>
       </View>
+
+      {hasSpecificMatch && match.matchedCategories.length > 0 && (
+        <View style={styles.matchReason}>
+          <Ionicons name="sparkles" size={15} color={colors.success} />
+          <Text style={styles.matchReasonText}>
+            Matches your donation: {match.matchedCategories.join(', ')}
+          </Text>
+        </View>
+      )}
 
       <View style={styles.matchMeta}>
         <Text style={styles.distanceText}>{formatDistance(match.distanceKm)}</Text>
@@ -509,6 +526,10 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     ...shadows.sm,
   },
+  matchCardHighlighted: {
+    borderColor: colors.success,
+    borderWidth: 2,
+  },
   matchTop: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -572,10 +593,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 5,
   },
+  matchedDemandPill: {
+    backgroundColor: colors.success,
+  },
   demandPillText: {
     color: colors.textSecondary,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
+  },
+  matchedDemandPillText: {
+    color: colors.surface,
+  },
+  matchReason: {
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    borderRadius: radii.lg,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  matchReasonText: {
+    color: colors.primaryDark,
+    flex: 1,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+    lineHeight: 18,
   },
   matchMeta: {
     alignItems: 'center',

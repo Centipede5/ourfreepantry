@@ -7,7 +7,10 @@ import com.facebook.react.uimanager.ViewManager
 
 class LiteRTLMPackage : ReactPackage {
   override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> =
-    listOf(LiteRTLMModule(reactContext))
+    listOf(
+      LiteRTLMModule(reactContext),
+      NativeDirectionsChooserModule(reactContext)
+    )
 
   override fun createViewManagers(
     reactContext: ReactApplicationContext

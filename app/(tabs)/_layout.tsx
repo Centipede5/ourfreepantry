@@ -21,7 +21,6 @@ export default function TabLayout() {
           left: spacing.md,
           right: spacing.md,
           bottom: Platform.OS === 'android' ? 8 : 0,
-          marginHorizontal: spacing.md,
           backgroundColor: colors.surface,
           borderTopWidth: 0,
           borderWidth: 1,
@@ -35,6 +34,7 @@ export default function TabLayout() {
         },
         tabBarItemStyle: {
           borderRadius: radii.lg,
+          overflow: 'hidden',
           minHeight: 48,
           marginHorizontal: 2,
           paddingHorizontal: spacing.xs,
@@ -93,7 +93,12 @@ export default function TabLayout() {
       <Tabs.Screen
         name="account/index"
         options={{
-          href: null,
+          tabBarLabel: ({ color }) => (
+            <Text style={[styles.tabLabel, { color }]}>Account</Text>
+          ),
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person-circle-outline" size={size} color={color} />
+          ),
         }}
       />
     </Tabs>

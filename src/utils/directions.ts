@@ -1,7 +1,15 @@
-import { Alert, Linking, Platform } from 'react-native';
+import { Linking, NativeModules, Platform } from 'react-native';
 import type { Pantry } from '../types/pantry';
 
 export type DirectionsProvider = 'google' | 'waze' | 'auto';
+
+interface NativeDirectionsChooserModule {
+  openDirections: (latitude: number, longitude: number, label: string) => Promise<void>;
+}
+
+const NativeDirectionsChooser = NativeModules.NativeDirectionsChooser as
+  | NativeDirectionsChooserModule
+  | undefined;
 
 function googleMapsDirectionsUrl(pantry: Pantry): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${pantry.lat},${pantry.lng}`;
@@ -34,37 +42,12 @@ export async function openDirectionsToPantryWithProvider(
 }
 
 export async function chooseDirectionsAppForPantry(pantry: Pantry): Promise<void> {
-  if (Platform.OS === 'web') {
-    await openDirectionsToPantryWithProvider(pantry, 'google');
+  if (Platform.OS === 'android' && NativeDirectionsChooser?.openDirections) {
+    await NativeDirectionsChooser.openDirections(pantry.lat, pantry.lng, pantry.name);
     return;
   }
 
-  await new Promise<void>((resolve) => {
-    Alert.alert(
-      'Open directions',
-      `Choose an app for ${pantry.name}.`,
-      [
-        {
-          text: 'Google Maps',
-          onPress: () => {
-            openDirectionsToPantryWithProvider(pantry, 'google').finally(resolve);
-          },
-        },
-        {
-          text: 'Waze',
-          onPress: () => {
-            openDirectionsToPantryWithProvider(pantry, 'waze').finally(resolve);
-          },
-        },
-        {
-          text: 'Cancel',
-          style: 'cancel',
-          onPress: resolve,
-        },
-      ],
-      { cancelable: true, onDismiss: resolve }
-    );
-  });
+  await openDirectionsToPantry(pantry);
 }
 
 export async function openDirectionsToPantry(pantry: Pantry): Promise<void> {

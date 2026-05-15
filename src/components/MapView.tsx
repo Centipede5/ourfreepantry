@@ -33,7 +33,7 @@ interface MapCenter {
 }
 
 const TILE_SIZE = 256;
-const MIN_ZOOM = 11;
+const MIN_ZOOM = 6;
 const MAX_ZOOM = 15;
 
 function clamp(value: number, min: number, max: number): number {
@@ -315,7 +315,7 @@ export default function MapView({
       </View>
 
       <View style={styles.countBadge}>
-        <Text style={styles.countText}>{visiblePantries.length} in view</Text>
+        <Text style={styles.countText}>{visiblePantries.length} near you</Text>
       </View>
 
       <View style={styles.zoomControls}>
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
     zIndex: 20,
     left: spacing.md,
     right: spacing.md,
-    bottom: 112,
+    bottom: 84,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,

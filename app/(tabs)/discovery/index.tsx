@@ -142,30 +142,6 @@ export default function DiscoveryScreen() {
 
       <View style={styles.searchWrap}>
         <SearchBar value={search} onChangeText={setSearch} />
-        <View style={styles.segmented}>
-          <Pressable
-            style={[styles.segment, viewMode === 'map' && styles.segmentActive]}
-            onPress={() => setViewMode('map')}
-          >
-            <Ionicons
-              name="map-outline"
-              size={15}
-              color={viewMode === 'map' ? colors.surface : colors.textSecondary}
-            />
-            <Text style={[styles.segmentText, viewMode === 'map' && styles.segmentTextActive]}>Map</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.segment, viewMode === 'list' && styles.segmentActive]}
-            onPress={() => setViewMode('list')}
-          >
-            <Ionicons
-              name="list-outline"
-              size={15}
-              color={viewMode === 'list' ? colors.surface : colors.textSecondary}
-            />
-            <Text style={[styles.segmentText, viewMode === 'list' && styles.segmentTextActive]}>List</Text>
-          </Pressable>
-        </View>
       </View>
 
       {viewMode === 'list' ? (
@@ -292,32 +268,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
     gap: spacing.sm,
-  },
-  segmented: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radii.full,
-    flexDirection: 'row',
-    padding: 3,
-  },
-  segment: {
-    alignItems: 'center',
-    borderRadius: radii.full,
-    flexDirection: 'row',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 1,
-  },
-  segmentActive: {
-    backgroundColor: colors.primary,
-  },
-  segmentText: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-  },
-  segmentTextActive: {
-    color: colors.surface,
   },
   list: {
     paddingBottom: 220,
