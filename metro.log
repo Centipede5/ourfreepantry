@@ -1,8 +1,12 @@
+env: load .env.local
+env: export EXPO_PUBLIC_LLM_PROVIDER EXPO_PUBLIC_GOOGLE_GENERATIVE_API_KEY EXPO_PUBLIC_GOOGLE_GENERATIVE_MODEL
 Starting project at C:\Users\calvi\Documents\GitHub\freefoodnearme
 Starting Metro Bundler
+warning: Bundler cache is empty, rebuilding (this may take a minute)
 Waiting on http://localhost:8081
 Logs for your project will appear below.
 Android node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Android Bundled 1408ms node_modules\expo-router\entry.js (1327 modules)
-Android node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Android Bundled 137ms node_modules\expo-router\entry.js (1 module)
+Android node_modules\expo-router\entry.js ▓▓░░░░░░░░░░░░░░ 16.0% ( 97/271)
+Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 70.5% (620/759)
+Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 94.8% (1296/1331)
+Android Bundled 10947ms node_modules\expo-router\entry.js (1334 modules)

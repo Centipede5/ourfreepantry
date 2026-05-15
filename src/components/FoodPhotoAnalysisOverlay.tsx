@@ -87,7 +87,7 @@ export default function FoodPhotoAnalysisOverlay({
     const progressRun = Animated.timing(progress, {
       toValue: 0.91,
       duration: Math.max(estimatedMs * 0.92, 8000),
-      easing: Easing.out(Easing.cubic),
+      easing: Easing.inOut(Easing.cubic),
       useNativeDriver: false,
     });
     const pulseLoop = Animated.loop(

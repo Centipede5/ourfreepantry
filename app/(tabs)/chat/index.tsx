@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { LLM_PROVIDER } from '../../../src/services/llmConfig';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useChatStore } from '../../../src/store/chatStore';
 import { sendMessage } from '../../../src/services/aiChatMock';
@@ -112,10 +113,12 @@ export default function ChatScreen() {
       <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>Smart pantry guide</Text>
-          <Text style={styles.title}>Food Assistant</Text>
-          <Text style={styles.subtitle}>
-            {Platform.OS === 'web' ? 'Powered by Gemma4 via Ollama' : 'Powered by Gemma4 E2B via LiteRT-LM'}
-          </Text>
+            <Text style={styles.title}>Food Assistant</Text>
+            <Text style={styles.subtitle}>
+              {LLM_PROVIDER === 'litert'
+                ? 'Powered by Gemma4 E2B via LiteRT-LM'
+                : 'Powered by Gemma4 via Google API'}
+            </Text>
         </View>
         {messages.length > 0 && (
           <Pressable onPress={clearMessages} style={styles.clearBtn}>

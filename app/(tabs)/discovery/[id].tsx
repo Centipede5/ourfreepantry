@@ -103,7 +103,7 @@ export default function PantryDetailScreen() {
       );
       updatePantryTimestamp(pantry.id);
       invalidate();
-      Alert.alert('Pantry updated', 'LiteRT-LM analyzed the photo and refreshed the available stock list.');
+      Alert.alert('Pantry updated', 'The model analyzed the photo and refreshed the available stock list.');
     } catch {
       Alert.alert('Analysis failed', 'The model could not analyze this pantry photo. Please try another photo.');
     } finally {

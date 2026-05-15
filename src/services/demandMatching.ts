@@ -46,6 +46,108 @@ const DEFAULT_PROFILE: DemandProfile = {
 };
 
 const DEMAND_PROFILES_BY_NAME: Record<string, DemandProfile> = {
+  'Arm in Arm Princeton Food Pantry': {
+    globalActivityScore: 94,
+    categoryDemand: {
+      'Canned Goods': 93,
+      Protein: 88,
+      Grains: 86,
+      Produce: 74,
+      'Baby & Kids': 70,
+    },
+    keywordBoosts: {
+      tuna: 10,
+      beans: 10,
+      rice: 8,
+      pasta: 7,
+      peanut: 9,
+    },
+  },
+  'Princeton Mobile Food Pantry': {
+    globalActivityScore: 90,
+    categoryDemand: {
+      Produce: 92,
+      Dairy: 78,
+      'Canned Goods': 84,
+      Grains: 76,
+      Protein: 80,
+    },
+    keywordBoosts: {
+      milk: 8,
+      fruit: 8,
+      vegetables: 8,
+      beans: 7,
+      cereal: 7,
+    },
+  },
+  'Cornerstone Community Kitchen': {
+    globalActivityScore: 86,
+    categoryDemand: {
+      'Prepared Meals': 96,
+      Produce: 82,
+      'Bread & Bakery': 74,
+      Protein: 72,
+      Beverages: 64,
+    },
+    keywordBoosts: {
+      meals: 12,
+      soup: 9,
+      bread: 7,
+      fruit: 6,
+      vegetables: 7,
+    },
+  },
+  'Princeton Kindness Food Project': {
+    globalActivityScore: 78,
+    categoryDemand: {
+      'Canned Goods': 88,
+      Snacks: 82,
+      'Baby & Kids': 80,
+      Grains: 74,
+      Protein: 76,
+    },
+    keywordBoosts: {
+      soup: 8,
+      beans: 9,
+      crackers: 6,
+      pouches: 8,
+      pasta: 7,
+    },
+  },
+  'JFCS Kosher Food Pantry': {
+    globalActivityScore: 80,
+    categoryDemand: {
+      'Canned Goods': 86,
+      Protein: 84,
+      Grains: 82,
+      Condiments: 66,
+      Snacks: 62,
+    },
+    keywordBoosts: {
+      kosher: 12,
+      tuna: 9,
+      rice: 8,
+      pasta: 7,
+      soup: 7,
+    },
+  },
+  'Princeton Alliance Church Food Pantry': {
+    globalActivityScore: 76,
+    categoryDemand: {
+      Produce: 88,
+      Protein: 84,
+      Grains: 82,
+      'Canned Goods': 78,
+      Dairy: 66,
+    },
+    keywordBoosts: {
+      potatoes: 8,
+      apples: 7,
+      chicken: 9,
+      beans: 8,
+      rice: 7,
+    },
+  },
   'Elkins Park Demo Pantry': {
     globalActivityScore: 90,
     categoryDemand: {

@@ -1,34 +1,11 @@
 import { DeviceEventEmitter, NativeModules, Platform } from 'react-native';
+import { googleChat, googleChatStream } from './googleGenerativeClient';
+import { isLiteRtProvider } from './llmConfig';
+import type { LlmMessage, LlmTool, LlmToolCall } from './llmTypes';
 
 export const LLM_MODEL = 'gemma-4-E2B-it-litert-lm';
 export const LLM_BASE = 'litert-lm://on-device';
-
-export interface LlmMessage {
-  role: 'system' | 'user' | 'assistant' | 'tool';
-  content: string;
-  images?: string[];
-  tool_calls?: LlmToolCall[];
-}
-
-export interface LlmToolCall {
-  function: {
-    name: string;
-    arguments: Record<string, string>;
-  };
-}
-
-export interface LlmTool {
-  type: 'function';
-  function: {
-    name: string;
-    description: string;
-    parameters: {
-      type: 'object';
-      properties: Record<string, { type: string; description: string }>;
-      required?: string[];
-    };
-  };
-}
+export type { LlmMessage, LlmTool, LlmToolCall } from './llmTypes';
 
 interface LiteRTLMNativeModule {
   loadModel?: (options: {
@@ -153,6 +130,10 @@ function mergeNativeChunk(current: string, chunk: string): string {
 }
 
 export async function llmChat(messages: LlmMessage[], tools?: LlmTool[]): Promise<LlmMessage> {
+  if (!isLiteRtProvider()) {
+    return googleChat(messages, tools);
+  }
+
   const module = assertNativeRuntime();
   await ensureModelLoaded(module);
 
@@ -174,6 +155,10 @@ export async function llmChatStream(
   tools: LlmTool[] | undefined,
   onChunk: (content: string, chunk: string) => void,
 ): Promise<LlmMessage> {
+  if (!isLiteRtProvider()) {
+    return googleChatStream(messages, tools, onChunk);
+  }
+
   const module = assertNativeRuntime();
   if (!module.chatStream) {
     return llmChat(messages, tools);

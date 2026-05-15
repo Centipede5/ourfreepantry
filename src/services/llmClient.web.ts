@@ -1,11 +1,7 @@
 export {
-  OLLAMA_BASE as LLM_BASE,
-  OLLAMA_MODEL as LLM_MODEL,
-  ollamaChat as llmChat,
-  ollamaChatStream as llmChatStream,
-} from './ollamaClient';
-export type {
-  OllamaMessage as LlmMessage,
-  OllamaToolCall as LlmToolCall,
-  OllamaTool as LlmTool,
-} from './ollamaClient';
+  GOOGLE_GENERATIVE_BASE as LLM_BASE,
+  GOOGLE_GENERATIVE_MODEL as LLM_MODEL,
+  googleChat as llmChat,
+  googleChatStream as llmChatStream,
+} from './googleGenerativeClient';
+export type { LlmMessage, LlmToolCall, LlmTool } from './llmTypes';

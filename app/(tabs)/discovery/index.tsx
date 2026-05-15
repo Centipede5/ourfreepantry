@@ -129,7 +129,7 @@ export default function DiscoveryScreen() {
       updatePantryTimestamp(pantry.id);
       invalidate();
       dismissPrompt(pantry.id);
-      Alert.alert('Pantry updated', 'LiteRT-LM analyzed the photo and refreshed available stock for nearby users.');
+      Alert.alert('Pantry updated', 'The model analyzed the photo and refreshed available stock for nearby users.');
     } catch {
       Alert.alert('Analysis failed', 'The model could not analyze this pantry photo. Please try another photo.');
     } finally {
