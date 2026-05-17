@@ -12,7 +12,8 @@ export const CREATE_PANTRIES_TABLE = `
     lat         REAL NOT NULL DEFAULT 0,
     lng         REAL NOT NULL DEFAULT 0,
     description TEXT NOT NULL DEFAULT '',
-    lastUpdated TEXT NOT NULL DEFAULT ''
+    lastUpdated TEXT NOT NULL DEFAULT '',
+    fullnessPercent INTEGER NOT NULL DEFAULT 50
   );
 `;
 

@@ -4,6 +4,7 @@ import {
   View,
   Text,
   FlatList,
+  Platform,
   StyleSheet,
   Pressable,
   ScrollView,
@@ -12,11 +13,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { getPantryById, updatePantryTimestamp } from '../../../src/db/pantries';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { useInventory } from '../../../src/hooks/useInventory';
 import { useLocation } from '../../../src/hooks/useLocation';
 import CategoryBadge from '../../../src/components/CategoryBadge';
+import PantryFullnessMeter from '../../../src/components/PantryFullnessMeter';
 import FoodPhotoAnalysisOverlay, {
   estimateAnalysisDurationMs,
   rememberAnalysisDuration,
@@ -62,7 +65,11 @@ function InventorySection({ inv }: { inv: InventoryCategory }) {
 }
 
 export default function PantryDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, donation, food } = useLocalSearchParams<{
+    id: string;
+    donation?: string;
+    food?: string;
+  }>();
   const router = useRouter();
   const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
@@ -70,6 +77,8 @@ export default function PantryDetailScreen() {
   const pantry = getPantryById(Number(id));
   const { inventory, invalidate } = useInventory(Number(id));
   const { getDistance } = useLocation();
+  const isDonationMode = donation === '1';
+  const donationFood = food?.trim() || 'food';
 
   if (!pantry) {
     return (
@@ -101,7 +110,7 @@ export default function PantryDetailScreen() {
           items: category.items,
         }))
       );
-      updatePantryTimestamp(pantry.id);
+      updatePantryTimestamp(pantry.id, result.fullnessPercent);
       invalidate();
       Alert.alert('Pantry updated', 'The model analyzed the photo and refreshed the available stock list.');
     } catch {
@@ -113,6 +122,18 @@ export default function PantryDetailScreen() {
   }
 
   async function takePantryPhoto() {
+    if (Platform.OS === 'web') {
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.8,
+        base64: true,
+      });
+      if (!res.canceled && res.assets[0]) {
+        await analyzeAndSavePantryPhoto(res.assets[0].uri, res.assets[0].base64);
+      }
+      return;
+    }
+
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Permission needed', 'Allow camera access to upload pantry photos.');
@@ -142,6 +163,18 @@ export default function PantryDetailScreen() {
     }
   }
 
+  function openDonationPhotoStep() {
+    if (!pantry) return;
+    router.push({
+      pathname: '/(tabs)/donate/complete-photo',
+      params: {
+        id: String(pantry.id),
+        pantry: pantry.name,
+        food: donationFood,
+      },
+    } as never);
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
       {isAnalyzing && (
@@ -153,13 +186,20 @@ export default function PantryDetailScreen() {
         </Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false}>
+        {isDonationMode && (
+          <View style={styles.donationContextCard}>
+            <Text style={styles.donationContextText}>
+              Donating {donationFood} to {pantry.name}
+            </Text>
+          </View>
+        )}
         <View style={styles.heroCard}>
           <View style={styles.heroIcon}>
             <Ionicons name="storefront" size={36} color={colors.primary} />
           </View>
           <Text style={styles.heroName}>{pantry.name}</Text>
           <Text style={styles.heroAddress}>{pantry.address}</Text>
-          {pantry.description ? (
+          {!isDonationMode && pantry.description ? (
             <Text style={styles.heroDesc}>{pantry.description}</Text>
           ) : null}
           <View style={styles.metaRow}>
@@ -176,20 +216,42 @@ export default function PantryDetailScreen() {
               <Text style={styles.metaText}>{timeAgo(pantry.lastUpdated)}</Text>
             </View>
           </View>
-          <Pressable style={styles.directionsBtn} onPress={openDirections}>
-            <Ionicons name="navigate" size={16} color={colors.surface} />
-            <Text style={styles.directionsBtnText}>Directions</Text>
-          </Pressable>
-          <View style={styles.photoActions}>
-            <Pressable style={styles.photoBtn} onPress={takePantryPhoto}>
-              <Ionicons name="camera" size={16} color={colors.primary} />
-              <Text style={styles.photoBtnText}>Take Photo</Text>
-            </Pressable>
-            <Pressable style={styles.photoBtn} onPress={choosePantryPhoto}>
-              <Ionicons name="images-outline" size={16} color={colors.primary} />
-              <Text style={styles.photoBtnText}>Upload Photo</Text>
-            </Pressable>
-          </View>
+          <PantryFullnessMeter percent={pantry.fullnessPercent} />
+          {isDonationMode ? (
+            <View style={styles.donationActions}>
+              <Pressable style={styles.donationDirectionsBtn} onPress={openDirections}>
+                <Ionicons name="navigate" size={16} color={colors.surface} />
+                <Text style={styles.directionsBtnText}>Directions</Text>
+              </Pressable>
+              <Pressable style={styles.donationCompleteBtn} onPress={openDonationPhotoStep}>
+                <LinearGradient
+                  colors={[colors.sky, colors.plum]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.donationCompleteGradient}
+                >
+                  <Text style={styles.donationCompleteText}>Donation complete</Text>
+                </LinearGradient>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              <Pressable style={styles.directionsBtn} onPress={openDirections}>
+                <Ionicons name="navigate" size={16} color={colors.surface} />
+                <Text style={styles.directionsBtnText}>Directions</Text>
+              </Pressable>
+              <View style={styles.photoActions}>
+                <Pressable style={styles.photoBtn} onPress={takePantryPhoto}>
+                  <Ionicons name="camera" size={16} color={colors.primary} />
+                  <Text style={styles.photoBtnText}>Take Photo</Text>
+                </Pressable>
+                <Pressable style={styles.photoBtn} onPress={choosePantryPhoto}>
+                  <Ionicons name="images-outline" size={16} color={colors.primary} />
+                  <Text style={styles.photoBtnText}>Upload Photo</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
         </View>
 
         <Text style={styles.sectionTitle}>Available Stock</Text>
@@ -221,6 +283,23 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderWidth: 1,
     ...shadows.sm,
+  },
+  donationContextCard: {
+    backgroundColor: '#EAF3FF',
+    borderColor: '#B8D8FF',
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    marginBottom: spacing.md,
+    marginHorizontal: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  donationContextText: {
+    color: '#1558A8',
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.bold,
+    lineHeight: 20,
+    textAlign: 'center',
   },
   heroCard: {
     backgroundColor: colors.surface,
@@ -290,6 +369,39 @@ const styles = StyleSheet.create({
     color: colors.surface,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
+  },
+  donationActions: {
+    flexDirection: 'column',
+    gap: spacing.sm,
+    width: '100%',
+  },
+  donationDirectionsBtn: {
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: radii.full,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    ...shadows.sm,
+  },
+  donationCompleteBtn: {
+    borderRadius: radii.full,
+    overflow: 'hidden',
+    ...shadows.md,
+  },
+  donationCompleteGradient: {
+    alignItems: 'center',
+    borderRadius: radii.full,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  donationCompleteText: {
+    color: colors.surface,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.bold,
   },
   photoActions: {
     flexDirection: 'row',

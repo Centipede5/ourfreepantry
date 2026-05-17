@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import type { Pantry } from '../types/pantry';
 import { colors, fontSize, radii, shadows, spacing } from '../theme';
+import PantryFullnessMeter from './PantryFullnessMeter';
 
 interface Props {
   pantries: Pantry[];
@@ -304,11 +305,7 @@ export default function MapView({
         })}
 
         {userVisible && (
-          <View
-            pointerEvents="none"
-            accessibilityElementsHidden
-            style={[styles.locationRing, { left: userLeft, top: userTop }]}
-          >
+          <View accessibilityElementsHidden style={[styles.locationRing, { left: userLeft, top: userTop }]}>
             <View style={styles.locationDot} />
           </View>
         )}
@@ -376,6 +373,7 @@ export default function MapView({
                 </View>
               ))}
             </View>
+            <PantryFullnessMeter percent={selected.fullnessPercent} compact />
           </View>
           <Ionicons name="chevron-forward" size={22} color={colors.primary} />
         </Pressable>
@@ -427,6 +425,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(31, 111, 235, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
+    pointerEvents: 'none',
   },
   locationDot: {
     width: 16,

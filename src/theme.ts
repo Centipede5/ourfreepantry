@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 export const colors = {
   primary: '#176B4D',
   primaryLight: '#E5F5ED',
@@ -60,26 +62,30 @@ export const fontWeight = {
   bold: '700' as const,
 };
 
+function platformShadow(nativeShadow: object, webShadow: string) {
+  return Platform.OS === 'web' ? { boxShadow: webShadow } : nativeShadow;
+}
+
 export const shadows = {
-  sm: {
+  sm: platformShadow({
     shadowColor: '#163528',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 2,
-  },
-  md: {
+  }, '0 2px 8px rgba(22, 53, 40, 0.08)'),
+  md: platformShadow({
     shadowColor: '#163528',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12,
     shadowRadius: 18,
     elevation: 5,
-  },
-  lg: {
+  }, '0 8px 18px rgba(22, 53, 40, 0.12)'),
+  lg: platformShadow({
     shadowColor: '#0B241A',
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.16,
     shadowRadius: 28,
     elevation: 9,
-  },
+  }, '0 14px 28px rgba(11, 36, 26, 0.16)'),
 };

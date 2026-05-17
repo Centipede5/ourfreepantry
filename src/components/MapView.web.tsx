@@ -41,16 +41,19 @@ function buildMapHtml(
       const addr = escapeHtml(p.address);
       const details = pantryDetails[p.id];
       const distance = escapeHtml(formatDistance(details?.distanceKm ?? p.distance));
+      const fullness = Math.max(0, Math.min(100, Math.round(Number(p.fullnessPercent) || 50)));
       const color = escapeHtml(markerColors[p.id] ?? '#2D7A4F');
       const categories = (details?.categories ?? [])
         .slice(0, 3)
         .map((category) => `<span class="category-pill">${escapeHtml(category)}</span>`)
         .join('');
       const meta = distance || categories ? `<div class="popup-meta">${distance ? `<span class="distance">${distance}</span>` : ''}${categories}</div>` : '';
+      const fullnessMeter = `<div class="fullness"><div class="fullness-top"><span>Pantry fullness</span><b>${fullness}%</b></div><div class="fullness-track"><div class="fullness-fill" style="width:${fullness}%"></div></div></div>`;
       return `
         const marker${index} = L.marker([${p.lat}, ${p.lng}], { icon: pantryIcon('${color}') })
           .addTo(map)
-          .bindPopup('<button class="popup-button" data-pantry-id="${p.id}"><b>${name}</b><br><span class="address">${addr}</span>${meta}</button>');
+          .bindPopup('<button class="popup-button" data-pantry-id="${p.id}"><b>${name}</b><br><span class="address">${addr}</span>${meta}${fullnessMeter}</button>');
+        marker${index}.on('click', () => selectMarker(marker${index}));
         pantryMarkers.push(marker${index});
       `;
     })
@@ -72,11 +75,30 @@ function buildMapHtml(
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     }
     .leaflet-popup-tip { display: none; }
+    .pantry-marker-shell {
+      background: transparent;
+      border: 0;
+    }
     .pantry-marker {
       background: #2D7A4F;
-      border: 2.5px solid #fff;
+      align-items: center;
+      border: 3px solid #fff;
       border-radius: 50%;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      box-shadow: 0 6px 16px rgba(22,53,40,0.18);
+      display: flex;
+      height: 34px;
+      justify-content: center;
+      transition: background 120ms ease, transform 120ms ease;
+      width: 34px;
+    }
+    .pantry-marker.is-selected {
+      background: #F59E0B !important;
+      transform: scale(1.12);
+    }
+    .pantry-marker svg {
+      display: block;
+      height: 17px;
+      width: 17px;
     }
     .current-location-marker {
       background: rgba(26,115,232,0.18);
@@ -131,6 +153,33 @@ function buildMapHtml(
       font-weight: 700;
       padding: 3px 8px;
     }
+    .fullness {
+      border: 1px solid #DCE5DD;
+      border-radius: 10px;
+      margin-top: 8px;
+      padding: 6px 8px;
+    }
+    .fullness-top {
+      align-items: center;
+      color: #53645C;
+      display: flex;
+      font-size: 11px;
+      font-weight: 700;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .fullness-top b { color: #176B4D; }
+    .fullness-track {
+      background: #DCE5DD;
+      border-radius: 999px;
+      height: 6px;
+      overflow: hidden;
+    }
+    .fullness-fill {
+      background: #16A34A;
+      border-radius: 999px;
+      height: 100%;
+    }
   </style>
 </head>
 <body>
@@ -148,12 +197,22 @@ function buildMapHtml(
 
     function pantryIcon(color) {
       return L.divIcon({
-        className: '',
-        html: '<div class="pantry-marker" style="background:' + color + '"></div>',
-        iconSize: [22, 22],
-        iconAnchor: [11, 11],
-        popupAnchor: [0, -10],
+        className: 'pantry-marker-shell',
+        html: '<div class="pantry-marker" style="background:' + color + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 10h16M5 10l1.2-5.2A1 1 0 0 1 7.17 4h9.66a1 1 0 0 1 .97.8L19 10M6 10v9h12v-9M9 19v-5h6v5M5 10c0 1.1.9 2 2 2s2-.9 2-2m0 0c0 1.1.9 2 2 2s2-.9 2-2m0 0c0 1.1.9 2 2 2s2-.9 2-2"/></svg></div>',
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
+        popupAnchor: [0, -17],
       });
+    }
+
+    function selectMarker(marker) {
+      pantryMarkers.forEach((item) => {
+        const element = item.getElement();
+        element?.querySelector('.pantry-marker')?.classList.remove('is-selected');
+      });
+      setTimeout(() => {
+        marker.getElement()?.querySelector('.pantry-marker')?.classList.add('is-selected');
+      }, 0);
     }
 
     const currentLocationIcon = L.divIcon({

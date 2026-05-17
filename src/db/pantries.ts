@@ -9,6 +9,7 @@ interface RawPantry {
   lng: number;
   description: string;
   lastUpdated: string;
+  fullnessPercent: number;
 }
 
 export function getAllPantries(search?: string): Pantry[] {
@@ -53,10 +54,18 @@ export function insertPantry(
   return result.lastInsertRowId;
 }
 
-export function updatePantryTimestamp(id: number): void {
+export function updatePantryTimestamp(id: number, fullnessPercent?: number): void {
   const db = getDb();
-  db.runSync('UPDATE pantries SET lastUpdated = ? WHERE id = ?', [
-    new Date().toISOString(),
-    id,
-  ]);
+  const now = new Date().toISOString();
+  if (typeof fullnessPercent === 'number' && Number.isFinite(fullnessPercent)) {
+    const clamped = Math.max(0, Math.min(100, Math.round(fullnessPercent)));
+    db.runSync('UPDATE pantries SET lastUpdated = ?, fullnessPercent = ? WHERE id = ?', [
+      now,
+      clamped,
+      id,
+    ]);
+    return;
+  }
+
+  db.runSync('UPDATE pantries SET lastUpdated = ? WHERE id = ?', [now, id]);
 }

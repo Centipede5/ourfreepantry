@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Dimensions,
@@ -57,9 +57,11 @@ export function rememberAnalysisDuration(ms: number): void {
 export default function FoodPhotoAnalysisOverlay({
   imageUri,
   estimatedMs,
+  title = 'Analyzing pantry stock',
 }: {
   imageUri: string | null;
   estimatedMs: number;
+  title?: string;
 }) {
   const { width, height } = Dimensions.get('window');
   const [stepIndex, setStepIndex] = useState(0);
@@ -96,13 +98,13 @@ export default function FoodPhotoAnalysisOverlay({
           toValue: 1,
           duration: 720,
           easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(pulse, {
           toValue: 0,
           duration: 720,
           easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ])
     );
@@ -111,7 +113,7 @@ export default function FoodPhotoAnalysisOverlay({
         toValue: 1,
         duration: 3200,
         easing: Easing.linear,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       })
     );
     const imageLoop = Animated.loop(
@@ -120,13 +122,13 @@ export default function FoodPhotoAnalysisOverlay({
           toValue: 1,
           duration: 3600,
           easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(imageMotion, {
           toValue: 0,
           duration: 3600,
           easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ])
     );
@@ -141,7 +143,7 @@ export default function FoodPhotoAnalysisOverlay({
               toValue: 1,
               duration: 900,
               easing: Easing.out(Easing.quad),
-              useNativeDriver: true,
+              useNativeDriver: Platform.OS !== 'web',
             }),
           ]);
         })
@@ -283,7 +285,7 @@ export default function FoodPhotoAnalysisOverlay({
           </Animated.View>
         </View>
 
-        <Text style={styles.analysisTitle}>Analyzing pantry stock</Text>
+        <Text style={styles.analysisTitle}>{title}</Text>
         <Text style={styles.analysisSubtitle}>
           {showTail ? 'Finishing model pass' : ANALYSIS_STEPS[stepIndex]}
         </Text>
@@ -452,3 +454,4 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.bold,
   },
 });
+

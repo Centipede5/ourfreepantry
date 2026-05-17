@@ -51,3 +51,5 @@ adb-*.png
 # local model artifacts
 models/
 *.litertlm
+
+pantries.json

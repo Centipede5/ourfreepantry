@@ -1,6 +1,7 @@
 // expo-sqlite requires SharedArrayBuffer (needs COOP/COEP headers the Expo
 // dev server doesn't set). This module provides the same interface via an
 // in-memory store that Metro automatically resolves on web builds.
+import { PANTRY_SEED_DATA } from './pantrySeedData';
 
 interface Row { [key: string]: unknown }
 
@@ -33,6 +34,7 @@ const SEED_PANTRIES = [
     lat: 40.0712, lng: -75.1318,
     description: 'Township-run pantry open Tue & Thu 10am–1pm. No residency requirement.',
     lastUpdated: new Date(Date.now() - 2 * 3600_000).toISOString(),
+    fullnessPercent: 68,
     inventory: [
       { category: 'Grains', items: ['White Rice (5lb)', 'Egg Noodles', 'Rolled Oats', 'Cornmeal', 'Bread Flour'] },
       { category: 'Canned Goods', items: ['Chickpeas', 'Diced Tomatoes', 'Cream of Mushroom Soup', 'Black Beans', 'Corn'] },
@@ -45,6 +47,7 @@ const SEED_PANTRIES = [
     lat: 40.1147, lng: -75.1199,
     description: 'SHARE distribution site. Monthly pickup, pre-registration encouraged.',
     lastUpdated: new Date(Date.now() - 6 * 3600_000).toISOString(),
+    fullnessPercent: 54,
     inventory: [
       { category: 'Dairy', items: ['Whole Milk (half gallon)', 'Shredded Mozzarella', 'Greek Yogurt (6oz)', 'Butter (1lb)'] },
       { category: 'Protein', items: ['Peanut Butter (16oz)', 'Canned Tuna (5oz)', 'Canned Chicken', 'Eggs (dozen)'] },
@@ -57,6 +60,7 @@ const SEED_PANTRIES = [
     lat: 40.0763, lng: -75.1284,
     description: 'Community free fridge. Open 24/7 — take what you need, leave what you can.',
     lastUpdated: new Date(Date.now() - 45 * 60_000).toISOString(),
+    fullnessPercent: 82,
     inventory: [
       { category: 'Prepared Meals', items: ['Chicken and Rice', 'Lentil Soup', 'Mac & Cheese', 'Vegetable Stew'] },
       { category: 'Produce', items: ['Spinach', 'Bell Peppers', 'Zucchini', 'Cherry Tomatoes', 'Avocados'] },
@@ -69,6 +73,7 @@ const SEED_PANTRIES = [
     lat: 40.0372, lng: -75.1661,
     description: 'Open to neighbors and students. Wednesdays 12pm–4pm during the school year.',
     lastUpdated: new Date(Date.now() - 20 * 3600_000).toISOString(),
+    fullnessPercent: 61,
     inventory: [
       { category: 'Bread & Bakery', items: ['Whole Wheat Bread', 'Flour Tortillas (10-pack)', 'Bagels (6-pack)', 'English Muffins'] },
       { category: 'Grains', items: ['Brown Rice (2lb)', 'Penne Pasta', 'Quinoa', 'Oatmeal Packets'] },
@@ -81,6 +86,7 @@ const SEED_PANTRIES = [
     lat: 40.0353, lng: -75.1431,
     description: 'Volunteer-run weekly distribution every Saturday 9am–12pm. Spanish and Vietnamese spoken.',
     lastUpdated: new Date(Date.now() - 3 * 3600_000).toISOString(),
+    fullnessPercent: 37,
     inventory: [
       { category: 'Baby & Kids', items: ['Formula Stage 1', 'Gerber Fruit Pouches', 'Diapers (Size 3)', 'Baby Wipes'] },
       { category: 'Frozen', items: ['Mixed Vegetables (1lb)', 'Chicken Thighs', 'Fish Fillets', 'Edamame'] },
@@ -93,6 +99,7 @@ const SEED_PANTRIES = [
     lat: 40.1014, lng: -75.1523,
     description: 'Faith-based pantry open Mon, Wed, Fri 9am–11am. All are welcome.',
     lastUpdated: new Date(Date.now() - 1.5 * 3600_000).toISOString(),
+    fullnessPercent: 76,
     inventory: [
       { category: 'Dairy', items: ['2% Milk (1 gallon)', 'Cream Cheese (8oz)', 'Sour Cream', 'Cheddar Slices'] },
       { category: 'Protein', items: ['Canned Salmon', 'Peanut Butter', 'Dried Lentils (1lb)', 'Black Bean Cans'] },
@@ -105,6 +112,7 @@ const SEED_PANTRIES = [
     lat: 40.0942, lng: -75.1305,
     description: 'Small but well-stocked. Open Saturdays 10am–1pm. Accepts walk-ins.',
     lastUpdated: new Date(Date.now() - 12 * 3600_000).toISOString(),
+    fullnessPercent: 49,
     inventory: [
       { category: 'Grains', items: ['Long Grain White Rice', 'Spaghetti', 'Cornbread Mix', 'Cream of Wheat'] },
       { category: 'Snacks', items: ['Peanut Butter Crackers', 'Fruit Cups', 'Popcorn', 'Rice Cakes', 'Graham Crackers'] },
@@ -117,9 +125,18 @@ const favoritePantryIds = new Set<number>();
 
 function loadSeed() {
   const capturedAt = new Date().toISOString();
-  for (const p of SEED_PANTRIES) {
+  for (const p of PANTRY_SEED_DATA) {
     const id = nextPantryId++;
-    pantries.push({ id, name: p.name, address: p.address, lat: p.lat, lng: p.lng, description: p.description, lastUpdated: p.lastUpdated });
+    pantries.push({
+      id,
+      name: p.name,
+      address: p.address,
+      lat: p.lat,
+      lng: p.lng,
+      description: p.description,
+      lastUpdated: new Date().toISOString(),
+      fullnessPercent: p.fullnessPercent,
+    });
     for (const inv of p.inventory) {
       inventory.push({ id: nextInventoryId++, pantry_id: id, category: inv.category, items: JSON.stringify(inv.items), captured_at: capturedAt });
     }
@@ -237,7 +254,16 @@ function execMutation(sql: string, params: unknown[] = []): number {
 
   if (/INSERT INTO pantries/i.test(s)) {
     const id = nextPantryId++;
-    pantries.push({ id, name: params[0], address: params[1], lat: params[2], lng: params[3], description: params[4], lastUpdated: params[5] });
+    pantries.push({
+      id,
+      name: params[0],
+      address: params[1],
+      lat: params[2],
+      lng: params[3],
+      description: params[4],
+      lastUpdated: params[5],
+      fullnessPercent: 50,
+    });
     return id;
   }
 
@@ -247,10 +273,37 @@ function execMutation(sql: string, params: unknown[] = []): number {
     return id;
   }
 
+  if (/UPDATE pantries SET lastUpdated = \?, fullnessPercent = \?/i.test(s)) {
+    const row = pantries.find((p) => p.id === params[2]);
+    if (row) {
+      row.lastUpdated = params[0];
+      row.fullnessPercent = params[1];
+    }
+    return 0;
+  }
+
   if (/UPDATE pantries SET lastUpdated/i.test(s)) {
     const row = pantries.find((p) => p.id === params[1]);
     if (row) row.lastUpdated = params[0];
     return 0;
+  }
+
+  if (/DELETE FROM favorites$/i.test(s)) {
+    favoritePantryIds.clear();
+    return 0;
+  }
+
+  if (/DELETE FROM inventory$/i.test(s)) {
+    const count = inventory.length;
+    inventory.splice(0, inventory.length);
+    return count;
+  }
+
+  if (/DELETE FROM pantries$/i.test(s)) {
+    const count = pantries.length;
+    pantries.splice(0, pantries.length);
+    nextPantryId = 1;
+    return count;
   }
 
   if (/DELETE FROM inventory WHERE pantry_id/i.test(s)) {

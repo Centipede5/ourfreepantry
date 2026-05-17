@@ -40,8 +40,8 @@ export default function AccountScreen() {
 
   useEffect(() => {
     Animated.sequence([
-      Animated.spring(scoreScale, { toValue: 1.08, useNativeDriver: true }),
-      Animated.spring(scoreScale, { toValue: 1, useNativeDriver: true }),
+      Animated.spring(scoreScale, { toValue: 1.08, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.spring(scoreScale, { toValue: 1, useNativeDriver: Platform.OS !== 'web' }),
     ]).start();
   }, [scoreScale, user?.score]);
 

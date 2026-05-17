@@ -169,6 +169,29 @@ const MIGRATIONS = [
       });
     },
   },
+  {
+    version: 6,
+    up: () => {
+      const db = getDb();
+      try {
+        db.execSync('ALTER TABLE pantries ADD COLUMN fullnessPercent INTEGER NOT NULL DEFAULT 50');
+      } catch {
+        // Column already exists on fresh installs that created the latest schema.
+      }
+    },
+  },
+  {
+    version: 7,
+    up: () => {
+      const db = getDb();
+      db.withTransactionSync(() => {
+        db.runSync('DELETE FROM favorites');
+        db.runSync('DELETE FROM inventory');
+        db.runSync('DELETE FROM pantries');
+      });
+      seedDatabase();
+    },
+  },
 ];
 
 export function initDatabase(): void {
@@ -180,16 +203,10 @@ export function initDatabase(): void {
   );
   const currentVersion = row?.version ?? 0;
 
-  const isFirstRun = currentVersion === 0;
-
   for (const migration of MIGRATIONS) {
     if (migration.version > currentVersion) {
       migration.up();
       db.runSync('INSERT INTO _migrations (version) VALUES (?)', [migration.version]);
     }
-  }
-
-  if (isFirstRun) {
-    seedDatabase();
   }
 }

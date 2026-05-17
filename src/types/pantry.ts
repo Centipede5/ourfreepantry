@@ -6,6 +6,7 @@ export interface Pantry {
   lng: number;
   description: string;
   lastUpdated: string;
+  fullnessPercent: number;
   distance?: number;
 }
 

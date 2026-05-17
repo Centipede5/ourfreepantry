@@ -59,6 +59,8 @@ export default function TabLayout() {
           ),
         }}
       />
+      <Tabs.Screen name="donate/complete-photo" options={{ href: null }} />
+      <Tabs.Screen name="donate/thanks" options={{ href: null }} />
       <Tabs.Screen
         name="discovery/index"
         options={{

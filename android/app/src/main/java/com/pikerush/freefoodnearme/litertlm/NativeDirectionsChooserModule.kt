@@ -38,7 +38,7 @@ class NativeDirectionsChooserModule(
         putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(googleNavigationIntent, wazeIntent))
       }
 
-      val activity = currentActivity
+      val activity = getCurrentActivity()
       if (activity != null) {
         activity.startActivity(chooser)
       } else {

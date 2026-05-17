@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../theme';
 import CategoryBadge from './CategoryBadge';
+import PantryFullnessMeter from './PantryFullnessMeter';
 import { useFavoritesStore } from '../store/favoritesStore';
 import type { Pantry } from '../types/pantry';
 import type { InventoryCategory } from '../types/pantry';
@@ -69,6 +70,8 @@ export default function PantryCard({ pantry, inventory, distance, onPress }: Pro
           {topItems.join(' / ')}
         </Text>
       )}
+
+      <PantryFullnessMeter percent={pantry.fullnessPercent} compact />
 
       <View style={styles.footer}>
         <View style={styles.badges}>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Dimensions,
@@ -113,7 +113,7 @@ function ConfettiBurst({ active }: { active: boolean }) {
           duration: 1450 + (index % 5) * 90,
           delay: pieces[index].delay,
           easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         });
       })
     ).start();
@@ -122,7 +122,7 @@ function ConfettiBurst({ active }: { active: boolean }) {
   if (!active) return null;
 
   return (
-    <View pointerEvents="none" style={styles.confettiLayer}>
+    <View style={styles.confettiLayer}>
       {pieces.map((piece, index) => {
         const progress = animations[index];
         return (
@@ -204,13 +204,13 @@ function AnalysisOverlay({
           toValue: 1,
           duration: 720,
           easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(pulse, {
           toValue: 0,
           duration: 720,
           easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ])
     );
@@ -219,7 +219,7 @@ function AnalysisOverlay({
         toValue: 1,
         duration: 3200,
         easing: Easing.linear,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       })
     );
     const imageLoop = Animated.loop(
@@ -228,13 +228,13 @@ function AnalysisOverlay({
           toValue: 1,
           duration: 3600,
           easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(imageMotion, {
           toValue: 0,
           duration: 3600,
           easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ])
     );
@@ -416,6 +416,20 @@ export default function UploadScreen() {
   }
 
   async function takePhoto() {
+    if (Platform.OS === 'web') {
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.8,
+        base64: true,
+      });
+      if (!res.canceled && res.assets[0]) {
+        setImageUri(res.assets[0].uri);
+        setImageBase64(res.assets[0].base64 ?? null);
+        setStep('preview');
+      }
+      return;
+    }
+
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Permission needed', 'Allow camera access to continue.');
@@ -454,28 +468,28 @@ export default function UploadScreen() {
       selectedPantryId,
       result.categories.map((c) => ({ category: c.name, items: c.items }))
     );
-    updatePantryTimestamp(selectedPantryId);
+    updatePantryTimestamp(selectedPantryId, result.fullnessPercent);
     invalidate();
-    Vibration.vibrate([0, 45, 35, 65]);
+    if (Platform.OS !== 'web') Vibration.vibrate([0, 45, 35, 65]);
     celebrationAnim.setValue(0);
     Animated.sequence([
       Animated.timing(celebrationAnim, {
         toValue: 1,
         duration: 520,
         easing: Easing.out(Easing.back(1.45)),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(celebrationAnim, {
         toValue: 0.92,
         duration: 150,
         easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.spring(celebrationAnim, {
         toValue: 1,
         friction: 4,
         tension: 130,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
     if (currentUser) {
@@ -486,7 +500,7 @@ export default function UploadScreen() {
         toValue: 1,
         friction: 5,
         tension: 90,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }).start();
     } else {
       setScoreAwarded(0);
@@ -707,6 +721,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   confettiLayer: {
     ...StyleSheet.absoluteFillObject,
+    pointerEvents: 'none',
     zIndex: 50,
     elevation: 50,
   },
@@ -992,3 +1007,4 @@ const styles = StyleSheet.create({
     lineHeight: 22, marginBottom: spacing.xl, paddingHorizontal: spacing.md,
   },
 });
+

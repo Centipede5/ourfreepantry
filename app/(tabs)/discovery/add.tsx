@@ -43,6 +43,12 @@ export default function AddPantryScreen() {
   }
 
   async function takePhoto() {
+    if (Platform.OS === 'web') {
+      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+      if (!res.canceled && res.assets[0]) setImageUri(res.assets[0].uri);
+      return;
+    }
+
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Permission needed', 'Allow camera access to photograph the pantry.');

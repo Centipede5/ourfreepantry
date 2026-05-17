@@ -2,9 +2,10 @@ import { useState, useMemo } from 'react';
 import {
   View,
   Text,
-  FlatList,
+  ScrollView,
   StyleSheet,
   Pressable,
+  Platform,
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,38 +19,133 @@ import { useLocation } from '../../../src/hooks/useLocation';
 import { useInventory } from '../../../src/hooks/useInventory';
 import { getInventoryForPantry, replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
+import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
 import FoodPhotoAnalysisOverlay, {
   estimateAnalysisDurationMs,
   rememberAnalysisDuration,
 } from '../../../src/components/FoodPhotoAnalysisOverlay';
 import { analyzeImage } from '../../../src/services/gemma4Mock';
 import SearchBar from '../../../src/components/SearchBar';
-import PantryCard from '../../../src/components/PantryCard';
 import MapView from '../../../src/components/MapView';
+import PantryFullnessMeter from '../../../src/components/PantryFullnessMeter';
+import { useFavoritesStore } from '../../../src/store/favoritesStore';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
-import type { Pantry } from '../../../src/types/pantry';
+import type { InventoryCategory, Pantry } from '../../../src/types/pantry';
 
 const NEAR_PANTRY_THRESHOLD_KM = 0.15;
 
-function PantryCardWithInventory({
+function formatDistance(km?: number): string {
+  if (km === undefined) return 'Nearby';
+  if (km < 0.3) return `${Math.round(km * 3281)} ft`;
+  return `${(km * 0.621371).toFixed(1)} mi`;
+}
+
+function timeAgo(isoString: string): string {
+  const diff = Date.now() - new Date(isoString).getTime();
+  const mins = Math.max(0, Math.floor(diff / 60000));
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function pantryFrictionLabel(pantry: Pantry): string {
+  if (/appointment|registration/i.test(pantry.description)) return 'Registration';
+  if (/no residency|all are welcome|all welcome/i.test(pantry.description)) return 'All welcome';
+  return pantry.id % 2 === 0 ? 'No ID listed' : 'Walk-ins';
+}
+
+function PantryDiscoveryCard({
   pantry,
-  distance,
+  inventory,
   onPress,
 }: {
   pantry: Pantry;
-  distance?: number;
+  inventory: InventoryCategory[];
   onPress: () => void;
 }) {
-  const { inventory } = useInventory(pantry.id);
+  const isFav = useFavoritesStore((state) => state.isFav(pantry.id));
+  const toggle = useFavoritesStore((state) => state.toggle);
+  const topCategories = inventory.slice(0, 2).map((entry) => entry.category);
+
   return (
-    <PantryCard pantry={pantry} inventory={inventory} distance={distance} onPress={onPress} />
+    <Pressable style={({ pressed }) => [styles.discoveryCard, pressed && styles.cardPressed]} onPress={onPress}>
+      <View style={styles.cardHeader}>
+        <View style={styles.pantryIcon}>
+          <Ionicons name="storefront-outline" size={22} color={colors.primary} />
+        </View>
+        <View style={styles.cardTitleBlock}>
+          <Text style={styles.discoveryName} numberOfLines={2}>{pantry.name}</Text>
+          <Text style={styles.discoveryAddress} numberOfLines={1}>{pantry.address}</Text>
+        </View>
+        <Pressable
+          hitSlop={8}
+          style={styles.favoriteBtn}
+          onPress={(event) => {
+            event.stopPropagation?.();
+            toggle(pantry.id);
+          }}
+        >
+          <Ionicons name={isFav ? 'heart' : 'heart-outline'} size={23} color={isFav ? colors.error : colors.primary} />
+        </Pressable>
+      </View>
+
+      <View style={styles.cardMetaRow}>
+        <View style={styles.metaItem}>
+          <Ionicons name="location-outline" size={15} color={colors.primary} />
+          <Text style={styles.metaText}>{formatDistance(pantry.distance)}</Text>
+        </View>
+        <View style={styles.metaItem}>
+          <Ionicons name="checkmark-circle-outline" size={15} color={colors.primary} />
+          <Text style={styles.metaText}>{pantryFrictionLabel(pantry)}</Text>
+        </View>
+        <View style={styles.metaItem}>
+          <Ionicons name="time-outline" size={15} color={colors.primary} />
+          <Text style={styles.metaText}>Updated {timeAgo(pantry.lastUpdated)}</Text>
+        </View>
+      </View>
+
+      <PantryFullnessMeter percent={pantry.fullnessPercent} compact />
+
+      {topCategories.length > 0 && (
+        <View style={styles.categoryRow}>
+          {topCategories.map((category) => (
+            <View key={category} style={styles.categoryTag}>
+              <Text style={styles.categoryTagText} numberOfLines={1}>{category}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      <View style={styles.cardActions}>
+        <Pressable
+          style={styles.directionsBtn}
+          onPress={(event) => {
+            event.stopPropagation?.();
+            void chooseDirectionsAppForPantry(pantry);
+          }}
+        >
+          <Ionicons name="navigate" size={16} color={colors.surface} />
+          <Text style={styles.directionsText}>Directions</Text>
+        </Pressable>
+        <Pressable style={styles.detailsBtn} onPress={onPress}>
+          <Ionicons name="information-circle-outline" size={16} color={colors.primary} />
+          <Text style={styles.detailsText}>Details</Text>
+        </Pressable>
+      </View>
+    </Pressable>
   );
+}
+
+function InventoryAwareDiscoveryCard({ pantry, onPress }: { pantry: Pantry; onPress: () => void }) {
+  const { inventory } = useInventory(pantry.id);
+  return <PantryDiscoveryCard pantry={pantry} inventory={inventory} onPress={onPress} />;
 }
 
 export default function DiscoveryScreen() {
   const router = useRouter();
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('map');
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [dismissedPromptIds, setDismissedPromptIds] = useState<Set<number>>(() => new Set());
   const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
@@ -103,6 +199,37 @@ export default function DiscoveryScreen() {
   }
 
   async function takeNearbyPantryPhoto(pantry: Pantry) {
+    if (Platform.OS === 'web') {
+      const res = await ImagePicker.launchImageLibraryAsync({ quality: 0.8, base64: true, mediaTypes: ['images'] });
+      if (res.canceled || !res.assets[0]) return;
+
+      const startedAt = Date.now();
+      setAnalysisImageUri(res.assets[0].uri);
+      setAnalysisEstimateMs(estimateAnalysisDurationMs());
+      setIsAnalyzing(true);
+      try {
+        const result = await analyzeImage(res.assets[0].uri, res.assets[0].base64 ?? undefined);
+        rememberAnalysisDuration(Date.now() - startedAt);
+        replaceInventoryForPantry(
+          pantry.id,
+          result.categories.map((category) => ({
+            category: category.name,
+            items: category.items,
+          }))
+        );
+        updatePantryTimestamp(pantry.id, result.fullnessPercent);
+        invalidate();
+        dismissPrompt(pantry.id);
+        Alert.alert('Pantry updated', 'The model analyzed the photo and refreshed available stock for nearby users.');
+      } catch {
+        Alert.alert('Analysis failed', 'The model could not analyze this pantry photo. Please try another photo.');
+      } finally {
+        setIsAnalyzing(false);
+        setAnalysisImageUri(null);
+      }
+      return;
+    }
+
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Permission needed', 'Allow camera access to update pantry photos.');
@@ -126,7 +253,7 @@ export default function DiscoveryScreen() {
           items: category.items,
         }))
       );
-      updatePantryTimestamp(pantry.id);
+      updatePantryTimestamp(pantry.id, result.fullnessPercent);
       invalidate();
       dismissPrompt(pantry.id);
       Alert.alert('Pantry updated', 'The model analyzed the photo and refreshed available stock for nearby users.');
@@ -144,8 +271,16 @@ export default function DiscoveryScreen() {
         <FoodPhotoAnalysisOverlay imageUri={analysisImageUri} estimatedMs={analysisEstimateMs} />
       )}
       <View style={styles.header}>
-        <View style={styles.headerText}>
-          <Text style={styles.eyebrow}>Community pantry finder</Text>
+        <View style={styles.headerMain}>
+          <View style={styles.locationRow}>
+            <View style={styles.locationIcon}>
+              <Ionicons name="location-outline" size={18} color={colors.primary} />
+            </View>
+            <Text style={styles.locationText} numberOfLines={1}>
+              Princeton & Philadelphia
+            </Text>
+            <Ionicons name="chevron-down" size={17} color={colors.textSecondary} />
+          </View>
           <Text style={styles.title}>Find Food</Text>
         </View>
         <View style={styles.headerButtons}>
@@ -163,33 +298,42 @@ export default function DiscoveryScreen() {
       </View>
 
       <View style={styles.searchWrap}>
-        <SearchBar value={search} onChangeText={setSearch} />
+        <SearchBar
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search by food, pantry, or address"
+        />
       </View>
 
       {viewMode === 'list' ? (
-        <FlatList
-          data={sorted}
-          keyExtractor={(item) => String(item.id)}
-          renderItem={({ item }) => (
-            <PantryCardWithInventory
-              pantry={item}
-              distance={getDistance(item.lat, item.lng)}
-              onPress={() => router.push(`/(tabs)/discovery/${item.id}` as never)}
-            />
-          )}
-          ListEmptyComponent={
-            !loading ? (
-              <View style={styles.empty}>
-                <Ionicons name="leaf-outline" size={40} color={colors.textMuted} />
-                <Text style={styles.emptyText}>
-                  {search ? 'No pantries match your search.' : 'No pantries found nearby.'}
-                </Text>
-              </View>
-            ) : null
-          }
-          contentContainerStyle={styles.list}
+        <ScrollView
+          contentContainerStyle={styles.feed}
           showsVerticalScrollIndicator={false}
-        />
+        >
+          <View style={styles.feedSectionHeader}>
+            <Text style={styles.feedTitle}>Nearby pantries</Text>
+            <Pressable onPress={() => setViewMode('map')}>
+              <Text style={styles.seeMapText}>Map</Text>
+            </Pressable>
+          </View>
+
+          {sorted.map((pantry) => (
+            <InventoryAwareDiscoveryCard
+              key={pantry.id}
+              pantry={pantry}
+              onPress={() => router.push(`/(tabs)/discovery/${pantry.id}` as never)}
+            />
+          ))}
+
+          {!loading && sorted.length === 0 && (
+            <View style={styles.empty}>
+              <Ionicons name="leaf-outline" size={40} color={colors.textMuted} />
+              <Text style={styles.emptyText}>
+                {search ? 'No pantries match your search.' : 'No pantries found nearby.'}
+              </Text>
+            </View>
+          )}
+        </ScrollView>
       ) : (
         <MapView
           pantries={sorted}
@@ -242,34 +386,40 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
   },
-  headerText: {
+  headerMain: {
     flex: 1,
     paddingRight: spacing.md,
   },
-  eyebrow: {
-    color: colors.primary,
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.bold,
-    letterSpacing: 0,
-    marginBottom: 2,
-    textTransform: 'uppercase',
+  locationRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  locationIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    borderRadius: radii.full,
+    height: 28,
+    justifyContent: 'center',
+    width: 28,
+  },
+  locationText: {
+    color: colors.textSecondary,
+    flexShrink: 1,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
   },
   title: {
+    color: colors.text,
     fontSize: fontSize.xxxl,
     fontWeight: fontWeight.bold,
-    color: colors.text,
-  },
-  subtitle: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
-    lineHeight: 19,
-    marginTop: 3,
   },
   headerButtons: {
     flexDirection: 'row',
@@ -288,18 +438,161 @@ const styles = StyleSheet.create({
   },
   searchWrap: {
     paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
-    gap: spacing.sm,
-  },
-  list: {
-    paddingBottom: 220,
+    paddingBottom: spacing.sm,
   },
   map: {
     flex: 1,
   },
+  feed: {
+    paddingBottom: 132,
+    paddingHorizontal: spacing.md,
+  },
+  feedSectionHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  feedTitle: {
+    color: colors.text,
+    fontSize: fontSize.xl,
+    fontWeight: fontWeight.bold,
+  },
+  seeMapText: {
+    color: colors.primary,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.bold,
+    textDecorationLine: 'underline',
+  },
+  discoveryCard: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    marginBottom: spacing.sm,
+    padding: spacing.md,
+    ...shadows.sm,
+  },
+  cardPressed: {
+    opacity: 0.94,
+  },
+  cardHeader: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  pantryIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    borderRadius: radii.sm,
+    height: 42,
+    justifyContent: 'center',
+    width: 42,
+  },
+  cardTitleBlock: {
+    flex: 1,
+    minWidth: 0,
+  },
+  discoveryName: {
+    color: colors.text,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    lineHeight: 22,
+  },
+  discoveryAddress: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    lineHeight: 18,
+    marginTop: 2,
+  },
+  favoriteBtn: {
+    alignItems: 'center',
+    height: 36,
+    justifyContent: 'center',
+    width: 36,
+  },
+  cardMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+  },
+  metaItem: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceTint,
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 3,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 5,
+  },
+  metaText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.semibold,
+  },
+  categoryRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+  },
+  categoryTag: {
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    borderRadius: radii.sm,
+    maxWidth: '48%',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 5,
+  },
+  categoryTagText: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+  },
+  cardActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  directionsBtn: {
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: radii.sm,
+    flex: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    justifyContent: 'center',
+    paddingVertical: spacing.sm + 2,
+  },
+  directionsText: {
+    color: colors.surface,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+  },
+  detailsBtn: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceTint,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    flex: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    justifyContent: 'center',
+    paddingVertical: spacing.sm + 2,
+  },
+  detailsText: {
+    color: colors.primary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+  },
   empty: {
     alignItems: 'center',
-    paddingTop: spacing.xxl,
+    paddingVertical: spacing.xxl,
     gap: spacing.md,
   },
   emptyText: {

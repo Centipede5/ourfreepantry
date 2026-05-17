@@ -24,6 +24,7 @@ export const MOCK_DONATION_ANALYSIS: Gemma4Response = {
 
 export const MOCK_PANTRY_PHOTO_ANALYSIS: Gemma4Response = {
   rawCaption: 'A pantry shelf with canned goods, grains, produce, and snack items.',
+  fullnessPercent: 72,
   categories: [
     {
       name: 'Canned Goods',

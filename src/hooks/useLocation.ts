@@ -6,7 +6,7 @@ interface Coords {
   lng: number;
 }
 
-const DEFAULT_COORDS: Coords = { lat: 40.0285, lng: -75.1639 }; // Elkins Park, PA
+const DEFAULT_COORDS: Coords = { lat: 39.9526, lng: -75.1652 }; // Philadelphia, PA
 
 export function useLocation() {
   const [coords, setCoords] = useState<Coords>(DEFAULT_COORDS);

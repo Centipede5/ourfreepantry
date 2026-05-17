@@ -1,11 +1,26 @@
 import type { Gemma4Response } from '../types/gemma4';
 import { llmChat } from './llmClient';
 
-const VISION_PROMPT = `Analyze this food pantry shelf image. Identify visible food items and group them.
+const VISION_PROMPT = `Analyze this food pantry shelf image. Identify visible food items and group them. Also estimate how full the pantry is from 0 to 100, where 0 means essentially empty shelves and 100 means completely full shelves.
 
 Return ONLY valid JSON, no markdown:
 {
   "rawCaption": "one sentence describing what you see",
+  "fullnessPercent": 0,
+  "categories": [
+    {"name": "Category Name", "items": ["Specific Item"], "confidence": 0.95}
+  ]
+}
+
+Allowed categories:
+Grains, Canned Goods, Produce, Dairy, Protein, Snacks,
+Baby & Kids, Bread & Bakery, Beverages, Condiments, Frozen, Prepared Meals.`;
+
+const DONATION_VISION_PROMPT = `Analyze this food donation image. Identify the food the person is donating and group it by pantry-friendly categories.
+
+Return ONLY valid JSON, no markdown:
+{
+  "rawCaption": "one sentence describing the donation",
   "categories": [
     {"name": "Category Name", "items": ["Specific Item"], "confidence": 0.95}
   ]
@@ -70,8 +85,21 @@ function parseAnalysisJson(rawResponse: string): Omit<Gemma4Response, 'analyzedA
       };
       if (!Array.isArray(parsed.categories)) continue;
 
+      const parsedRecord = parsed as Partial<Gemma4Response> &
+        Record<string, unknown> & { summary?: string };
+      const fullnessRaw =
+        parsedRecord.fullnessPercent ??
+        parsedRecord.percentFull ??
+        parsedRecord.fullness ??
+        parsedRecord.shelfFullness;
+      const fullnessNumber = typeof fullnessRaw === 'number' ? fullnessRaw : Number(fullnessRaw);
+      const fullnessPercent = Number.isFinite(fullnessNumber)
+        ? Math.max(0, Math.min(100, Math.round(fullnessNumber)))
+        : undefined;
+
       return {
         rawCaption: parsed.rawCaption ?? parsed.summary ?? 'Food pantry photo analysis',
+        ...(fullnessPercent !== undefined ? { fullnessPercent } : null),
         categories: parsed.categories.map((category) => ({
           name: String(category.name),
           items: Array.isArray(category.items) ? category.items.map(String) : [],
@@ -86,7 +114,11 @@ function parseAnalysisJson(rawResponse: string): Omit<Gemma4Response, 'analyzedA
   throw new Error('Model response did not contain valid JSON');
 }
 
-export async function analyzeImage(imageUri: string, base64?: string): Promise<Gemma4Response> {
+async function analyzeImageWithPrompt(
+  imageUri: string,
+  prompt: string,
+  base64?: string
+): Promise<Gemma4Response> {
   let imageBase64 = base64;
 
   if (!imageBase64) {
@@ -103,11 +135,19 @@ export async function analyzeImage(imageUri: string, base64?: string): Promise<G
   const response = await llmChat([
     {
       role: 'user',
-      content: VISION_PROMPT,
+      content: prompt,
       images: [imageBase64],
     },
   ]);
 
   const parsed = parseAnalysisJson(response.content);
   return { ...parsed, analyzedAt: new Date().toISOString() };
+}
+
+export async function analyzeImage(imageUri: string, base64?: string): Promise<Gemma4Response> {
+  return analyzeImageWithPrompt(imageUri, VISION_PROMPT, base64);
+}
+
+export async function analyzeDonationImage(imageUri: string, base64?: string): Promise<Gemma4Response> {
+  return analyzeImageWithPrompt(imageUri, DONATION_VISION_PROMPT, base64);
 }
