@@ -13,6 +13,7 @@ import FoodPhotoAnalysisOverlay, {
   rememberAnalysisDuration,
 } from '../../../src/components/FoodPhotoAnalysisOverlay';
 import { analyzeImage } from '../../../src/services/gemma4Mock';
+import { useDonationFlowStore } from '../../../src/store/donationFlowStore';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
 
 const DONATION_COMPLETION_POINTS = 10;
@@ -24,6 +25,7 @@ export default function DonationCompletePhotoScreen() {
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const addScore = useAuthStore((state) => state.addScore);
+  const setCompletionPhotoUri = useDonationFlowStore((state) => state.setCompletionPhotoUri);
   const { invalidate } = usePantries();
 
   async function analyzeAndCompleteDonation(imageUri: string, base64?: string | null) {
@@ -51,6 +53,7 @@ export default function DonationCompletePhotoScreen() {
       }
 
       const updatedUser = addScore(DONATION_COMPLETION_POINTS);
+      setCompletionPhotoUri(imageUri);
       if (Platform.OS !== 'web') Vibration.vibrate(80);
       setIsAnalyzing(false);
       setAnalysisImageUri(null);
@@ -60,6 +63,7 @@ export default function DonationCompletePhotoScreen() {
           pantry: pantry ?? '',
           points: String(DONATION_COMPLETION_POINTS),
           total: updatedUser?.score !== undefined ? String(updatedUser.score) : '',
+          photoUri: imageUri,
         },
       } as never);
     } catch {

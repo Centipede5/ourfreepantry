@@ -38,6 +38,12 @@ function timeAgo(isoString: string): string {
   return `Updated ${Math.floor(hrs / 24)}d ago`;
 }
 
+function formatDistance(km: number): string {
+  const miles = km * 0.621371;
+  if (miles < 0.1) return `${Math.round(miles * 5280)} ft away`;
+  return `${miles.toFixed(1)} mi away`;
+}
+
 function InventorySection({ inv }: { inv: InventoryCategory }) {
   const [expanded, setExpanded] = useState(true);
   return (
@@ -205,11 +211,7 @@ export default function PantryDetailScreen() {
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
               <Ionicons name="navigate-outline" size={14} color={colors.textMuted} />
-              <Text style={styles.metaText}>
-                {distance < 1
-                  ? `${Math.round(distance * 1000)}m away`
-                  : `${distance.toFixed(1)}km away`}
-              </Text>
+              <Text style={styles.metaText}>{formatDistance(distance)}</Text>
             </View>
             <View style={styles.metaItem}>
               <Ionicons name="time-outline" size={14} color={colors.textMuted} />

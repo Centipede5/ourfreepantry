@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
+import { FoodAssistantChat } from '../chat';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { usePantries } from '../../../src/hooks/usePantries';
@@ -36,8 +37,9 @@ const NEAR_PANTRY_THRESHOLD_KM = 0.15;
 
 function formatDistance(km?: number): string {
   if (km === undefined) return 'Nearby';
-  if (km < 0.3) return `${Math.round(km * 3281)} ft`;
-  return `${(km * 0.621371).toFixed(1)} mi`;
+  const miles = km * 0.621371;
+  if (miles < 0.1) return `${Math.round(miles * 5280)} ft`;
+  return `${miles.toFixed(1)} mi`;
 }
 
 function timeAgo(isoString: string): string {
@@ -47,12 +49,6 @@ function timeAgo(isoString: string): string {
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
   return `${Math.floor(hrs / 24)}d ago`;
-}
-
-function pantryFrictionLabel(pantry: Pantry): string {
-  if (/appointment|registration/i.test(pantry.description)) return 'Registration';
-  if (/no residency|all are welcome|all welcome/i.test(pantry.description)) return 'All welcome';
-  return pantry.id % 2 === 0 ? 'No ID listed' : 'Walk-ins';
 }
 
 function PantryDiscoveryCard({
@@ -94,10 +90,6 @@ function PantryDiscoveryCard({
         <View style={styles.metaItem}>
           <Ionicons name="location-outline" size={15} color={colors.primary} />
           <Text style={styles.metaText}>{formatDistance(pantry.distance)}</Text>
-        </View>
-        <View style={styles.metaItem}>
-          <Ionicons name="checkmark-circle-outline" size={15} color={colors.primary} />
-          <Text style={styles.metaText}>{pantryFrictionLabel(pantry)}</Text>
         </View>
         <View style={styles.metaItem}>
           <Ionicons name="time-outline" size={15} color={colors.primary} />
@@ -146,6 +138,7 @@ export default function DiscoveryScreen() {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [topTab, setTopTab] = useState<'find' | 'filter'>('find');
   const [dismissedPromptIds, setDismissedPromptIds] = useState<Set<number>>(() => new Set());
   const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
@@ -270,6 +263,29 @@ export default function DiscoveryScreen() {
       {isAnalyzing && (
         <FoodPhotoAnalysisOverlay imageUri={analysisImageUri} estimatedMs={analysisEstimateMs} />
       )}
+      <View style={styles.topTabs}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: topTab === 'find' }}
+          style={[styles.topTab, topTab === 'find' && styles.topTabActive]}
+          onPress={() => setTopTab('find')}
+        >
+          <Text style={[styles.topTabText, topTab === 'find' && styles.topTabTextActive]}>Find Food</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: topTab === 'filter' }}
+          style={[styles.topTab, topTab === 'filter' && styles.topTabActive]}
+          onPress={() => setTopTab('filter')}
+        >
+          <Text style={[styles.topTabText, topTab === 'filter' && styles.topTabTextActive]}>Filter Food</Text>
+        </Pressable>
+      </View>
+
+      {topTab === 'filter' ? (
+        <FoodAssistantChat />
+      ) : (
+        <>
       <View style={styles.header}>
         <View style={styles.headerMain}>
           <View style={styles.locationRow}>
@@ -375,6 +391,8 @@ export default function DiscoveryScreen() {
           </View>
         </View>
       )}
+        </>
+      )}
     </SafeAreaView>
   );
 }
@@ -383,6 +401,34 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  topTabs: {
+    flexDirection: 'row',
+    marginHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+  },
+  topTab: {
+    alignItems: 'center',
+    borderBottomColor: 'transparent',
+    borderBottomWidth: 3,
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
+  topTabActive: {
+    borderBottomColor: colors.primary,
+  },
+  topTabText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.bold,
+  },
+  topTabTextActive: {
+    color: colors.primary,
   },
   header: {
     flexDirection: 'row',

@@ -1,4 +1,4 @@
-package com.pikerush.freefoodnearme
+package com.pikerush.ourfreepantry
 import expo.modules.splashscreen.SplashScreenManager
 
 import android.os.Build

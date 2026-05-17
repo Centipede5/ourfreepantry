@@ -1,4 +1,4 @@
-package com.pikerush.freefoodnearme.litertlm
+package com.pikerush.ourfreepantry.litertlm
 
 import android.content.ActivityNotFoundException
 import android.content.Intent

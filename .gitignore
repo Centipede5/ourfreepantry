@@ -47,6 +47,17 @@ yarn-error.*
 .expo-adb-verify*.log
 .metro-native*.log
 adb-*.png
+adb-*.mp4
+donate-*.png
+ourfreepantry-*.png
+web-*.png
+tmp_*check*.cjs
+output/
+test-results/
+playwright-report/
+metro*.log
+expo-start.log
+web-start*.log
 
 # local model artifacts
 models/

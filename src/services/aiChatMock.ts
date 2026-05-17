@@ -71,12 +71,13 @@ const TOOLS: LlmTool[] = [
   },
 ];
 
-const SYSTEM_PROMPT = `You are a helpful food assistance AI for a free food pantry finder app.
+const SYSTEM_PROMPT = `You are a helpful food assistance AI for OurFreePantry.
 You help people find free food at nearby food pantries.
 Always use the provided tools to search the database before answering questions about food or pantries.
 The app already knows the user's approximate location, so do not ask for their location before using available pantry data.
-Be concise and warm. Use bullet points when listing items or pantries.
-Keep final answers under 100 words unless the user asks for detail.
+The user is on a phone. Keep replies short: 1-3 bullets or 2 short sentences.
+Do not show your reasoning, analysis, tool calls, JSON, or search process. Only give the final answer.
+Keep final answers under 60 words unless the user asks for detail.
 When you reference a pantry, include its name and address.`;
 
 // ── tool execution (real DB queries) ─────────────────────────────────────
@@ -131,8 +132,17 @@ function cleanQuery(value: string): string {
   return value
     .replace(/[?.!,]+$/g, '')
     .replace(/\b(near me|nearby|around me|please|for free|free)\b/gi, '')
+    .replace(/\b(what|which|where|can|could|would|you|i|me|help|find|show|list|get|are|is|the|a|an)\b/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function cleanPantryQuery(value: string): string {
+  const query = cleanQuery(value)
+    .replace(/\b(food|pantry|pantries|bank|banks|open|available|close|closest)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return query;
 }
 
 function extractItemQuery(text: string): string | null {
@@ -193,8 +203,8 @@ function routeMobileToolCalls(userText: string): RoutedToolCall[] {
     return [{ name: 'search_items', arguments: { item_name: itemQuery } }];
   }
 
-  if (/\b(pantry|pantries|nearby|open|food bank|free food)\b/.test(lower)) {
-    return [{ name: 'search_pantries', arguments: { query: cleanQuery(userText) } }];
+  if (/\b(pantry|pantries|nearby|near me|open|food|food bank|free food)\b/.test(lower)) {
+    return [{ name: 'search_pantries', arguments: { query: cleanPantryQuery(userText) } }];
   }
 
   return [];
@@ -241,14 +251,22 @@ function looksMalformed(content: string): boolean {
   );
 }
 
+function exposesReasoningOrTools(content: string): boolean {
+  return /\b(User Goal|User Location|Tool Result|Constraints|I must|Short\?|No tool mention|search process|tool_calls?|arguments|result)\b/i.test(content);
+}
+
 function isUsableModelAnswer(content: string): boolean {
   if (!content.trim() || looksLikeLocationRequest(content)) return false;
+  if (exposesReasoningOrTools(content)) return false;
   if (looksMalformed(content)) return false;
   return content.replace(/[\s`*_>#\-\u2022.,:;!?()[\]{}]/g, '').length >= 10;
 }
 
 function normalizeAssistantContent(content: string): string {
   return content
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/\b(?:thinking|reasoning|analysis)\s*:[\s\S]*?(?=\n\n|final\s*:|answer\s*:|$)/gi, '')
+    .replace(/\b(?:final\s*:|answer\s*:)\s*/gi, '')
     .replace(/([.!?])(?=[A-Z])/g, '$1 ')
     .replace(/\bat(?=\d)/gi, 'at ')
     .replace(/\b([A-Z]{2})(?=\d{5}\b)/g, '$1 ')
@@ -263,26 +281,44 @@ function formatFallbackAnswer(completed: CompletedToolCall[]): string {
 
   if (first.call.name === 'search_items') {
     const rows = first.result as { pantry?: string; address?: string; matchingItems: string[] }[];
-    if (!rows.length) return `I couldn't find ${first.call.arguments.item_name} in the current pantry inventory.`;
+    if (!rows.length) {
+      const pantries = getAllPantries().slice(0, 3);
+      if (!pantries.length) return `I couldn't find ${first.call.arguments.item_name} in the current pantry inventory.`;
+      return [
+        `I don't have current inventory for ${first.call.arguments.item_name}. Try nearby pantries:`,
+        ...pantries.map((pantry) => `- ${pantry.name} - ${pantry.address}`),
+      ].join('\n');
+    }
     return rows
-      .map((row) => `- ${row.pantry ?? 'Unknown pantry'} - ${row.address ?? 'Address unavailable'}: ${row.matchingItems.join(', ')}`)
+      .slice(0, 3)
+      .map((row) => `- ${row.pantry ?? 'Unknown pantry'} - ${row.address ?? 'Address unavailable'}: ${row.matchingItems.slice(0, 4).join(', ')}`)
       .join('\n');
   }
 
   if (first.call.name === 'search_pantries') {
     const rows = first.result as { name: string; address: string; description: string }[];
     if (!rows.length) return 'I could not find matching pantries in the current database.';
-    return rows.map((row) => `- ${row.name} - ${row.address}: ${row.description}`).join('\n');
+    return rows.slice(0, 3).map((row) => `- ${row.name} - ${row.address}`).join('\n');
   }
 
   if (first.call.name === 'get_inventory') {
     const rows = first.result as { category: string; items: string[] }[];
     if (!rows.length) return 'I could not find inventory for that pantry.';
-    return rows.map((row) => `- ${row.category}: ${row.items.join(', ')}`).join('\n');
+    return rows.slice(0, 4).map((row) => `- ${row.category}: ${row.items.slice(0, 5).join(', ')}`).join('\n');
   }
 
   const grouped = first.result as Record<string, { items: string[] }[]>;
+  if (!Object.keys(grouped).length) {
+    const pantries = getAllPantries().slice(0, 3);
+    if (!pantries.length) return 'I do not have enough current inventory to plan a meal right now.';
+    return [
+      'I do not have enough current inventory to plan a meal. Try nearby pantries:',
+      ...pantries.map((pantry) => `- ${pantry.name} - ${pantry.address}`),
+    ].join('\n');
+  }
+
   return Object.entries(grouped)
+    .slice(0, 4)
     .map(([category, rows]) => `- ${category}: ${rows.flatMap((row) => row.items).slice(0, 6).join(', ')}`)
     .join('\n');
 }
@@ -303,13 +339,6 @@ export async function sendMessage(
     onReply: (msg: ChatMessage) => void;
   }
 ): Promise<void> {
-  callbacks.onThinking({
-    id: uid(),
-    role: 'thinking',
-    content: 'Thinking...',
-    timestamp: Date.now(),
-  });
-
   // Build model message history from chat history
   const llmMessages: LlmMessage[] = [
     { role: 'system', content: SYSTEM_PROMPT },
@@ -323,7 +352,7 @@ export async function sendMessage(
     { role: 'user', content: userText },
   ];
 
-  const routedToolCalls = Platform.OS === 'web' ? [] : routeMobileToolCalls(userText);
+  const routedToolCalls = routeMobileToolCalls(userText);
   if (routedToolCalls.length > 0) {
     const completed: CompletedToolCall[] = routedToolCalls.map((call) => {
       const result = runToolCall(call, callbacks);
@@ -334,38 +363,23 @@ export async function sendMessage(
       return { call, result };
     });
 
-    llmMessages.push({
-      role: 'system',
-      content: 'Answer the user directly using the TOOL result above. Do not ask for location; the app already has it. If no rows matched, say that clearly.',
-    });
-
-    const replyId = uid();
-    callbacks.onReplyStart({
-      id: replyId,
+    callbacks.onReply({
+      id: uid(),
       role: 'assistant',
-      content: '',
+      content: formatFallbackAnswer(completed),
       timestamp: Date.now(),
     });
-    const response = await llmChatStream(llmMessages, undefined, (content) => {
-      callbacks.onReplyChunk(replyId, content);
-    });
-    const content = normalizeAssistantContent(response.content);
-    callbacks.onReplyChunk(replyId, isUsableModelAnswer(content) ? content : formatFallbackAnswer(completed));
     return;
   }
 
   if (Platform.OS !== 'web') {
-    const replyId = uid();
-    callbacks.onReplyStart({
-      id: replyId,
+    const response = await llmChatStream(llmMessages, undefined, () => {});
+    callbacks.onReply({
+      id: uid(),
       role: 'assistant',
-      content: '',
+      content: normalizeAssistantContent(response.content),
       timestamp: Date.now(),
     });
-    const response = await llmChatStream(llmMessages, undefined, (content) => {
-      callbacks.onReplyChunk(replyId, content);
-    });
-    callbacks.onReplyChunk(replyId, normalizeAssistantContent(response.content));
     return;
   }
 
@@ -380,7 +394,7 @@ export async function sendMessage(
       callbacks.onReply({
         id: uid(),
         role: 'assistant',
-        content: response.content,
+        content: normalizeAssistantContent(response.content),
         timestamp: Date.now(),
       });
       return;

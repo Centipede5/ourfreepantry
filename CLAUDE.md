@@ -15,7 +15,7 @@ No test runner or lint script is configured.
 
 ## Architecture
 
-**Free Food Near Me** is an Expo (React Native) app that helps users find, favorite, and crowdsource local food pantries. It uses expo-router for file-based navigation.
+**OurFreePantry** is an Expo (React Native) app that helps users find, favorite, and crowdsource local food pantries. It uses expo-router for file-based navigation.
 
 ### Directory split
 

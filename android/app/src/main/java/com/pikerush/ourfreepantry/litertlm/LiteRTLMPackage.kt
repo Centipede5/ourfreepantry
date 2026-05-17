@@ -1,4 +1,4 @@
-package com.pikerush.freefoodnearme.litertlm
+package com.pikerush.ourfreepantry.litertlm
 
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule

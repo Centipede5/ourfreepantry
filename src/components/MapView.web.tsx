@@ -24,8 +24,9 @@ function escapeHtml(value: string): string {
 
 function formatDistance(km?: number): string {
   if (km === undefined) return '';
-  if (km < 1) return `${Math.round(km * 1000)} m away`;
-  return `${km.toFixed(1)} km away`;
+  const miles = km * 0.621371;
+  if (miles < 0.1) return `${Math.round(miles * 5280)} ft away`;
+  return `${miles.toFixed(1)} mi away`;
 }
 
 function buildMapHtml(

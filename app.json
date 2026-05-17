@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Free Food Near Me",
-    "slug": "freefoodnearme",
+    "name": "OurFreePantry",
+    "slug": "ourfreepantry",
     "version": "1.0.0",
-    "scheme": "freefoodnearme",
+    "scheme": "ourfreepantry",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -15,7 +15,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.pikerush.freefoodnearme"
+      "bundleIdentifier": "com.pikerush.ourfreepantry"
     },
     "android": {
       "adaptiveIcon": {
@@ -23,7 +23,7 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.pikerush.freefoodnearme"
+      "package": "com.pikerush.ourfreepantry"
     },
     "web": {
       "bundler": "metro",

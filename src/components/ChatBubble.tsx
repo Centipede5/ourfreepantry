@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import Markdown from 'react-native-markdown-display';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../theme';
 import type { ChatMessage } from '../types/chat';
@@ -101,12 +101,7 @@ export default function ChatBubble({ message }: Props) {
   const isThinking = message.role === 'thinking';
 
   if (isThinking) {
-    return (
-      <View style={[styles.bubble, styles.assistantBubble, styles.thinkingBubble]}>
-        <ActivityIndicator size="small" color={colors.primary} />
-        <Text style={styles.thinkingText}>{message.content}</Text>
-      </View>
-    );
+    return null;
   }
 
   return (
@@ -154,18 +149,9 @@ const styles = StyleSheet.create({
   assistantContentBubble: {
     width: '82%',
   },
-  thinkingBubble: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginHorizontal: spacing.md,
-    marginVertical: spacing.xs,
-    maxWidth: '70%',
-  },
   userText: {
     fontSize: fontSize.md,
     lineHeight: 22,
     color: colors.surface,
   },
-  thinkingText: { color: colors.textSecondary, fontSize: fontSize.sm },
 });

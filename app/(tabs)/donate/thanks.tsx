@@ -3,6 +3,7 @@ import {
   Animated,
   Dimensions,
   Easing,
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -13,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useDonationFlowStore } from '../../../src/store/donationFlowStore';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
 
 const CONFETTI_COLORS = [
@@ -110,13 +112,17 @@ function ConfettiBurst() {
 
 export default function DonationThanksScreen() {
   const router = useRouter();
-  const { pantry, points, total } = useLocalSearchParams<{
+  const { pantry, points, total, photoUri } = useLocalSearchParams<{
     pantry?: string;
     points?: string;
     total?: string;
+    photoUri?: string;
   }>();
+  const completionPhotoUri = useDonationFlowStore((state) => state.completionPhotoUri);
+  const resetDonationFlow = useDonationFlowStore((state) => state.resetDonationFlow);
   const awardedPoints = points || '10';
   const hasTotal = Boolean(total?.trim());
+  const displayedPhotoUri = completionPhotoUri || photoUri;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -131,13 +137,25 @@ export default function DonationThanksScreen() {
             {pantry ? `Your donation to ${pantry} was recorded.` : 'Your donation was recorded.'}
           </Text>
 
+          {displayedPhotoUri ? (
+            <View style={styles.photoWrap}>
+              <Image source={{ uri: displayedPhotoUri }} style={styles.donationPhoto} />
+            </View>
+          ) : null}
+
           <View style={styles.pointsAward}>
             <Ionicons name="sparkles" size={18} color={colors.warning} />
             <Text style={styles.pointsAwardText}>+{awardedPoints} points</Text>
             {hasTotal && <Text style={styles.pointsTotalText}>{total} total</Text>}
           </View>
 
-          <Pressable style={styles.primaryAction} onPress={() => router.replace('/(tabs)/donate' as never)}>
+          <Pressable
+            style={styles.primaryAction}
+            onPress={() => {
+              resetDonationFlow();
+              router.replace('/(tabs)/donate' as never);
+            }}
+          >
             <Ionicons name="add-circle-outline" size={18} color={colors.surface} />
             <Text style={styles.primaryActionText}>Donate More Food</Text>
           </Pressable>
@@ -188,6 +206,19 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginTop: spacing.sm,
     textAlign: 'center',
+  },
+  photoWrap: {
+    backgroundColor: colors.surfaceAlt,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    marginTop: spacing.md,
+    overflow: 'hidden',
+    width: '100%',
+  },
+  donationPhoto: {
+    aspectRatio: 4 / 3,
+    width: '100%',
   },
   pointsAward: {
     alignItems: 'center',
