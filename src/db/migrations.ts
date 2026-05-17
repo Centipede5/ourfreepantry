@@ -7,7 +7,7 @@ import {
   CREATE_USERS_TABLE,
   CREATE_AUTH_SESSION_TABLE,
 } from './schema';
-import { seedDatabase } from './seed';
+import { getSeedInventoryForPantry, seedDatabase } from './seed';
 
 const MIGRATIONS = [
   {
@@ -190,6 +190,38 @@ const MIGRATIONS = [
         db.runSync('DELETE FROM pantries');
       });
       seedDatabase();
+    },
+  },
+  {
+    version: 8,
+    up: () => {
+      const db = getDb();
+      const capturedAt = new Date().toISOString();
+      const pantries = db.getAllSync<{
+        id: number;
+        name: string;
+        address: string;
+        description: string;
+      }>('SELECT id, name, address, description FROM pantries ORDER BY id');
+
+      db.withTransactionSync(() => {
+        for (const pantry of pantries) {
+          const row = db.getFirstSync<{ count: number }>(
+            'SELECT COUNT(*) as count FROM inventory WHERE pantry_id = ?',
+            [pantry.id]
+          );
+
+          if ((row?.count ?? 0) > 0) continue;
+
+          for (const inv of getSeedInventoryForPantry({ ...pantry, inventory: [] })) {
+            db.runSync(
+              `INSERT INTO inventory (pantry_id, category, items, captured_at)
+               VALUES (?, ?, ?, ?)`,
+              [pantry.id, inv.category, JSON.stringify(inv.items), capturedAt]
+            );
+          }
+        }
+      });
     },
   },
 ];

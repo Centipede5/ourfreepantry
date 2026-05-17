@@ -33,6 +33,18 @@ export function FoodAssistantChat() {
   const { coords } = useLocation();
   const tabBarHeight = useBottomTabBarHeight();
   const listRef = useRef<FlatList>(null);
+  const visibleMessages = messages.filter((m) => !m.toolCalls?.length);
+  const displayedMessages: ChatMessage[] = isThinking
+    ? [
+        ...visibleMessages,
+        {
+          id: 'assistant-loading',
+          role: 'thinking',
+          content: 'Checking nearby pantries...',
+          timestamp: Date.now(),
+        },
+      ]
+    : visibleMessages;
 
   const dietPrompt = `Find me ${dietChoice} food near me`;
   const allergyPrompt = `I have a ${allergyChoice} allergy, help me find food near me`;
@@ -60,7 +72,10 @@ export function FoodAssistantChat() {
 
     try {
       await sendMessage(userText, messages, coords.lat, coords.lng, {
-        onThinking: () => {},
+        onThinking: () => {
+          setThinking(true);
+          setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
+        },
         onToolStart: () => {},
         onToolDone: () => {},
         onReplyStart: (msg) => {
@@ -271,7 +286,7 @@ export function FoodAssistantChat() {
         ) : (
           <FlatList
             ref={listRef}
-            data={messages.filter((m) => m.role !== 'thinking' && !m.toolCalls?.length)}
+            data={displayedMessages}
             keyExtractor={(item) => item.id}
             renderItem={renderItem}
             contentContainerStyle={styles.messageList}

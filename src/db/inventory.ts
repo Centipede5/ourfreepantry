@@ -61,10 +61,13 @@ export function replaceInventoryForPantry(
 
 export function searchInventoryByItem(itemName: string): { pantryId: number; category: string; items: string[] }[] {
   const db = getDb();
-  const term = `%${itemName}%`;
+  const query = itemName.trim();
+  if (!query) return [];
+
+  const term = `%${query}%`;
   const rows = db.getAllSync<RawInventory>(
-    'SELECT * FROM inventory WHERE items LIKE ?',
-    [term]
+    'SELECT * FROM inventory WHERE items LIKE ? OR category LIKE ?',
+    [term, term]
   );
   return rows.map((r) => ({
     pantryId: r.pantry_id,

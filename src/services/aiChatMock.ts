@@ -75,8 +75,9 @@ const SYSTEM_PROMPT = `You are a helpful food assistance AI for OurFreePantry.
 You help people find free food at nearby food pantries.
 Always use the provided tools to search the database before answering questions about food or pantries.
 The app already knows the user's approximate location, so do not ask for their location before using available pantry data.
-The user is on a phone. Keep replies short: 1-3 bullets or 2 short sentences.
-Do not show your reasoning, analysis, tool calls, JSON, or search process. Only give the final answer.
+The user is on a phone, so keep your answers short and concise.
+Do not show your reasoning, analysis, drafts, checks, tool calls, JSON, or search process. Only give the final answer.
+Never include labels like User Goal, Tool Result, Constraints, Draft, Option, or Final.
 Keep final answers under 60 words unless the user asks for detail.
 When you reference a pantry, include its name and address.`;
 
@@ -157,7 +158,11 @@ function extractItemQuery(text: string): string | null {
   for (const pattern of patterns) {
     const match = text.match(pattern);
     const query = match?.[1] ? cleanQuery(match[1]) : '';
-    if (query && !/\b(pantry|pantries|food pantry|meal|dinner|lunch|breakfast)\b/i.test(query)) {
+    if (
+      query &&
+      !/\b(pantry|pantries|food pantry|meal|dinner|lunch|breakfast)\b/i.test(query) &&
+      !/^(food|free food|groceries|grocery|items|anything|something|help)$/i.test(query)
+    ) {
       return query;
     }
   }
@@ -262,8 +267,65 @@ function isUsableModelAnswer(content: string): boolean {
   return content.replace(/[\s`*_>#\-\u2022.,:;!?()[\]{}]/g, '').length >= 10;
 }
 
+function normalizeBulletLine(line: string): string {
+  return line
+    .replace(/^\s*[\-*]\s+/, '- ')
+    .replace(/^\s*\u2022\s+/, '- ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isReasoningLine(line: string): boolean {
+  return (
+    /^(?:[-*]\s*)?(?:User Goal|User Location|Tool Result|Constraints|Option\s*\d*|Bullet\s*\d*|Draft\s*\d*|Final|Answer)\b/i.test(line) ||
+    /\b(?:I should|I must|I can only|I'll|I will|Wait|Actually|trying to|Refined|Simpler|Short for mobile|No reasoning|Direct answer|max \d|prompt says|tool process|search process)\b/i.test(line) ||
+    /^\(?\s*(?:yes|no)\.?\s*\)?$/i.test(line) ||
+    /^\(.*\)$/.test(line)
+  );
+}
+
+function dedupeLines(lines: string[]): string[] {
+  const seen = new Set<string>();
+  const unique: string[] = [];
+
+  for (const line of lines) {
+    const key = line.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(line);
+  }
+
+  return unique;
+}
+
+function extractFinalVisibleAnswer(content: string): string {
+  const lineReady = content
+    .replace(/\r/g, '')
+    .replace(/([^\n])\s*(\u2022\s+)/g, '$1\n$2')
+    .replace(/\n?\s*\*\s{2,}/g, '\n- ')
+    .replace(/\n?\s*-\s{2,}/g, '\n- ');
+
+  const lines = lineReady
+    .split('\n')
+    .map((line) => normalizeBulletLine(line))
+    .filter(Boolean);
+
+  if (!lines.some(isReasoningLine)) return dedupeLines(lines).join('\n');
+
+  const finalLines: string[] = [];
+  for (let i = lines.length - 1; i >= 0 && finalLines.length < 3; i -= 1) {
+    const line = lines[i];
+    if (isReasoningLine(line)) continue;
+    if (/\b(?:tool_calls?|arguments|result|JSON|schema)\b/i.test(line)) continue;
+    if (line.length < 8) continue;
+    finalLines.unshift(line);
+  }
+
+  return dedupeLines(finalLines).join('\n');
+}
+
 function normalizeAssistantContent(content: string): string {
-  return content
+  const withoutThinking = content
     .replace(/<think>[\s\S]*?<\/think>/gi, '')
     .replace(/\b(?:thinking|reasoning|analysis)\s*:[\s\S]*?(?=\n\n|final\s*:|answer\s*:|$)/gi, '')
     .replace(/\b(?:final\s*:|answer\s*:)\s*/gi, '')
@@ -273,6 +335,8 @@ function normalizeAssistantContent(content: string): string {
     .replace(/([:.])\*(?=[A-Z0-9])/g, '$1\n- ')
     .replace(/\s+\n/g, '\n')
     .trim();
+
+  return extractFinalVisibleAnswer(withoutThinking).trim();
 }
 
 function formatFallbackAnswer(completed: CompletedToolCall[]): string {
@@ -283,9 +347,9 @@ function formatFallbackAnswer(completed: CompletedToolCall[]): string {
     const rows = first.result as { pantry?: string; address?: string; matchingItems: string[] }[];
     if (!rows.length) {
       const pantries = getAllPantries().slice(0, 3);
-      if (!pantries.length) return `I couldn't find ${first.call.arguments.item_name} in the current pantry inventory.`;
+      if (!pantries.length) return `I couldn't find ${first.call.arguments.item_name} in the pantry database.`;
       return [
-        `I don't have current inventory for ${first.call.arguments.item_name}. Try nearby pantries:`,
+        `No uploaded match for ${first.call.arguments.item_name} yet. Try these pantries:`,
         ...pantries.map((pantry) => `- ${pantry.name} - ${pantry.address}`),
       ].join('\n');
     }
@@ -339,6 +403,13 @@ export async function sendMessage(
     onReply: (msg: ChatMessage) => void;
   }
 ): Promise<void> {
+  callbacks.onThinking({
+    id: uid(),
+    role: 'thinking',
+    content: 'Thinking...',
+    timestamp: Date.now(),
+  });
+
   // Build model message history from chat history
   const llmMessages: LlmMessage[] = [
     { role: 'system', content: SYSTEM_PROMPT },
@@ -352,7 +423,7 @@ export async function sendMessage(
     { role: 'user', content: userText },
   ];
 
-  const routedToolCalls = routeMobileToolCalls(userText);
+  const routedToolCalls = Platform.OS === 'web' ? [] : routeMobileToolCalls(userText);
   if (routedToolCalls.length > 0) {
     const completed: CompletedToolCall[] = routedToolCalls.map((call) => {
       const result = runToolCall(call, callbacks);
@@ -363,23 +434,40 @@ export async function sendMessage(
       return { call, result };
     });
 
-    callbacks.onReply({
-      id: uid(),
+    llmMessages.push({
+      role: 'system',
+      content:
+        'Answer the user directly using the TOOL result above. Do not ask for location; the app already has it. Keep it short for mobile. If no rows matched, say that clearly and suggest nearby pantries from the tool result when available.',
+    });
+
+    const replyId = uid();
+    callbacks.onReplyStart({
+      id: replyId,
       role: 'assistant',
-      content: formatFallbackAnswer(completed),
+      content: '',
       timestamp: Date.now(),
     });
+
+    const response = await llmChatStream(llmMessages, undefined, (content) => {
+      callbacks.onReplyChunk(replyId, normalizeAssistantContent(content));
+    });
+    const content = normalizeAssistantContent(response.content);
+    callbacks.onReplyChunk(replyId, isUsableModelAnswer(content) ? content : formatFallbackAnswer(completed));
     return;
   }
 
   if (Platform.OS !== 'web') {
-    const response = await llmChatStream(llmMessages, undefined, () => {});
-    callbacks.onReply({
-      id: uid(),
+    const replyId = uid();
+    callbacks.onReplyStart({
+      id: replyId,
       role: 'assistant',
-      content: normalizeAssistantContent(response.content),
+      content: '',
       timestamp: Date.now(),
     });
+    const response = await llmChatStream(llmMessages, undefined, (content) => {
+      callbacks.onReplyChunk(replyId, normalizeAssistantContent(content));
+    });
+    callbacks.onReplyChunk(replyId, normalizeAssistantContent(response.content));
     return;
   }
 
