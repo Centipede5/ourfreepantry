@@ -1,28 +1,70 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { replaceInventoryForPantry } from '../../../src/db/inventory';
+import { updatePantryTimestamp } from '../../../src/db/pantries';
+import { usePantries } from '../../../src/hooks/usePantries';
+import { usePhotoAnalysisLauncher } from '../../../src/hooks/usePhotoAnalysisLauncher';
+import { useAuthStore } from '../../../src/store/authStore';
+import { useDonationFlowStore } from '../../../src/store/donationFlowStore';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
+
+const DONATION_COMPLETION_POINTS = 10;
 
 export default function DonationCompletePhotoScreen() {
   const router = useRouter();
   const { id, pantry } = useLocalSearchParams<{ id?: string; pantry?: string; food?: string }>();
+  const addScore = useAuthStore((state) => state.addScore);
+  const setCompletionPhotoUri = useDonationFlowStore((state) => state.setCompletionPhotoUri);
+  const { invalidate } = usePantries();
+  const { launchAnalysis, analysisNode, isAnalyzing } = usePhotoAnalysisLauncher();
 
   function openCompletionPhoto(source: 'take' | 'upload') {
-    router.replace({
-      pathname: '/(tabs)/upload',
-      params: {
-        mode: 'completion',
-        source,
-        flow: String(Date.now()),
-        id: id ?? '',
-        pantry: pantry ?? '',
+    void launchAnalysis({
+      mode: 'completion',
+      kind: source,
+      context: {
+        pantryId: Number(id),
+        pantryName: pantry ?? '',
       },
-    } as never);
+      copy: {
+        analyzingTitle: 'Analyzing pantry stock',
+        previewCaption: 'Looks good? Tap below to complete your donation.',
+      },
+      onSuccess: ({ photo, analysis }) => {
+        const pantryId = Number(id);
+        if (Number.isFinite(pantryId)) {
+          replaceInventoryForPantry(
+            pantryId,
+            analysis.categories.map((category) => ({
+              category: category.name,
+              items: category.items,
+            }))
+          );
+          updatePantryTimestamp(pantryId, analysis.fullnessPercent);
+          invalidate();
+        }
+
+        const updatedUser = addScore(DONATION_COMPLETION_POINTS);
+        setCompletionPhotoUri(photo.uri);
+        if (Platform.OS !== 'web') Vibration.vibrate(80);
+        router.replace({
+          pathname: '/(tabs)/donate/thanks',
+          params: {
+            pantry: pantry ?? '',
+            points: String(DONATION_COMPLETION_POINTS),
+            total: updatedUser?.score !== undefined ? String(updatedUser.score) : '',
+            photoUri: photo.uri,
+          },
+        } as never);
+      },
+    });
   }
 
   return (
     <SafeAreaView style={styles.safe}>
+      {analysisNode}
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.text} />
@@ -37,11 +79,19 @@ export default function DonationCompletePhotoScreen() {
           <Text style={styles.title}>Take or upload a current pantry photo to complete your donation</Text>
           {pantry ? <Text style={styles.subtitle}>{pantry}</Text> : null}
 
-          <Pressable style={styles.primaryAction} onPress={() => openCompletionPhoto('take')}>
+          <Pressable
+            style={[styles.primaryAction, isAnalyzing && styles.disabledAction]}
+            onPress={() => openCompletionPhoto('take')}
+            disabled={isAnalyzing}
+          >
             <Ionicons name="camera" size={18} color={colors.surface} />
             <Text style={styles.primaryActionText}>Take Photo</Text>
           </Pressable>
-          <Pressable style={styles.secondaryAction} onPress={() => openCompletionPhoto('upload')}>
+          <Pressable
+            style={[styles.secondaryAction, isAnalyzing && styles.disabledAction]}
+            onPress={() => openCompletionPhoto('upload')}
+            disabled={isAnalyzing}
+          >
             <Ionicons name="images-outline" size={18} color={colors.primary} />
             <Text style={styles.secondaryActionText}>Upload Photo</Text>
           </Pressable>
@@ -146,5 +196,8 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
+  },
+  disabledAction: {
+    opacity: 0.6,
   },
 });

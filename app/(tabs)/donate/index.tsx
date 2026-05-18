@@ -8,18 +8,29 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { usePhotoAnalysisLauncher } from '../../../src/hooks/usePhotoAnalysisLauncher';
 import { useDonationFlowStore } from '../../../src/store/donationFlowStore';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
 
 export default function DonateFoodScreen() {
   const router = useRouter();
   const skipDonationPhoto = useDonationFlowStore((state) => state.skipPhoto);
+  const setAnalysisResult = useDonationFlowStore((state) => state.setAnalysisResult);
+  const { launchAnalysis, analysisNode, isAnalyzing } = usePhotoAnalysisLauncher();
 
   function addDonationPhoto(source: 'take' | 'upload') {
-    router.replace({
-      pathname: '/(tabs)/upload',
-      params: { mode: 'donation', source, flow: String(Date.now()) },
-    } as never);
+    void launchAnalysis({
+      mode: 'donation',
+      kind: source,
+      copy: {
+        analyzingTitle: 'Analyzing your donation',
+        previewCaption: 'Looks good? Tap below to detect your donation items.',
+      },
+      onSuccess: ({ photo, analysis }) => {
+        setAnalysisResult(photo.uri, analysis);
+        router.push('/(tabs)/donate/recommendations' as never);
+      },
+    });
   }
 
   function skipPhoto() {
@@ -29,6 +40,7 @@ export default function DonateFoodScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      {analysisNode}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Text style={styles.eyebrow}>Donation routing</Text>
@@ -47,11 +59,19 @@ export default function DonateFoodScreen() {
             </Text>
           </View>
           <View style={styles.actionGrid}>
-            <Pressable style={styles.primaryAction} onPress={() => addDonationPhoto('take')}>
+            <Pressable
+              style={[styles.primaryAction, isAnalyzing && styles.disabledAction]}
+              onPress={() => addDonationPhoto('take')}
+              disabled={isAnalyzing}
+            >
               <Ionicons name="camera" size={17} color={colors.surface} />
               <Text style={styles.primaryActionText}>Take Photo</Text>
             </Pressable>
-            <Pressable style={styles.secondaryAction} onPress={() => addDonationPhoto('upload')}>
+            <Pressable
+              style={[styles.secondaryAction, isAnalyzing && styles.disabledAction]}
+              onPress={() => addDonationPhoto('upload')}
+              disabled={isAnalyzing}
+            >
               <Ionicons name="images-outline" size={17} color={colors.primary} />
               <Text style={styles.secondaryActionText}>Upload Photo</Text>
             </Pressable>
@@ -169,6 +189,9 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
+  },
+  disabledAction: {
+    opacity: 0.6,
   },
   skipAction: {
     paddingHorizontal: spacing.md,

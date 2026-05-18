@@ -59,7 +59,7 @@ You help people find free food at nearby food pantries.
 Use the provided tools only when necessary to answer the user's question.
 The app already knows the user's approximate location, so do not ask for their location before using available pantry data.
 The local pantry database is the source of truth. Do not invent inventory, addresses, hours, or other details.
-The user is on a phone, so keep replies short.
+The user is on a phone, so keep replies concise.
 When you reference a pantry, include its name, distance, and address.`;
 
 const FINAL_ANSWER_PROMPT =
