@@ -34,6 +34,7 @@ import PantryFullnessMeter from '../../../src/components/PantryFullnessMeter';
 import { useFavoritesStore } from '../../../src/store/favoritesStore';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { InventoryCategory, Pantry } from '../../../src/types/pantry';
+import { cachedDataLabel } from '../../../src/utils/cacheStatus';
 
 const NEAR_PANTRY_THRESHOLD_KM = 0.15;
 
@@ -149,7 +150,7 @@ export default function DiscoveryScreen() {
   const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const { pantries, loading, invalidate } = usePantries(search);
+  const { pantries, loading, invalidate, isCacheFallback, cachedAt } = usePantries(search);
   const { coords, getDistance } = useLocation();
 
   useFocusEffect(
@@ -344,6 +345,10 @@ export default function DiscoveryScreen() {
         />
       </View>
 
+      {isCacheFallback && (
+        <Text style={styles.cacheNotice}>{cachedDataLabel(cachedAt)}</Text>
+      )}
+
       {viewMode === 'list' ? (
         <ScrollView
           contentContainerStyle={styles.feed}
@@ -514,6 +519,13 @@ const styles = StyleSheet.create({
   searchWrap: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.sm,
+  },
+  cacheNotice: {
+    color: colors.warning,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.semibold,
+    paddingBottom: spacing.xs,
+    paddingHorizontal: spacing.md,
   },
   map: {
     flex: 1,

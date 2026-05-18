@@ -1,11 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getInventoryForPantry } from '../db/inventory';
+import { getInventoryForPantryWithSource } from '../db/inventory';
+import type { ReadSource } from '../db/pantryCache';
 import type { InventoryCategory } from '../types/pantry';
 
 export function useInventory(pantryId: string) {
   const [inventory, setInventory] = useState<InventoryCategory[]>([]);
   const [refreshKey, setRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [source, setSource] = useState<ReadSource | null>(null);
+  const [cachedAt, setCachedAt] = useState<string | undefined>();
 
   const invalidate = useCallback(() => setRefreshKey((k) => k + 1), []);
 
@@ -13,19 +16,29 @@ export function useInventory(pantryId: string) {
     let cancelled = false;
     if (!pantryId) {
       setInventory([]);
+      setSource(null);
+      setCachedAt(undefined);
       setLoading(false);
       return () => {
         cancelled = true;
       };
     }
     setLoading(true);
-    getInventoryForPantry(pantryId)
-      .then((rows) => {
-        if (!cancelled) setInventory(rows);
+    getInventoryForPantryWithSource(pantryId)
+      .then((result) => {
+        if (!cancelled) {
+          setInventory(result.data);
+          setSource(result.source);
+          setCachedAt(result.cachedAt);
+        }
       })
       .catch((error) => {
         console.warn('Failed to load inventory', error);
-        if (!cancelled) setInventory([]);
+        if (!cancelled) {
+          setInventory([]);
+          setSource(null);
+          setCachedAt(undefined);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -35,5 +48,5 @@ export function useInventory(pantryId: string) {
     };
   }, [pantryId, refreshKey]);
 
-  return { inventory, loading, invalidate };
+  return { inventory, loading, source, cachedAt, isCacheFallback: source === 'cache', invalidate };
 }

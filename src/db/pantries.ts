@@ -11,6 +11,16 @@ import {
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../firebase/client';
 import type { Pantry, PantryHoursType } from '../types/pantry';
+import {
+  getCachedPantryById,
+  inventoryMatchesText,
+  patchCachedPantry,
+  readCachedInventory,
+  readCachedPantries,
+  type ReadWithSource,
+  upsertCachedPantry,
+  writeCachedPantries,
+} from './pantryCache';
 import { requireWritePermission } from './writePolicy';
 
 interface PantryDoc {
@@ -60,6 +70,17 @@ async function pantryIdsMatchingInventory(search: string): Promise<Set<string>> 
   }, new Set());
 }
 
+async function cachedPantryIdsMatchingInventory(search: string): Promise<Set<string>> {
+  const queryText = search.trim().toLowerCase();
+  if (!queryText) return new Set();
+
+  const cached = await readCachedInventory();
+  return (cached?.rows ?? []).reduce<Set<string>>((ids, row) => {
+    if (inventoryMatchesText(row, queryText)) ids.add(row.pantryId);
+    return ids;
+  }, new Set());
+}
+
 function toPantry(id: string, data: PantryDoc): Pantry {
   return {
     id,
@@ -74,18 +95,65 @@ function toPantry(id: string, data: PantryDoc): Pantry {
   };
 }
 
-export async function getAllPantries(search?: string): Promise<Pantry[]> {
-  const snap = await getDocs(query(collection(getFirebaseDb(), 'pantries'), orderBy('name')));
-  const rows = snap.docs.map((row) => toPantry(row.id, row.data() as PantryDoc));
-  if (!search?.trim()) return rows;
-
-  const inventoryMatches = await pantryIdsMatchingInventory(search);
+function filterPantries(rows: Pantry[], search: string | undefined, inventoryMatches: Set<string>): Pantry[] {
   return rows.filter((pantry) => matchesSearch(pantry, search) || inventoryMatches.has(pantry.id));
 }
 
+async function getServerPantries(): Promise<Pantry[]> {
+  const snap = await getDocs(query(collection(getFirebaseDb(), 'pantries'), orderBy('name')));
+  return snap.docs.map((row) => toPantry(row.id, row.data() as PantryDoc));
+}
+
+export async function getAllPantriesWithSource(search?: string): Promise<ReadWithSource<Pantry[]>> {
+  try {
+    const rows = await getServerPantries();
+    await writeCachedPantries(rows);
+    if (!search?.trim()) return { data: rows, source: 'server' };
+
+    try {
+      const inventoryMatches = await pantryIdsMatchingInventory(search);
+      return { data: filterPantries(rows, search, inventoryMatches), source: 'server' };
+    } catch {
+      const inventoryMatches = await cachedPantryIdsMatchingInventory(search);
+      return { data: filterPantries(rows, search, inventoryMatches), source: 'server' };
+    }
+  } catch (error) {
+    const cached = await readCachedPantries();
+    if (!cached) throw error;
+
+    if (!search?.trim()) {
+      return { data: cached.rows, source: 'cache', cachedAt: cached.savedAt, error };
+    }
+
+    const inventoryMatches = await cachedPantryIdsMatchingInventory(search);
+    return {
+      data: filterPantries(cached.rows, search, inventoryMatches),
+      source: 'cache',
+      cachedAt: cached.savedAt,
+      error,
+    };
+  }
+}
+
+export async function getAllPantries(search?: string): Promise<Pantry[]> {
+  return (await getAllPantriesWithSource(search)).data;
+}
+
+export async function getPantryByIdWithSource(id: string): Promise<ReadWithSource<Pantry | null>> {
+  try {
+    const snap = await getDoc(doc(getFirebaseDb(), 'pantries', id));
+    const pantry = snap.exists() ? toPantry(snap.id, snap.data() as PantryDoc) : null;
+    if (pantry) await upsertCachedPantry(pantry);
+    return { data: pantry, source: 'server' };
+  } catch (error) {
+    const cached = await getCachedPantryById(id);
+    if (!cached.cachedAt) throw error;
+    return { data: cached.pantry, source: 'cache', cachedAt: cached.cachedAt, error };
+  }
+}
+
 export async function getPantryById(id: string): Promise<Pantry | null> {
-  const snap = await getDoc(doc(getFirebaseDb(), 'pantries', id));
-  return snap.exists() ? toPantry(snap.id, snap.data() as PantryDoc) : null;
+  return (await getPantryByIdWithSource(id)).data;
 }
 
 export async function getPantriesNear(lat: number, lng: number, radiusKm = 20): Promise<Pantry[]> {
@@ -105,7 +173,7 @@ export async function insertPantry(
 ): Promise<string> {
   const writer = requireWritePermission();
   const timestamp = new Date().toISOString();
-  const result = await addDoc(collection(getFirebaseDb(), 'pantries'), {
+  const payload = {
     name,
     address,
     lat,
@@ -119,7 +187,9 @@ export async function insertPantry(
     createdAt: timestamp,
     updatedAt: timestamp,
     searchKeywords: buildPantrySearchKeywords({ name, address, description }),
-  } satisfies PantryDoc);
+  } satisfies PantryDoc;
+  const result = await addDoc(collection(getFirebaseDb(), 'pantries'), payload);
+  await upsertCachedPantry(toPantry(result.id, payload));
   return result.id;
 }
 
@@ -137,4 +207,8 @@ export async function updatePantryTimestamp(id: string, fullnessPercent?: number
   }
 
   await updateDoc(doc(getFirebaseDb(), 'pantries', id), patch);
+  await patchCachedPantry(id, {
+    lastUpdated: timestamp,
+    ...(typeof patch.fullnessPercent === 'number' ? { fullnessPercent: patch.fullnessPercent } : {}),
+  });
 }

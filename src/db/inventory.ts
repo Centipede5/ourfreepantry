@@ -11,6 +11,15 @@ import {
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../firebase/client';
 import type { InventoryCategory } from '../types/pantry';
+import {
+  getCachedInventoryForPantry,
+  inventoryMatchesText,
+  readCachedInventory,
+  replaceCachedInventoryForPantry,
+  type ReadWithSource,
+  upsertCachedInventoryRows,
+  writeCachedInventory,
+} from './pantryCache';
 import { requireWritePermission } from './writePolicy';
 
 interface InventoryDoc {
@@ -40,9 +49,44 @@ function toInventory(id: string, pantryId: string, data: InventoryDoc): Inventor
   };
 }
 
-export async function getInventoryForPantry(pantryId: string): Promise<InventoryCategory[]> {
+type InventorySearchResult = { pantryId: string; category: string; items: string[] };
+
+function toInventorySearchResult(row: InventoryCategory): InventorySearchResult {
+  return {
+    pantryId: row.pantryId,
+    category: row.category,
+    items: row.items,
+  };
+}
+
+function inventoryFromCollectionGroupDoc(row: { id: string; data: () => unknown; ref: { parent: { parent?: { id: string } | null } } }) {
+  const data = row.data() as InventoryDoc;
+  const pantryId = row.ref.parent.parent?.id;
+  if (!pantryId) return null;
+  return toInventory(row.id, pantryId, data);
+}
+
+export async function getInventoryForPantryWithSource(
+  pantryId: string
+): Promise<ReadWithSource<InventoryCategory[]>> {
+  try {
+    const rows = await getServerInventoryForPantry(pantryId);
+    await replaceCachedInventoryForPantry(pantryId, rows);
+    return { data: rows, source: 'server' };
+  } catch (error) {
+    const cached = await getCachedInventoryForPantry(pantryId);
+    if (!cached.cachedAt) throw error;
+    return { data: cached.rows, source: 'cache', cachedAt: cached.cachedAt, error };
+  }
+}
+
+async function getServerInventoryForPantry(pantryId: string): Promise<InventoryCategory[]> {
   const snap = await getDocs(query(collection(getFirebaseDb(), 'pantries', pantryId, 'inventory'), orderBy('category')));
   return snap.docs.map((row) => toInventory(row.id, pantryId, row.data() as InventoryDoc));
+}
+
+export async function getInventoryForPantry(pantryId: string): Promise<InventoryCategory[]> {
+  return (await getInventoryForPantryWithSource(pantryId)).data;
 }
 
 export async function insertInventory(
@@ -52,13 +96,16 @@ export async function insertInventory(
   photoId?: string | null
 ): Promise<void> {
   const writer = requireWritePermission();
-  await setDoc(doc(getFirebaseDb(), 'pantries', pantryId, 'inventory', categoryId(category)), {
+  const id = categoryId(category);
+  const payload = {
     category,
     items,
     capturedAt: new Date().toISOString(),
     updatedBy: writer,
     photoId: photoId ?? null,
-  } satisfies InventoryDoc);
+  } satisfies InventoryDoc;
+  await setDoc(doc(getFirebaseDb(), 'pantries', pantryId, 'inventory', id), payload);
+  await upsertCachedInventoryRows([toInventory(id, pantryId, payload)]);
 }
 
 export async function replaceInventoryForPantry(
@@ -85,48 +132,61 @@ export async function replaceInventoryForPantry(
   });
 
   await batch.commit();
+  await replaceCachedInventoryForPantry(
+    pantryId,
+    categories.map(({ category, items }) =>
+      toInventory(categoryId(category), pantryId, {
+        category,
+        items,
+        capturedAt,
+        updatedBy: writer,
+        photoId: photoId ?? null,
+      })
+    )
+  );
 }
 
 export async function searchInventoryByItem(
   itemName: string
-): Promise<{ pantryId: string; category: string; items: string[] }[]> {
+): Promise<InventorySearchResult[]> {
   const queryText = itemName.trim().toLowerCase();
   if (!queryText) return [];
 
-  const snap = await getDocs(collectionGroup(getFirebaseDb(), 'inventory'));
-  return snap.docs
-    .map((row) => {
-      const data = row.data() as InventoryDoc;
-      const pantryId = row.ref.parent.parent?.id;
-      if (!pantryId) return null;
-      return {
-        pantryId,
-        category: data.category,
-        items: data.items ?? [],
-      };
-    })
-    .filter((row): row is { pantryId: string; category: string; items: string[] } => Boolean(row))
-    .filter((row) => `${row.category} ${row.items.join(' ')}`.toLowerCase().includes(queryText));
+  try {
+    const snap = await getDocs(collectionGroup(getFirebaseDb(), 'inventory'));
+    const rows = snap.docs
+      .map(inventoryFromCollectionGroupDoc)
+      .filter((row): row is InventoryCategory => Boolean(row));
+    await writeCachedInventory(rows);
+    return rows.filter((row) => inventoryMatchesText(row, queryText)).map(toInventorySearchResult);
+  } catch (error) {
+    const cached = await readCachedInventory();
+    if (!cached) throw error;
+    return cached.rows.filter((row) => inventoryMatchesText(row, queryText)).map(toInventorySearchResult);
+  }
 }
 
 export async function searchInventoryByCategories(
   categories: string[]
-): Promise<{ pantryId: string; category: string; items: string[] }[]> {
+): Promise<InventorySearchResult[]> {
   if (categories.length === 0) return [];
 
-  const snap = await getDocs(
-    query(collectionGroup(getFirebaseDb(), 'inventory'), where('category', 'in', categories.slice(0, 10)))
-  );
-  return snap.docs
-    .map((row) => {
-      const data = row.data() as InventoryDoc;
-      const pantryId = row.ref.parent.parent?.id;
-      if (!pantryId) return null;
-      return {
-        pantryId,
-        category: data.category,
-        items: data.items ?? [],
-      };
-    })
-    .filter((row): row is { pantryId: string; category: string; items: string[] } => Boolean(row));
+  const limitedCategories = categories.slice(0, 10);
+
+  try {
+    const snap = await getDocs(
+      query(collectionGroup(getFirebaseDb(), 'inventory'), where('category', 'in', limitedCategories))
+    );
+    const rows = snap.docs
+      .map(inventoryFromCollectionGroupDoc)
+      .filter((row): row is InventoryCategory => Boolean(row));
+    await upsertCachedInventoryRows(rows);
+    return rows.map(toInventorySearchResult);
+  } catch (error) {
+    const cached = await readCachedInventory();
+    if (!cached) throw error;
+    return cached.rows
+      .filter((row) => limitedCategories.includes(row.category))
+      .map(toInventorySearchResult);
+  }
 }

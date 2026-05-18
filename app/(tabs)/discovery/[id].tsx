@@ -15,7 +15,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { getPantryById, updatePantryTimestamp } from '../../../src/db/pantries';
+import { getPantryByIdWithSource, updatePantryTimestamp } from '../../../src/db/pantries';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { getLatestPantryPhoto, savePantryPhoto, type PantryPhotoRecord } from '../../../src/db/photos';
 import { useInventory } from '../../../src/hooks/useInventory';
@@ -29,6 +29,7 @@ import FoodPhotoAnalysisOverlay, {
 import { analyzeImage } from '../../../src/services/gemma4Mock';
 import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
 import { pantryHoursLabel } from '../../../src/utils/pantryHours';
+import { cachedDataLabel } from '../../../src/utils/cacheStatus';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { InventoryCategory, Pantry } from '../../../src/types/pantry';
 
@@ -83,12 +84,19 @@ export default function PantryDetailScreen() {
   const pantryId = id ?? '';
   const [pantry, setPantry] = useState<Pantry | null>(null);
   const [loadingPantry, setLoadingPantry] = useState(true);
+  const [pantryCacheFallback, setPantryCacheFallback] = useState(false);
+  const [pantryCachedAt, setPantryCachedAt] = useState<string | undefined>();
   const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [latestPhoto, setLatestPhoto] = useState<PantryPhotoRecord | null>(null);
   const [photoExpanded, setPhotoExpanded] = useState(false);
-  const { inventory, invalidate } = useInventory(pantryId);
+  const {
+    inventory,
+    invalidate,
+    isCacheFallback: inventoryCacheFallback,
+    cachedAt: inventoryCachedAt,
+  } = useInventory(pantryId);
   const { getDistance } = useLocation();
   const isDonationMode = donation === '1';
   const donationFood = food?.trim() || 'food';
@@ -97,18 +105,28 @@ export default function PantryDetailScreen() {
     let cancelled = false;
     if (!pantryId) {
       setPantry(null);
+      setPantryCacheFallback(false);
+      setPantryCachedAt(undefined);
       setLoadingPantry(false);
       return () => {
         cancelled = true;
       };
     }
     setLoadingPantry(true);
-    getPantryById(pantryId)
-      .then((row) => {
-        if (!cancelled) setPantry(row);
+    getPantryByIdWithSource(pantryId)
+      .then((result) => {
+        if (!cancelled) {
+          setPantry(result.data);
+          setPantryCacheFallback(result.source === 'cache');
+          setPantryCachedAt(result.cachedAt);
+        }
       })
       .catch(() => {
-        if (!cancelled) setPantry(null);
+        if (!cancelled) {
+          setPantry(null);
+          setPantryCacheFallback(false);
+          setPantryCachedAt(undefined);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadingPantry(false);
@@ -149,6 +167,8 @@ export default function PantryDetailScreen() {
   }
 
   const distance = getDistance(pantry.lat, pantry.lng);
+  const showCacheNotice = pantryCacheFallback || inventoryCacheFallback;
+  const cacheNoticeAt = inventoryCachedAt ?? pantryCachedAt;
 
   function openDirections() {
     void chooseDirectionsAppForPantry(pantry!);
@@ -348,6 +368,10 @@ export default function PantryDetailScreen() {
             </>
           )}
         </View>
+
+        {showCacheNotice && (
+          <Text style={styles.cacheNotice}>{cachedDataLabel(cacheNoticeAt)}</Text>
+        )}
 
         <Text style={styles.sectionTitle}>Available Stock</Text>
         {inventory.length === 0 ? (
@@ -571,6 +595,13 @@ const styles = StyleSheet.create({
     color: colors.text,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.sm,
+  },
+  cacheNotice: {
+    color: colors.warning,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.semibold,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
   section: {
     backgroundColor: colors.surface,
