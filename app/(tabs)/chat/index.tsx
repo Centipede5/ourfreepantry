@@ -29,7 +29,7 @@ export function FoodAssistantChat() {
   const [input, setInput] = useState('');
   const [dietChoice, setDietChoice] = useState(DIET_OPTIONS[0]);
   const [allergyChoice, setAllergyChoice] = useState(ALLERGY_OPTIONS[0]);
-  const [openDropdown, setOpenDropdown] = useState<'diet' | 'allergy' | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<'diet' | 'allergy' | 'combinedDiet' | 'combinedAllergy' | null>(null);
   const { messages, isThinking, appendMessage, updateMessage, completeToolCall, setThinking, clearMessages } = useChatStore();
   const { coords } = useLocation();
   const tabBarHeight = useBottomTabBarHeight();
@@ -48,6 +48,7 @@ export function FoodAssistantChat() {
 
   const dietPrompt = `Find me ${dietChoice} food near me`;
   const allergyPrompt = `I have a ${allergyChoice} allergy, help me find food near me`;
+  const combinedPrompt = `I am allergic to ${allergyChoice}, please help me find a ${dietChoice} meal near me`;
 
   function submitSuggestion(text: string) {
     setOpenDropdown(null);
@@ -273,6 +274,93 @@ export function FoodAssistantChat() {
                           style={[
                             styles.dropdownOptionText,
                             option === allergyChoice && styles.dropdownOptionTextSelected,
+                          ]}
+                        >
+                          {option}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+              </View>
+
+              <View style={styles.promptBuilder}>
+                <View style={styles.promptActionRow}>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={styles.promptSentenceScroll}
+                    contentContainerStyle={styles.promptSentence}
+                  >
+                    <Text style={styles.promptText} numberOfLines={1}>I am allergic to</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Choose combined prompt allergy"
+                      style={styles.dropdownButton}
+                      onPress={() => setOpenDropdown(openDropdown === 'combinedAllergy' ? null : 'combinedAllergy')}
+                    >
+                      <Text style={styles.dropdownText} numberOfLines={1}>{allergyChoice}</Text>
+                      <Ionicons name="chevron-down" size={14} color={colors.primary} />
+                    </Pressable>
+                    <Text style={styles.promptText} numberOfLines={1}>, please help me find a</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Choose combined prompt dietary preference"
+                      style={styles.dropdownButton}
+                      onPress={() => setOpenDropdown(openDropdown === 'combinedDiet' ? null : 'combinedDiet')}
+                    >
+                      <Text style={styles.dropdownText} numberOfLines={1}>{dietChoice}</Text>
+                      <Ionicons name="chevron-down" size={14} color={colors.primary} />
+                    </Pressable>
+                    <Text style={styles.promptText} numberOfLines={1}>meal near me</Text>
+                  </ScrollView>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Ask combined allergy and preference prompt"
+                    style={styles.promptSendButton}
+                    onPress={() => submitSuggestion(combinedPrompt)}
+                  >
+                    <Ionicons name="send" size={14} color={colors.surface} />
+                  </Pressable>
+                </View>
+                {openDropdown === 'combinedAllergy' && (
+                  <View style={styles.dropdownMenu}>
+                    {ALLERGY_OPTIONS.map((option) => (
+                      <Pressable
+                        key={option}
+                        style={[styles.dropdownOption, option === allergyChoice && styles.dropdownOptionSelected]}
+                        onPress={() => {
+                          setAllergyChoice(option);
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        <Text
+                          style={[
+                            styles.dropdownOptionText,
+                            option === allergyChoice && styles.dropdownOptionTextSelected,
+                          ]}
+                        >
+                          {option}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+                {openDropdown === 'combinedDiet' && (
+                  <View style={styles.dropdownMenu}>
+                    {DIET_OPTIONS.map((option) => (
+                      <Pressable
+                        key={option}
+                        style={[styles.dropdownOption, option === dietChoice && styles.dropdownOptionSelected]}
+                        onPress={() => {
+                          setDietChoice(option);
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        <Text
+                          style={[
+                            styles.dropdownOptionText,
+                            option === dietChoice && styles.dropdownOptionTextSelected,
                           ]}
                         >
                           {option}

@@ -57,7 +57,7 @@ export function rememberAnalysisDuration(ms: number): void {
 export default function FoodPhotoAnalysisOverlay({
   imageUri,
   estimatedMs,
-  title = 'Analyzing pantry stock',
+  title = 'Gemma4 is analyzing pantry stock',
 }: {
   imageUri: string | null;
   estimatedMs: number;
@@ -285,7 +285,14 @@ export default function FoodPhotoAnalysisOverlay({
           </Animated.View>
         </View>
 
-        <Text style={styles.analysisTitle}>{title}</Text>
+        <Text
+          style={styles.analysisTitle}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.72}
+        >
+          {title}
+        </Text>
         <Text style={styles.analysisSubtitle}>
           {showTail ? 'Finishing model pass' : ANALYSIS_STEPS[stepIndex]}
         </Text>
@@ -397,6 +404,7 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.bold,
     marginBottom: spacing.xs,
     textAlign: 'center',
+    width: '100%',
   },
   analysisSubtitle: {
     color: colors.primary,
@@ -454,4 +462,3 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.bold,
   },
 });
-

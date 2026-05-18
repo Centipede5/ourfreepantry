@@ -54,9 +54,12 @@ const TOOLS: LlmTool[] = [
   },
 ];
 
+const TOOL_CALLS_ENABLED = false;
+
 const SYSTEM_PROMPT = `You are a helpful food assistance AI for OurFreePantry.
 You help people find free food at nearby food pantries.
-Use the provided tools only when necessary to answer the user's question.
+Prefer answering from the nearest pantry context already provided in the conversation.
+***DO NOT CALL TOOLS UNLESS YOU HAVE A GOOD REASON.*** Only call a tool if the user asks for something that cannot be answered from existing context, as tool calls are slow and may return incomplete or outdated information. If you do call a tool, call only one tool per user message, and use the most relevant tool for the user's request.
 The app already knows the user's approximate location, so do not ask for their location before using available pantry data.
 The local pantry database is the source of truth. Do not invent inventory, addresses, hours, or other details.
 The user is on a phone, so keep replies concise.
@@ -485,7 +488,7 @@ export async function sendMessage(
   let enforcedToolUse = false;
 
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration += 1) {
-    const response = await llmChat(llmMessages, TOOLS);
+    const response = await llmChat(llmMessages, TOOL_CALLS_ENABLED ? TOOLS : undefined);
     const toolCalls = response.tool_calls?.map(normalizeToolCall).filter((call): call is AgentToolCall => Boolean(call)) ?? [];
 
     llmMessages.push({
@@ -494,7 +497,7 @@ export async function sendMessage(
       ...(response.tool_calls?.length ? { tool_calls: response.tool_calls } : {}),
     });
 
-    if (toolCalls.length > 0) {
+    if (TOOL_CALLS_ENABLED && toolCalls.length > 0) {
       for (const call of toolCalls) {
         const result = await runToolCall(call, userLocation, callbacks);
         completed.push({ call, result });
@@ -503,7 +506,7 @@ export async function sendMessage(
       continue;
     }
 
-    if (!completed.length && needsPantryData(userText) && !enforcedToolUse) {
+    if (TOOL_CALLS_ENABLED && !completed.length && needsPantryData(userText) && !enforcedToolUse) {
       enforcedToolUse = true;
       llmMessages.push({
         role: 'system',

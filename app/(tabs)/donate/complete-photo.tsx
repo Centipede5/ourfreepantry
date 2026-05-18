@@ -30,7 +30,7 @@ export default function DonationCompletePhotoScreen() {
         pantryName: pantry ?? '',
       },
       copy: {
-        analyzingTitle: 'Analyzing pantry stock',
+        analyzingTitle: 'Gemma4 is analyzing pantry stock',
         previewCaption: 'Looks good? Tap below to complete your donation.',
       },
       onSuccess: async ({ photo, analysis }) => {

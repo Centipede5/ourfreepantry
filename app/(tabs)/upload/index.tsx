@@ -41,7 +41,7 @@ export default function UploadScreen() {
       mode: 'inventory',
       kind,
       copy: {
-        analyzingTitle: 'Analyzing pantry stock',
+        analyzingTitle: 'Gemma4 is analyzing pantry stock',
         previewCaption: 'Looks good? Tap below to analyze the pantry stock.',
       },
       onSuccess: ({ photo, analysis }) => {

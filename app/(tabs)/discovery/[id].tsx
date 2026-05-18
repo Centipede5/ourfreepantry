@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Alert,
+  Image,
   View,
   Text,
   FlatList,
@@ -16,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getPantryById, updatePantryTimestamp } from '../../../src/db/pantries';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
-import { savePantryPhoto } from '../../../src/db/photos';
+import { getLatestPantryPhoto, savePantryPhoto, type PantryPhotoRecord } from '../../../src/db/photos';
 import { useInventory } from '../../../src/hooks/useInventory';
 import { useLocation } from '../../../src/hooks/useLocation';
 import CategoryBadge from '../../../src/components/CategoryBadge';
@@ -85,6 +86,8 @@ export default function PantryDetailScreen() {
   const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [latestPhoto, setLatestPhoto] = useState<PantryPhotoRecord | null>(null);
+  const [photoExpanded, setPhotoExpanded] = useState(false);
   const { inventory, invalidate } = useInventory(pantryId);
   const { getDistance } = useLocation();
   const isDonationMode = donation === '1';
@@ -110,6 +113,28 @@ export default function PantryDetailScreen() {
       .finally(() => {
         if (!cancelled) setLoadingPantry(false);
       });
+    return () => {
+      cancelled = true;
+    };
+  }, [pantryId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!pantryId) {
+      setLatestPhoto(null);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    getLatestPantryPhoto(pantryId)
+      .then((photo) => {
+        if (!cancelled) setLatestPhoto(photo);
+      })
+      .catch(() => {
+        if (!cancelled) setLatestPhoto(null);
+      });
+
     return () => {
       cancelled = true;
     };
@@ -154,6 +179,8 @@ export default function PantryDetailScreen() {
         photo.id
       );
       await updatePantryTimestamp(pantry.id, result.fullnessPercent);
+      setLatestPhoto(photo);
+      setPhotoExpanded(false);
       invalidate();
       Alert.alert('Pantry updated', 'The model analyzed the photo and refreshed the available stock list.');
     } catch {
@@ -244,6 +271,31 @@ export default function PantryDetailScreen() {
           <Text style={styles.heroAddress}>{pantry.address}</Text>
           {!isDonationMode && pantry.description ? (
             <Text style={styles.heroDesc}>{pantry.description}</Text>
+          ) : null}
+          {!isDonationMode && latestPhoto ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: photoExpanded }}
+              style={[styles.latestPhotoWrap, photoExpanded && styles.latestPhotoWrapExpanded]}
+              onPress={() => setPhotoExpanded((expanded) => !expanded)}
+            >
+              <Image
+                source={{ uri: latestPhoto.downloadUrl }}
+                style={photoExpanded ? styles.latestPhotoExpanded : styles.latestPhotoThumb}
+                resizeMode="cover"
+              />
+              <View style={styles.latestPhotoTextWrap}>
+                <Text style={styles.latestPhotoLabel}>Latest pantry photo</Text>
+                <Text style={styles.latestPhotoMeta}>
+                  {latestPhoto.createdAt ? timeAgo(latestPhoto.createdAt) : 'Recently uploaded'}
+                </Text>
+              </View>
+              <Ionicons
+                name={photoExpanded ? 'chevron-up' : 'expand-outline'}
+                size={18}
+                color={colors.primary}
+              />
+            </Pressable>
           ) : null}
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
@@ -383,6 +435,47 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: spacing.md,
     lineHeight: 20,
+  },
+  latestPhotoWrap: {
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    backgroundColor: colors.surfaceAlt,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+    padding: spacing.sm,
+  },
+  latestPhotoWrapExpanded: {
+    alignItems: 'stretch',
+    flexDirection: 'column',
+  },
+  latestPhotoThumb: {
+    borderRadius: radii.md,
+    height: 64,
+    width: 86,
+  },
+  latestPhotoExpanded: {
+    alignSelf: 'stretch',
+    borderRadius: radii.md,
+    height: 240,
+    width: '100%',
+  },
+  latestPhotoTextWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  latestPhotoLabel: {
+    color: colors.text,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+  },
+  latestPhotoMeta: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    marginTop: 2,
   },
   metaRow: {
     flexDirection: 'row',

@@ -152,7 +152,16 @@ export default function DiscoveryScreen() {
   const { pantries, loading, invalidate } = usePantries(search);
   const { coords, getDistance } = useLocation();
 
-  useFocusEffect(useCallback(() => { invalidate(); }, []));
+  useFocusEffect(
+    useCallback(() => {
+      invalidate();
+    }, [invalidate])
+  );
+
+  function openFindFoodSection() {
+    setTopTab('find');
+    invalidate();
+  }
 
   const sorted = useMemo(
     () =>
@@ -282,7 +291,7 @@ export default function DiscoveryScreen() {
           accessibilityRole="button"
           accessibilityState={{ selected: topTab === 'find' }}
           style={[styles.topTab, topTab === 'find' && styles.topTabActive]}
-          onPress={() => setTopTab('find')}
+          onPress={openFindFoodSection}
         >
           <Text style={[styles.topTabText, topTab === 'find' && styles.topTabTextActive]}>Find Food</Text>
         </Pressable>

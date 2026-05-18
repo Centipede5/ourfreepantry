@@ -49,6 +49,16 @@ export const PANTRY_SEED_DATA: PantrySeedEntry[] = [
     inventory: [],
   },
   {
+    name: 'OURchive Community Fridge - Lena St',
+    address: '5424 Lena St, Philadelphia, PA 19144',
+    lat: 40.035369,
+    lng: -75.170061,
+    description: 'Community fridge and pantry on Lena Street in Germantown, Philadelphia.',
+    fullnessPercent: 50,
+    hoursType: 'always_open',
+    inventory: [],
+  },
+  {
     name: 'Northeast Blessing Box',
     address: '6330 Summerdale Ave, Philadelphia, PA 19111',
     lat: 40.0419624,

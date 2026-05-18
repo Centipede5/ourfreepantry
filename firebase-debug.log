@@ -287,3 +287,38 @@
 [info] +  Deploy complete! 
 [info] 
 [info] Project Console: https://console.firebase.google.com/project/freefoodfinder-6d60c/overview
+[debug] [2026-05-18T16:31:37.226Z] ----------------------------------------------------------------------
+[debug] [2026-05-18T16:31:37.228Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\calvi\AppData\Local\npm-cache\_npx\7750544ccf494d8b\node_modules\firebase-tools\lib\bin\firebase.js firestore:delete pantries/1/photos/zc5SyYAcbQN3CcCjrjeN --project freefoodfinder-6d60c --database our-free-pantry-database --force
+[debug] [2026-05-18T16:31:37.228Z] CLI Version:   15.18.0
+[debug] [2026-05-18T16:31:37.228Z] Platform:      win32
+[debug] [2026-05-18T16:31:37.228Z] Node Version:  v22.17.0
+[debug] [2026-05-18T16:31:37.229Z] Time:          Mon May 18 2026 12:31:37 GMT-0400 (Eastern Daylight Time)
+[debug] [2026-05-18T16:31:37.229Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-18T16:31:38.173Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-18T16:31:38.174Z] > authorizing via signed-in user (centipede5dev@gmail.com)
+[debug] [2026-05-18T16:31:38.174Z] [iam] checking project freefoodfinder-6d60c for permissions ["datastore.entities.delete","datastore.entities.list","firebase.projects.get"]
+[debug] [2026-05-18T16:31:38.177Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:31:38.177Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:31:38.178Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions [none]
+[debug] [2026-05-18T16:31:38.179Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions  x-goog-user-project=freefoodfinder-6d60c
+[debug] [2026-05-18T16:31:38.179Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["datastore.entities.delete","datastore.entities.list","firebase.projects.get"]}
+[debug] [2026-05-18T16:31:38.418Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions 200
+[debug] [2026-05-18T16:31:38.418Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["datastore.entities.delete","datastore.entities.list","firebase.projects.get"]}
+[debug] [2026-05-18T16:31:38.419Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:31:38.419Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:31:38.419Z] >>> [apiv2][query] POST https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database/documents/pantries/1/photos/zc5SyYAcbQN3CcCjrjeN:runQuery [none]
+[debug] [2026-05-18T16:31:38.419Z] >>> [apiv2][body] POST https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database/documents/pantries/1/photos/zc5SyYAcbQN3CcCjrjeN:runQuery {"structuredQuery":{"limit":1,"from":[{"allDescendants":true}],"select":{"fields":[{"fieldPath":"__name__"}]},"orderBy":[{"field":{"fieldPath":"__name__"}}]}}
+[debug] [2026-05-18T16:31:38.542Z] <<< [apiv2][status] POST https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database/documents/pantries/1/photos/zc5SyYAcbQN3CcCjrjeN:runQuery 200
+[debug] [2026-05-18T16:31:38.543Z] <<< [apiv2][body] POST https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database/documents/pantries/1/photos/zc5SyYAcbQN3CcCjrjeN:runQuery [{"readTime":"2026-05-18T16:31:38.526042Z"}]
+[debug] [2026-05-18T16:31:38.543Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:31:38.543Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:31:38.543Z] >>> [apiv2][query] DELETE https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database/documents/pantries/1/photos/zc5SyYAcbQN3CcCjrjeN [none]
+[debug] [2026-05-18T16:31:38.686Z] <<< [apiv2][status] DELETE https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database/documents/pantries/1/photos/zc5SyYAcbQN3CcCjrjeN 200
+[debug] [2026-05-18T16:31:38.687Z] <<< [apiv2][body] DELETE https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database/documents/pantries/1/photos/zc5SyYAcbQN3CcCjrjeN {}
+[debug] [2026-05-18T16:31:38.691Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:31:38.691Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:31:38.692Z] >>> [apiv2][query] POST https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database/documents/pantries/1/photos/zc5SyYAcbQN3CcCjrjeN:runQuery [none]
+[debug] [2026-05-18T16:31:38.692Z] >>> [apiv2][body] POST https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database/documents/pantries/1/photos/zc5SyYAcbQN3CcCjrjeN:runQuery {"structuredQuery":{"limit":7500,"from":[{"allDescendants":false}],"select":{"fields":[{"fieldPath":"__name__"}]},"orderBy":[{"field":{"fieldPath":"__name__"}}]}}
+[debug] [2026-05-18T16:31:38.833Z] <<< [apiv2][status] POST https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database/documents/pantries/1/photos/zc5SyYAcbQN3CcCjrjeN:runQuery 200
+[debug] [2026-05-18T16:31:38.834Z] <<< [apiv2][body] POST https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database/documents/pantries/1/photos/zc5SyYAcbQN3CcCjrjeN:runQuery [{"readTime":"2026-05-18T16:31:38.824219Z"}]

@@ -1,4 +1,4 @@
-import { addDoc, collection } from 'firebase/firestore';
+import { addDoc, collection, getDocs } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { getFirebaseDb, getFirebaseStorage } from '../firebase/client';
 import type { Gemma4Response } from '../types/gemma4';
@@ -10,7 +10,11 @@ export interface PantryPhotoRecord {
   id: string;
   storagePath: string;
   downloadUrl: string;
+  createdAt?: string;
+  analysisMode?: PantryPhotoMode;
 }
+
+const PANTRY_PHOTO_MODES = new Set<PantryPhotoMode>(['inventory', 'completion', 'pantry']);
 
 function fileExtension(uri: string): string {
   const match = uri.match(/\.([a-z0-9]+)(?:\?|#|$)/i);
@@ -42,12 +46,13 @@ export async function savePantryPhoto(options: {
 
   await uploadBytes(storageRef, blob, { contentType: contentTypeForExtension(ext) });
   const downloadUrl = await getDownloadURL(storageRef);
+  const createdAt = new Date().toISOString();
 
   const metadataRef = await addDoc(collection(getFirebaseDb(), 'pantries', options.pantryId, 'photos'), {
     storagePath,
     downloadUrl,
     uploadedBy: currentWriterUid(),
-    createdAt: new Date().toISOString(),
+    createdAt,
     analysisMode: options.mode,
     fullnessPercent: options.fullnessPercent ?? options.analysis?.fullnessPercent ?? null,
     analysisSummary: options.analysis
@@ -66,5 +71,37 @@ export async function savePantryPhoto(options: {
     id: metadataRef.id,
     storagePath,
     downloadUrl,
+    createdAt,
+    analysisMode: options.mode,
   };
+}
+
+export async function getLatestPantryPhoto(pantryId: string): Promise<PantryPhotoRecord | null> {
+  const snap = await getDocs(collection(getFirebaseDb(), 'pantries', pantryId, 'photos'));
+  const photos = snap.docs
+    .map((docSnap) => {
+      const data = docSnap.data() as {
+        storagePath?: string;
+        downloadUrl?: string;
+        createdAt?: string;
+        analysisMode?: PantryPhotoMode;
+      };
+      return {
+        id: docSnap.id,
+        storagePath: data.storagePath ?? '',
+        downloadUrl: data.downloadUrl ?? '',
+        createdAt: data.createdAt ?? '',
+        analysisMode: data.analysisMode,
+      };
+    })
+    .filter((photo) => {
+      return (
+        photo.downloadUrl &&
+        photo.analysisMode &&
+        PANTRY_PHOTO_MODES.has(photo.analysisMode)
+      );
+    })
+    .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime());
+
+  return photos[0] ?? null;
 }

@@ -23,7 +23,7 @@ export default function DonateFoodScreen() {
       mode: 'donation',
       kind: source,
       copy: {
-        analyzingTitle: 'Analyzing your donation',
+        analyzingTitle: 'Gemma4 is analyzing your donation',
         previewCaption: 'Looks good? Tap below to detect your donation items.',
       },
       onSuccess: ({ photo, analysis }) => {

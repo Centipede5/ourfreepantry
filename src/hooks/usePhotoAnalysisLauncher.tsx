@@ -57,7 +57,7 @@ interface ActiveSession extends LaunchAnalysisOptions {
 }
 
 function defaultAnalyzingTitle(mode: PhotoAnalysisMode): string {
-  return mode === 'donation' ? 'Analyzing your donation' : 'Analyzing pantry stock';
+  return mode === 'donation' ? 'Gemma4 is analyzing your donation' : 'Gemma4 is analyzing pantry stock';
 }
 
 function defaultPreviewCaption(mode: PhotoAnalysisMode): string {
