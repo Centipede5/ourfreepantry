@@ -21,6 +21,7 @@ import { useInventory } from '../../../src/hooks/useInventory';
 import { getInventoryForPantry, replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
 import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
+import { pantryHoursLabel } from '../../../src/utils/pantryHours';
 import FoodPhotoAnalysisOverlay, {
   estimateAnalysisDurationMs,
   rememberAnalysisDuration,
@@ -94,6 +95,10 @@ function PantryDiscoveryCard({
         <View style={styles.metaItem}>
           <Ionicons name="time-outline" size={15} color={colors.primary} />
           <Text style={styles.metaText}>Updated {timeAgo(pantry.lastUpdated)}</Text>
+        </View>
+        <View style={styles.metaItem}>
+          <Ionicons name="time-outline" size={15} color={colors.primary} />
+          <Text style={styles.metaText}>{pantryHoursLabel(pantry.hoursType)}</Text>
         </View>
       </View>
 
@@ -191,53 +196,13 @@ export default function DiscoveryScreen() {
     });
   }
 
-  async function takeNearbyPantryPhoto(pantry: Pantry) {
-    if (Platform.OS === 'web') {
-      const res = await ImagePicker.launchImageLibraryAsync({ quality: 0.8, base64: true, mediaTypes: ['images'] });
-      if (res.canceled || !res.assets[0]) return;
-
-      const startedAt = Date.now();
-      setAnalysisImageUri(res.assets[0].uri);
-      setAnalysisEstimateMs(estimateAnalysisDurationMs());
-      setIsAnalyzing(true);
-      try {
-        const result = await analyzeImage(res.assets[0].uri, res.assets[0].base64 ?? undefined);
-        rememberAnalysisDuration(Date.now() - startedAt);
-        replaceInventoryForPantry(
-          pantry.id,
-          result.categories.map((category) => ({
-            category: category.name,
-            items: category.items,
-          }))
-        );
-        updatePantryTimestamp(pantry.id, result.fullnessPercent);
-        invalidate();
-        dismissPrompt(pantry.id);
-        Alert.alert('Pantry updated', 'The model analyzed the photo and refreshed available stock for nearby users.');
-      } catch {
-        Alert.alert('Analysis failed', 'The model could not analyze this pantry photo. Please try another photo.');
-      } finally {
-        setIsAnalyzing(false);
-        setAnalysisImageUri(null);
-      }
-      return;
-    }
-
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Allow camera access to update pantry photos.');
-      return;
-    }
-
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.8, base64: true });
-    if (res.canceled || !res.assets[0]) return;
-
+  async function analyzeNearbyPantryPhoto(pantry: Pantry, imageUri: string, base64?: string | null) {
     const startedAt = Date.now();
-    setAnalysisImageUri(res.assets[0].uri);
+    setAnalysisImageUri(imageUri);
     setAnalysisEstimateMs(estimateAnalysisDurationMs());
     setIsAnalyzing(true);
     try {
-      const result = await analyzeImage(res.assets[0].uri, res.assets[0].base64 ?? undefined);
+      const result = await analyzeImage(imageUri, base64 ?? undefined);
       rememberAnalysisDuration(Date.now() - startedAt);
       replaceInventoryForPantry(
         pantry.id,
@@ -256,6 +221,35 @@ export default function DiscoveryScreen() {
       setIsAnalyzing(false);
       setAnalysisImageUri(null);
     }
+  }
+
+  async function takeNearbyPantryPhoto(pantry: Pantry) {
+    if (Platform.OS === 'web') {
+      await uploadNearbyPantryPhoto(pantry);
+      return;
+    }
+
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow camera access to update pantry photos.');
+      return;
+    }
+
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.8, base64: true });
+    if (res.canceled || !res.assets[0]) return;
+    await analyzeNearbyPantryPhoto(pantry, res.assets[0].uri, res.assets[0].base64);
+  }
+
+  async function uploadNearbyPantryPhoto(pantry: Pantry) {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow photo access to update pantry photos.');
+      return;
+    }
+
+    const res = await ImagePicker.launchImageLibraryAsync({ quality: 0.8, base64: true, mediaTypes: ['images'] });
+    if (res.canceled || !res.assets[0]) return;
+    await analyzeNearbyPantryPhoto(pantry, res.assets[0].uri, res.assets[0].base64);
   }
 
   return (
@@ -381,6 +375,12 @@ export default function DiscoveryScreen() {
               onPress={() => takeNearbyPantryPhoto(nearbyPromptPantry)}
             >
               <Text style={styles.promptPrimaryText}>Take Photo</Text>
+            </Pressable>
+            <Pressable
+              style={styles.promptUpload}
+              onPress={() => uploadNearbyPantryPhoto(nearbyPromptPantry)}
+            >
+              <Text style={styles.promptUploadText}>Upload Photo</Text>
             </Pressable>
             <Pressable
               style={styles.promptSecondary}
@@ -701,6 +701,20 @@ const styles = StyleSheet.create({
   },
   promptPrimaryText: {
     color: colors.surface,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+  },
+  promptUpload: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceTint,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+  },
+  promptUploadText: {
+    color: colors.primary,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
   },

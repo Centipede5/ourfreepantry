@@ -22,6 +22,7 @@ import {
 } from '../../../src/services/demandMatching';
 import { useDonationFlowStore } from '../../../src/store/donationFlowStore';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
+import { pantryHoursLabel } from '../../../src/utils/pantryHours';
 
 type DetectedDonationRow = {
   categoryIndex: number;
@@ -111,6 +112,10 @@ function MatchCard({
 
       <View style={styles.matchMeta}>
         <Text style={styles.distanceText}>{formatDistance(match.distanceKm)}</Text>
+        <View style={styles.hoursPill}>
+          <Ionicons name="time-outline" size={13} color={colors.textSecondary} />
+          <Text style={styles.hoursPillText}>{pantryHoursLabel(match.pantry.hoursType)}</Text>
+        </View>
         <Text style={styles.matchQuality}>{confidenceLabel(match.overallScore)}</Text>
       </View>
 
@@ -663,6 +668,8 @@ const styles = StyleSheet.create({
   matchMeta: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
     justifyContent: 'space-between',
     marginTop: spacing.md,
   },
@@ -677,6 +684,22 @@ const styles = StyleSheet.create({
   matchQuality: {
     color: colors.textMuted,
     fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+  },
+  hoursPill: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceTint,
+    borderColor: colors.border,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 3,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+  },
+  hoursPillText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xs,
     fontWeight: fontWeight.semibold,
   },
   directionsRow: {

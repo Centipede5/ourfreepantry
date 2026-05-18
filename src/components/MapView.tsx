@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { Pantry } from '../types/pantry';
 import { colors, fontSize, radii, shadows, spacing } from '../theme';
 import PantryFullnessMeter from './PantryFullnessMeter';
+import { pantryHoursLabel } from '../utils/pantryHours';
 
 interface Props {
   pantries: Pantry[];
@@ -373,6 +374,10 @@ export default function MapView({
                   </Text>
                 </View>
               ))}
+              <View style={styles.popupMetaItem}>
+                <Ionicons name="time-outline" size={13} color={colors.primary} />
+                <Text style={styles.popupMetaText}>{pantryHoursLabel(selected.hoursType)}</Text>
+              </View>
             </View>
             <PantryFullnessMeter percent={selected.fullnessPercent} compact />
           </View>

@@ -20,6 +20,7 @@ import { insertPantry } from '../../../src/db/pantries';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import { useLocation } from '../../../src/hooks/useLocation';
 import { usePantryStore } from '../../../src/store/pantryStore';
+import type { PantryHoursType } from '../../../src/types/pantry';
 
 export default function AddPantryScreen() {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function AddPantryScreen() {
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState('');
+  const [hoursType, setHoursType] = useState<PantryHoursType>('location_dependant_hours');
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -83,7 +85,7 @@ export default function AddPantryScreen() {
     setSaving(true);
     try {
       const { lat, lng } = await geocodeAddress(address.trim());
-      insertPantry(name.trim(), address.trim(), lat, lng, description.trim());
+      insertPantry(name.trim(), address.trim(), lat, lng, description.trim(), hoursType);
       bumpPantries();
       router.back();
     } catch (e) {
@@ -132,22 +134,22 @@ export default function AddPantryScreen() {
             )}
           </Pressable>
 
-          {imageUri && (
-            <View style={styles.imageActions}>
-              <Pressable style={styles.imageActionBtn} onPress={pickImage}>
-                <Ionicons name="images-outline" size={16} color={colors.primary} />
-                <Text style={styles.imageActionText}>Change</Text>
-              </Pressable>
-              <Pressable style={styles.imageActionBtn} onPress={takePhoto}>
-                <Ionicons name="camera-outline" size={16} color={colors.primary} />
-                <Text style={styles.imageActionText}>Retake</Text>
-              </Pressable>
+          <View style={styles.imageActions}>
+            <Pressable style={styles.imageActionBtn} onPress={takePhoto}>
+              <Ionicons name="camera-outline" size={16} color={colors.primary} />
+              <Text style={styles.imageActionText}>Take Photo</Text>
+            </Pressable>
+            <Pressable style={styles.imageActionBtn} onPress={pickImage}>
+              <Ionicons name="images-outline" size={16} color={colors.primary} />
+              <Text style={styles.imageActionText}>Upload Photo</Text>
+            </Pressable>
+            {imageUri && (
               <Pressable style={styles.imageActionBtn} onPress={() => setImageUri(null)}>
                 <Ionicons name="trash-outline" size={16} color={colors.error} />
                 <Text style={[styles.imageActionText, { color: colors.error }]}>Remove</Text>
               </Pressable>
-            </View>
-          )}
+            )}
+          </View>
 
           {/* Form fields */}
           <View style={styles.field}>
@@ -194,6 +196,55 @@ export default function AddPantryScreen() {
               numberOfLines={3}
               returnKeyType="done"
             />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Hours</Text>
+            <View style={styles.segmented}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: hoursType === 'always_open' }}
+                style={[styles.segment, hoursType === 'always_open' && styles.segmentActive]}
+                onPress={() => setHoursType('always_open')}
+              >
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={16}
+                  color={hoursType === 'always_open' ? colors.surface : colors.primary}
+                />
+                <Text
+                  style={[styles.segmentText, hoursType === 'always_open' && styles.segmentTextActive]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                >
+                  Always open
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: hoursType === 'location_dependant_hours' }}
+                style={[styles.segment, hoursType === 'location_dependant_hours' && styles.segmentActive]}
+                onPress={() => setHoursType('location_dependant_hours')}
+              >
+                <Ionicons
+                  name="time-outline"
+                  size={16}
+                  color={hoursType === 'location_dependant_hours' ? colors.surface : colors.primary}
+                />
+                <Text
+                  style={[
+                    styles.segmentText,
+                    hoursType === 'location_dependant_hours' && styles.segmentTextActive,
+                  ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                >
+                  Location dependant
+                </Text>
+              </Pressable>
+            </View>
           </View>
 
           <View style={styles.notice}>
@@ -249,7 +300,7 @@ const styles = StyleSheet.create({
   imagePlaceholderText: { fontSize: fontSize.md, color: colors.textMuted },
 
   imageActions: {
-    flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md,
+    flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md,
   },
   imageActionBtn: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
@@ -271,6 +322,37 @@ const styles = StyleSheet.create({
   },
   multiline: { minHeight: 88, textAlignVertical: 'top', paddingTop: spacing.sm },
   hint: { fontSize: fontSize.xs, color: colors.textMuted, marginTop: spacing.xs },
+  segmented: {
+    backgroundColor: colors.surfaceTint,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    padding: spacing.xs,
+  },
+  segment: {
+    alignItems: 'center',
+    borderRadius: radii.md,
+    flex: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    justifyContent: 'center',
+    minHeight: 42,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
+  segmentActive: {
+    backgroundColor: colors.primary,
+  },
+  segmentText: {
+    color: colors.primary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+  },
+  segmentTextActive: {
+    color: colors.surface,
+  },
 
   notice: {
     flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm,

@@ -1,3 +1,5 @@
+export type PantryHoursType = 'always_open' | 'location_dependant_hours';
+
 export interface Pantry {
   id: number;
   name: string;
@@ -7,6 +9,7 @@ export interface Pantry {
   description: string;
   lastUpdated: string;
   fullnessPercent: number;
+  hoursType: PantryHoursType;
   distance?: number;
 }
 

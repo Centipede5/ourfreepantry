@@ -8,6 +8,7 @@ import {
   CREATE_AUTH_SESSION_TABLE,
 } from './schema';
 import { getSeedInventoryForPantry, seedDatabase } from './seed';
+import { inferPantryHoursType } from '../utils/pantryHours';
 
 const MIGRATIONS = [
   {
@@ -220,6 +221,32 @@ const MIGRATIONS = [
               [pantry.id, inv.category, JSON.stringify(inv.items), capturedAt]
             );
           }
+        }
+      });
+    },
+  },
+  {
+    version: 9,
+    up: () => {
+      const db = getDb();
+      try {
+        db.execSync("ALTER TABLE pantries ADD COLUMN hoursType TEXT NOT NULL DEFAULT 'location_dependant_hours'");
+      } catch {
+        // Column already exists on fresh installs that created the latest schema.
+      }
+
+      const pantries = db.getAllSync<{
+        id: number;
+        name: string;
+        description: string;
+      }>('SELECT id, name, description FROM pantries ORDER BY id');
+
+      db.withTransactionSync(() => {
+        for (const pantry of pantries) {
+          db.runSync('UPDATE pantries SET hoursType = ? WHERE id = ?', [
+            inferPantryHoursType(pantry),
+            pantry.id,
+          ]);
         }
       });
     },

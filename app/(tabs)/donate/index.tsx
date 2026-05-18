@@ -1,7 +1,4 @@
-import { useState } from 'react';
 import {
-  Alert,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,66 +7,19 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import FoodPhotoAnalysisOverlay, {
-  estimateAnalysisDurationMs,
-  rememberAnalysisDuration,
-} from '../../../src/components/FoodPhotoAnalysisOverlay';
-import { analyzeDonationImage } from '../../../src/services/gemma4Mock';
 import { useDonationFlowStore } from '../../../src/store/donationFlowStore';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
 
 export default function DonateFoodScreen() {
   const router = useRouter();
-  const setAnalysisResult = useDonationFlowStore((state) => state.setAnalysisResult);
   const skipDonationPhoto = useDonationFlowStore((state) => state.skipPhoto);
-  const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
-  const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  async function analyzeDonationPhoto(uri: string, base64?: string | null) {
-    const startedAt = Date.now();
-    setAnalysisImageUri(uri);
-    setAnalysisEstimateMs(estimateAnalysisDurationMs());
-    setIsAnalyzing(true);
-
-    try {
-      const result = await analyzeDonationImage(uri, base64 ?? undefined);
-      rememberAnalysisDuration(Date.now() - startedAt);
-      setAnalysisResult(uri, result);
-      router.push('/(tabs)/donate/recommendations' as never);
-    } catch {
-      Alert.alert('Analysis failed', 'The model could not identify the donated food. Please try another photo.');
-    } finally {
-      setIsAnalyzing(false);
-      setAnalysisImageUri(null);
-    }
-  }
-
-  async function addDonationPhoto() {
-    if (Platform.OS === 'web') {
-      const res = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 0.8,
-        base64: true,
-      });
-      if (!res.canceled && res.assets[0]) {
-        await analyzeDonationPhoto(res.assets[0].uri, res.assets[0].base64);
-      }
-      return;
-    }
-
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Allow camera access to continue.');
-      return;
-    }
-
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.8, base64: true });
-    if (!res.canceled && res.assets[0]) {
-      await analyzeDonationPhoto(res.assets[0].uri, res.assets[0].base64);
-    }
+  function addDonationPhoto(source: 'take' | 'upload') {
+    router.replace({
+      pathname: '/(tabs)/upload',
+      params: { mode: 'donation', source, flow: String(Date.now()) },
+    } as never);
   }
 
   function skipPhoto() {
@@ -79,18 +29,11 @@ export default function DonateFoodScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      {isAnalyzing && (
-        <FoodPhotoAnalysisOverlay
-          imageUri={analysisImageUri}
-          estimatedMs={analysisEstimateMs}
-          title="Analyzing donated food"
-        />
-      )}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Text style={styles.eyebrow}>Donation routing</Text>
           <Text style={styles.title}>Donate Food</Text>
-          <Text style={styles.subtitle}>Take a photo or skip.</Text>
+          <Text style={styles.subtitle}>Take or upload a photo, or skip.</Text>
         </View>
 
         <View style={styles.photoPanel}>
@@ -98,15 +41,19 @@ export default function DonateFoodScreen() {
             <Ionicons name="camera" size={42} color={colors.primary} />
           </View>
           <View style={styles.photoTextWrap}>
-            <Text style={styles.panelTitle}>Take a photo or skip</Text>
+            <Text style={styles.panelTitle}>Take or upload a photo</Text>
             <Text style={styles.panelCopy}>
               Add a photo to match your food with nearby pantry needs, or skip to see general donation spots.
             </Text>
           </View>
           <View style={styles.actionGrid}>
-            <Pressable style={styles.primaryAction} onPress={addDonationPhoto}>
+            <Pressable style={styles.primaryAction} onPress={() => addDonationPhoto('take')}>
               <Ionicons name="camera" size={17} color={colors.surface} />
-              <Text style={styles.primaryActionText}>Add a photo of your food donation</Text>
+              <Text style={styles.primaryActionText}>Take Photo</Text>
+            </Pressable>
+            <Pressable style={styles.secondaryAction} onPress={() => addDonationPhoto('upload')}>
+              <Ionicons name="images-outline" size={17} color={colors.primary} />
+              <Text style={styles.secondaryActionText}>Upload Photo</Text>
             </Pressable>
             <Pressable style={styles.skipAction} onPress={skipPhoto}>
               <Text style={styles.skipActionText}>Skip</Text>
@@ -204,6 +151,24 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
     textAlign: 'center',
+  },
+  secondaryAction: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceTint,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    width: '100%',
+  },
+  secondaryActionText: {
+    color: colors.primary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
   },
   skipAction: {
     paddingHorizontal: spacing.md,

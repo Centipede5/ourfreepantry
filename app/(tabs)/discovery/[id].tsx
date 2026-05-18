@@ -26,6 +26,7 @@ import FoodPhotoAnalysisOverlay, {
 } from '../../../src/components/FoodPhotoAnalysisOverlay';
 import { analyzeImage } from '../../../src/services/gemma4Mock';
 import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
+import { pantryHoursLabel } from '../../../src/utils/pantryHours';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { InventoryCategory } from '../../../src/types/pantry';
 
@@ -217,6 +218,10 @@ export default function PantryDetailScreen() {
               <Ionicons name="time-outline" size={14} color={colors.textMuted} />
               <Text style={styles.metaText}>{timeAgo(pantry.lastUpdated)}</Text>
             </View>
+            <View style={styles.metaItem}>
+              <Ionicons name="time-outline" size={14} color={colors.textMuted} />
+              <Text style={styles.metaText}>{pantryHoursLabel(pantry.hoursType)}</Text>
+            </View>
           </View>
           <PantryFullnessMeter percent={pantry.fullnessPercent} />
           {isDonationMode ? (
@@ -345,7 +350,9 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: 'row',
-    gap: spacing.lg,
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    justifyContent: 'center',
     marginBottom: spacing.md,
   },
   metaItem: {

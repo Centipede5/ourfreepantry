@@ -4,6 +4,7 @@ import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../theme'
 import CategoryBadge from './CategoryBadge';
 import PantryFullnessMeter from './PantryFullnessMeter';
 import { useFavoritesStore } from '../store/favoritesStore';
+import { pantryHoursLabel } from '../utils/pantryHours';
 import type { Pantry } from '../types/pantry';
 import type { InventoryCategory } from '../types/pantry';
 
@@ -86,6 +87,10 @@ export default function PantryCard({ pantry, inventory, distance, onPress }: Pro
           <Ionicons name="time-outline" size={12} color={colors.textMuted} />
           <Text style={styles.updatedText}>{timeAgo(pantry.lastUpdated)}</Text>
         </View>
+        <View style={styles.updated}>
+          <Ionicons name="time-outline" size={12} color={colors.textMuted} />
+          <Text style={styles.updatedText}>{pantryHoursLabel(pantry.hoursType)}</Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -154,6 +159,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   badges: {

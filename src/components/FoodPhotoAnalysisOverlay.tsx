@@ -87,8 +87,8 @@ export default function FoodPhotoAnalysisOverlay({
     const startedAt = Date.now();
     progress.setValue(0.08);
     const progressRun = Animated.timing(progress, {
-      toValue: 0.93,
-      duration: Math.max(estimatedMs * 1.0, 8000),
+      toValue: 0.95,
+      duration: Math.max(estimatedMs * 1.5, 8000),
       easing: Easing.inOut(Easing.cubic),
       useNativeDriver: false,
     });

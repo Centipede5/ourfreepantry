@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import type { Pantry } from '../types/pantry';
 import { colors, spacing, fontSize, radii } from '../theme';
+import { pantryHoursLabel } from '../utils/pantryHours';
 
 interface Props {
   pantries: Pantry[];
@@ -42,13 +43,14 @@ function buildMapHtml(
       const addr = escapeHtml(p.address);
       const details = pantryDetails[p.id];
       const distance = escapeHtml(formatDistance(details?.distanceKm ?? p.distance));
+      const hours = escapeHtml(pantryHoursLabel(p.hoursType));
       const fullness = Math.max(0, Math.min(100, Math.round(Number(p.fullnessPercent) || 50)));
       const color = escapeHtml(markerColors[p.id] ?? '#2D7A4F');
       const categories = (details?.categories ?? [])
         .slice(0, 3)
         .map((category) => `<span class="category-pill">${escapeHtml(category)}</span>`)
         .join('');
-      const meta = distance || categories ? `<div class="popup-meta">${distance ? `<span class="distance">${distance}</span>` : ''}${categories}</div>` : '';
+      const meta = `<div class="popup-meta">${distance ? `<span class="distance">${distance}</span>` : ''}<span class="distance">${hours}</span>${categories}</div>`;
       const fullnessMeter = `<div class="fullness"><div class="fullness-top"><span>Pantry fullness</span><b>${fullness}%</b></div><div class="fullness-track"><div class="fullness-fill" style="width:${fullness}%"></div></div></div>`;
       return `
         const marker${index} = L.marker([${p.lat}, ${p.lng}], { icon: pantryIcon('${color}') })

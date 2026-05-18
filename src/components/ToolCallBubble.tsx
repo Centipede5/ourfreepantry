@@ -1,14 +1,13 @@
-import { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radii, fontSize, fontWeight } from '../theme';
 import type { ToolCall } from '../types/chat';
 
 const TOOL_LABELS: Record<string, string> = {
-  search_items: 'Search Items',
-  search_pantries: 'Search Pantries',
-  get_inventory: 'Get Inventory',
-  plan_meal: 'Plan Meal',
+  search_items: 'Search items',
+  search_pantries: 'Search pantries',
+  get_inventory: 'Get inventory',
+  plan_meal: 'Plan meal',
 };
 
 interface Props {
@@ -16,98 +15,47 @@ interface Props {
 }
 
 export default function ToolCallBubble({ toolCall }: Props) {
-  const [expanded, setExpanded] = useState(false);
   const isDone = toolCall.status === 'done';
   const isRunning = toolCall.status === 'running';
 
   return (
     <View style={styles.container}>
-      <Pressable style={styles.header} onPress={() => isDone && setExpanded((e) => !e)}>
-        <View style={styles.headerLeft}>
-          {isRunning ? (
-            <ActivityIndicator size="small" color={colors.toolCallBorder} />
-          ) : (
-            <Ionicons name="code-slash" size={14} color={colors.toolCallBorder} />
-          )}
-          <Text style={styles.label}>
-            {TOOL_LABELS[toolCall.name] ?? toolCall.name}
-          </Text>
-          {Object.entries(toolCall.arguments)
-            .filter(([, v]) => v)
-            .map(([k, v]) => (
-              <View key={k} style={styles.argBadge}>
-                <Text style={styles.argText}>{v}</Text>
-              </View>
-            ))}
-        </View>
-        {isDone && (
-          <Ionicons
-            name={expanded ? 'chevron-up' : 'chevron-down'}
-            size={14}
-            color={colors.toolCallBorder}
-          />
-        )}
-      </Pressable>
-
-      {expanded && isDone && toolCall.result !== undefined && (
-        <View style={styles.result}>
-          <Text style={styles.resultText}>
-            {JSON.stringify(toolCall.result, null, 2)}
-          </Text>
-        </View>
+      {isRunning ? (
+        <ActivityIndicator size="small" color={colors.toolCallBorder} />
+      ) : (
+        <Ionicons name={isDone ? 'checkmark-circle' : 'code-slash'} size={15} color={colors.toolCallBorder} />
       )}
+      <Text style={styles.label}>
+        {isRunning ? 'Calling ' : 'Called '}
+        <Text style={styles.toolName}>{TOOL_LABELS[toolCall.name] ?? toolCall.name}</Text>
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: colors.toolCall,
+    borderColor: colors.toolCallBorder,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.xs + 2,
     marginHorizontal: spacing.md,
     marginVertical: spacing.xs,
-    backgroundColor: colors.toolCall,
-    borderRadius: radii.md,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.toolCallBorder,
-    overflow: 'hidden',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.sm + 2,
-    gap: spacing.xs,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-    flex: 1,
+    maxWidth: '82%',
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs + 2,
   },
   label: {
+    color: colors.toolCallBorder,
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.toolCallBorder,
-  },
-  argBadge: {
-    backgroundColor: 'rgba(124,58,237,0.15)',
-    borderRadius: radii.sm,
-    paddingHorizontal: spacing.xs + 2,
-    paddingVertical: 2,
-  },
-  argText: {
-    fontSize: fontSize.xs,
-    color: colors.toolCallBorder,
     fontWeight: fontWeight.medium,
+    lineHeight: 18,
   },
-  result: {
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(124,58,237,0.2)',
-    padding: spacing.sm,
-  },
-  resultText: {
-    fontSize: 11,
-    color: colors.text,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  toolName: {
+    fontWeight: fontWeight.bold,
   },
 });

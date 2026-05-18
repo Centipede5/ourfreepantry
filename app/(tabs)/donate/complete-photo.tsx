@@ -1,106 +1,28 @@
-import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { useAuthStore } from '../../../src/store/authStore';
-import { usePantries } from '../../../src/hooks/usePantries';
-import { replaceInventoryForPantry } from '../../../src/db/inventory';
-import { updatePantryTimestamp } from '../../../src/db/pantries';
-import FoodPhotoAnalysisOverlay, {
-  estimateAnalysisDurationMs,
-  rememberAnalysisDuration,
-} from '../../../src/components/FoodPhotoAnalysisOverlay';
-import { analyzeImage } from '../../../src/services/gemma4Mock';
-import { useDonationFlowStore } from '../../../src/store/donationFlowStore';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
-
-const DONATION_COMPLETION_POINTS = 10;
 
 export default function DonationCompletePhotoScreen() {
   const router = useRouter();
   const { id, pantry } = useLocalSearchParams<{ id?: string; pantry?: string; food?: string }>();
-  const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
-  const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const addScore = useAuthStore((state) => state.addScore);
-  const setCompletionPhotoUri = useDonationFlowStore((state) => state.setCompletionPhotoUri);
-  const { invalidate } = usePantries();
 
-  async function analyzeAndCompleteDonation(imageUri: string, base64?: string | null) {
-    const startedAt = Date.now();
-    const pantryId = Number(id);
-
-    setAnalysisImageUri(imageUri);
-    setAnalysisEstimateMs(estimateAnalysisDurationMs());
-    setIsAnalyzing(true);
-
-    try {
-      const result = await analyzeImage(imageUri, base64 ?? undefined);
-      rememberAnalysisDuration(Date.now() - startedAt);
-
-      if (Number.isFinite(pantryId)) {
-        replaceInventoryForPantry(
-          pantryId,
-          result.categories.map((category) => ({
-            category: category.name,
-            items: category.items,
-          }))
-        );
-        updatePantryTimestamp(pantryId, result.fullnessPercent);
-        invalidate();
-      }
-
-      const updatedUser = addScore(DONATION_COMPLETION_POINTS);
-      setCompletionPhotoUri(imageUri);
-      if (Platform.OS !== 'web') Vibration.vibrate(80);
-      setIsAnalyzing(false);
-      setAnalysisImageUri(null);
-      router.replace({
-        pathname: '/(tabs)/donate/thanks',
-        params: {
-          pantry: pantry ?? '',
-          points: String(DONATION_COMPLETION_POINTS),
-          total: updatedUser?.score !== undefined ? String(updatedUser.score) : '',
-          photoUri: imageUri,
-        },
-      } as never);
-    } catch {
-      setIsAnalyzing(false);
-      setAnalysisImageUri(null);
-      Alert.alert('Analysis failed', 'The model could not analyze this pantry photo. Please try another photo.');
-    }
-  }
-
-  async function takeCompletionPhoto() {
-    if (Platform.OS === 'web') {
-      const res = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 0.8,
-        base64: true,
-      });
-      if (res.canceled || !res.assets[0]) return;
-      await analyzeAndCompleteDonation(res.assets[0].uri, res.assets[0].base64);
-      return;
-    } else {
-      const { status } = await ImagePicker.requestCameraPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Take a quick photo of the pantry to complete your donation.');
-        return;
-      }
-
-      const res = await ImagePicker.launchCameraAsync({ quality: 0.8, base64: true });
-      if (res.canceled || !res.assets[0]) return;
-      await analyzeAndCompleteDonation(res.assets[0].uri, res.assets[0].base64);
-    }
+  function openCompletionPhoto(source: 'take' | 'upload') {
+    router.replace({
+      pathname: '/(tabs)/upload',
+      params: {
+        mode: 'completion',
+        source,
+        flow: String(Date.now()),
+        id: id ?? '',
+        pantry: pantry ?? '',
+      },
+    } as never);
   }
 
   return (
     <SafeAreaView style={styles.safe}>
-      {isAnalyzing && (
-        <FoodPhotoAnalysisOverlay imageUri={analysisImageUri} estimatedMs={analysisEstimateMs} />
-      )}
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.text} />
@@ -112,12 +34,16 @@ export default function DonationCompletePhotoScreen() {
           <View style={styles.iconWrap}>
             <Ionicons name="camera" size={48} color={colors.primary} />
           </View>
-          <Text style={styles.title}>Please take a photo of the current pantry to complete your donation</Text>
+          <Text style={styles.title}>Take or upload a current pantry photo to complete your donation</Text>
           {pantry ? <Text style={styles.subtitle}>{pantry}</Text> : null}
 
-          <Pressable style={styles.primaryAction} onPress={takeCompletionPhoto}>
+          <Pressable style={styles.primaryAction} onPress={() => openCompletionPhoto('take')}>
             <Ionicons name="camera" size={18} color={colors.surface} />
             <Text style={styles.primaryActionText}>Take Photo</Text>
+          </Pressable>
+          <Pressable style={styles.secondaryAction} onPress={() => openCompletionPhoto('upload')}>
+            <Ionicons name="images-outline" size={18} color={colors.primary} />
+            <Text style={styles.secondaryActionText}>Upload Photo</Text>
           </Pressable>
         </View>
       </View>
@@ -199,6 +125,25 @@ const styles = StyleSheet.create({
   },
   primaryActionText: {
     color: colors.surface,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.bold,
+  },
+  secondaryAction: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceTint,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    width: '100%',
+  },
+  secondaryActionText: {
+    color: colors.primary,
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
   },

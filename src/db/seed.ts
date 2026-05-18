@@ -1,5 +1,6 @@
 import { getDb } from './client';
 import { PANTRY_SEED_DATA, type PantrySeedEntry } from './pantrySeedData';
+import { inferPantryHoursType } from '../utils/pantryHours';
 
 const PANTRY_INVENTORY_PROFILES = [
   {
@@ -58,8 +59,8 @@ export function seedDatabase(): void {
 
     for (const pantry of PANTRY_SEED_DATA) {
       const result = db.runSync(
-        `INSERT INTO pantries (name, address, lat, lng, description, lastUpdated, fullnessPercent)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO pantries (name, address, lat, lng, description, lastUpdated, fullnessPercent, hoursType)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           pantry.name,
           pantry.address,
@@ -68,6 +69,7 @@ export function seedDatabase(): void {
           pantry.description,
           new Date().toISOString(),
           pantry.fullnessPercent,
+          pantry.hoursType ?? inferPantryHoursType(pantry),
         ]
       );
       const pantryId = result.lastInsertRowId;

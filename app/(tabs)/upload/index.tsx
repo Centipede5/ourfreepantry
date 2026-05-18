@@ -15,19 +15,23 @@ import {
   Vibration,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { analyzeImage } from '../../../src/services/gemma4Mock';
+import { analyzeDonationImage, analyzeImage } from '../../../src/services/gemma4Mock';
 import { usePantries } from '../../../src/hooks/usePantries';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
 import CategoryBadge from '../../../src/components/CategoryBadge';
 import { useAuthStore } from '../../../src/store/authStore';
+import { useDonationFlowStore } from '../../../src/store/donationFlowStore';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { Gemma4Response } from '../../../src/types/gemma4';
 
 type Step = 'pick' | 'preview' | 'analyzing' | 'review' | 'done';
+type UploadMode = 'inventory' | 'donation' | 'completion';
 const SCORE_PER_UPLOAD = 10;
+const DONATION_COMPLETION_POINTS = 10;
 const CONFETTI_COLORS = [
   colors.primary,
   colors.accent,
@@ -178,9 +182,11 @@ function ConfettiBurst({ active }: { active: boolean }) {
 function AnalysisOverlay({
   imageUri,
   estimatedMs,
+  title = 'Analyzing pantry stock',
 }: {
   imageUri: string | null;
   estimatedMs: number;
+  title?: string;
 }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -193,8 +199,8 @@ function AnalysisOverlay({
     const startedAt = Date.now();
     progress.setValue(0.08);
     const progressRun = Animated.timing(progress, {
-      toValue: 0.91,
-      duration: Math.max(estimatedMs * 0.92, 8000),
+      toValue: 0.95,
+      duration: Math.max(estimatedMs * 1.5, 8000),
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     });
@@ -337,7 +343,7 @@ function AnalysisOverlay({
           </Animated.View>
         </View>
 
-        <Text style={styles.analysisTitle}>Analyzing pantry stock</Text>
+        <Text style={styles.analysisTitle}>{title}</Text>
         <Text style={styles.analysisSubtitle}>
           {showTail ? 'Finishing model pass' : ANALYSIS_STEPS[stepIndex]}
         </Text>
@@ -384,6 +390,17 @@ function AnalysisOverlay({
 }
 
 export default function UploadScreen() {
+  const router = useRouter();
+  const { mode, id, pantry, source, flow } = useLocalSearchParams<{
+    mode?: string;
+    id?: string;
+    pantry?: string;
+    source?: string;
+    flow?: string;
+  }>();
+  const uploadMode: UploadMode =
+    mode === 'donation' || mode === 'completion' ? mode : 'inventory';
+  const flowKey = `${uploadMode}:${source ?? ''}:${id ?? ''}:${flow ?? ''}`;
   const [step, setStep] = useState<Step>('pick');
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [imageBase64, setImageBase64] = useState<string | null>(null);
@@ -393,9 +410,47 @@ export default function UploadScreen() {
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
   const scoreAnim = useState(() => new Animated.Value(0))[0];
   const celebrationAnim = useState(() => new Animated.Value(0))[0];
+  const autoLaunchRef = useRef(false);
+  const activeFlowKeyRef = useRef(flowKey);
   const { pantries, invalidate } = usePantries();
   const currentUser = useAuthStore((s) => s.currentUser);
   const addScore = useAuthStore((s) => s.addScore);
+  const setAnalysisResult = useDonationFlowStore((s) => s.setAnalysisResult);
+  const setCompletionPhotoUri = useDonationFlowStore((s) => s.setCompletionPhotoUri);
+  const isDonationMode = uploadMode === 'donation';
+  const isCompletionMode = uploadMode === 'completion';
+  const isInventoryMode = uploadMode === 'inventory';
+
+  const copy = {
+    eyebrow: isDonationMode || isCompletionMode ? 'Donation routing' : 'Restock the network',
+    title: isDonationMode
+      ? 'Add Donation Photo'
+      : isCompletionMode
+        ? 'Complete Donation'
+        : 'Upload Stock',
+    accountHint: isDonationMode
+      ? 'Add a photo so we can match your donation with nearby pantry needs'
+      : isCompletionMode
+        ? 'Take or choose a pantry photo to finish your donation'
+        : currentUser
+          ? `Signed in as ${currentUser.name} - ${currentUser.score} pts`
+          : 'Guest mode - sign in to earn score',
+    pickTitle: isDonationMode
+      ? 'Add a photo of your food donation'
+      : isCompletionMode
+        ? 'Add a pantry photo'
+        : 'Photograph Pantry Stock',
+    pickSubtitle: isDonationMode
+      ? 'Take a new photo or choose one from your library. Gemma4 will detect the donation items.'
+      : isCompletionMode
+        ? 'Use the camera or choose a photo to record the pantry after your donation.'
+        : 'Take or upload a shelf photo. Gemma4 identifies the available food items and organizes the stock list.',
+    previewCaption: isDonationMode
+      ? 'Looks good? Tap below to detect your donation items.'
+      : isCompletionMode
+        ? 'Looks good? Tap below to complete your donation.'
+        : 'Looks good? Tap below to analyze the pantry stock.',
+  };
 
   async function pickFromLibrary() {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -449,8 +504,49 @@ export default function UploadScreen() {
     setAnalysisEstimateMs(estimateAnalysisDurationMs());
     setStep('analyzing');
     try {
+      if (isDonationMode) {
+        const res = await analyzeDonationImage(imageUri, imageBase64 ?? undefined);
+        rememberAnalysisDuration(Date.now() - startedAt);
+        setAnalysisResult(imageUri, res);
+        setStep('pick');
+        setImageUri(null);
+        setImageBase64(null);
+        router.push('/(tabs)/donate/recommendations' as never);
+        return;
+      }
+
       const res = await analyzeImage(imageUri, imageBase64 ?? undefined);
       rememberAnalysisDuration(Date.now() - startedAt);
+
+      if (isCompletionMode) {
+        const pantryId = Number(id);
+        if (Number.isFinite(pantryId)) {
+          replaceInventoryForPantry(
+            pantryId,
+            res.categories.map((category) => ({
+              category: category.name,
+              items: category.items,
+            }))
+          );
+          updatePantryTimestamp(pantryId, res.fullnessPercent);
+          invalidate();
+        }
+
+        const updatedUser = addScore(DONATION_COMPLETION_POINTS);
+        setCompletionPhotoUri(imageUri);
+        if (Platform.OS !== 'web') Vibration.vibrate(80);
+        router.replace({
+          pathname: '/(tabs)/donate/thanks',
+          params: {
+            pantry: pantry ?? '',
+            points: String(DONATION_COMPLETION_POINTS),
+            total: updatedUser?.score !== undefined ? String(updatedUser.score) : '',
+            photoUri: imageUri,
+          },
+        } as never);
+        return;
+      }
+
       setResult(res);
       setStep('review');
     } catch {
@@ -458,6 +554,32 @@ export default function UploadScreen() {
       setStep('preview');
     }
   }
+
+  useEffect(() => {
+    if (activeFlowKeyRef.current === flowKey) return;
+    activeFlowKeyRef.current = flowKey;
+    autoLaunchRef.current = false;
+    setStep('pick');
+    setImageUri(null);
+    setImageBase64(null);
+    setResult(null);
+    setSelectedPantryId(null);
+    setScoreAwarded(0);
+    scoreAnim.setValue(0);
+    celebrationAnim.setValue(0);
+  }, [celebrationAnim, flowKey, scoreAnim]);
+
+  useEffect(() => {
+    if (autoLaunchRef.current || step !== 'pick') return;
+    if (source !== 'take' && source !== 'upload') return;
+
+    autoLaunchRef.current = true;
+    if (source === 'take') {
+      void takePhoto();
+    } else {
+      void pickFromLibrary();
+    }
+  }, [source, step]);
 
   function save() {
     if (!result || !selectedPantryId) {
@@ -548,15 +670,19 @@ export default function UploadScreen() {
     <SafeAreaView style={styles.safe}>
       <ConfettiBurst active={step === 'done'} />
       {step === 'analyzing' && (
-        <AnalysisOverlay imageUri={imageUri} estimatedMs={analysisEstimateMs} />
+        <AnalysisOverlay
+          imageUri={imageUri}
+          estimatedMs={analysisEstimateMs}
+          title={isDonationMode ? 'Analyzing your donation' : 'Analyzing pantry stock'}
+        />
       )}
 
       <View style={styles.header}>
         <View>
-          <Text style={styles.eyebrow}>Restock the network</Text>
-          <Text style={styles.title}>Upload Stock</Text>
+          <Text style={styles.eyebrow}>{copy.eyebrow}</Text>
+          <Text style={styles.title}>{copy.title}</Text>
           <Text style={styles.accountHint}>
-            {currentUser ? `Signed in as ${currentUser.name} - ${currentUser.score} pts` : 'Guest mode - sign in to earn score'}
+            {copy.accountHint}
           </Text>
         </View>
         {step !== 'pick' && (
@@ -573,9 +699,9 @@ export default function UploadScreen() {
             <View style={styles.pickIllustration}>
               <Ionicons name="camera" size={64} color={colors.primary} />
             </View>
-            <Text style={styles.pickTitle}>Photograph Pantry Stock</Text>
+            <Text style={styles.pickTitle}>{copy.pickTitle}</Text>
             <Text style={styles.pickSubtitle}>
-              Take or upload a shelf photo. Gemma4 identifies the available food items and organizes the stock list.
+              {copy.pickSubtitle}
             </Text>
             <Pressable style={styles.primaryBtn} onPress={takePhoto}>
               <Ionicons name="camera" size={20} color={colors.surface} />
@@ -583,7 +709,7 @@ export default function UploadScreen() {
             </Pressable>
             <Pressable style={styles.secondaryBtn} onPress={pickFromLibrary}>
               <Ionicons name="images-outline" size={20} color={colors.primary} />
-              <Text style={styles.secondaryBtnText}>Choose from Library</Text>
+              <Text style={styles.secondaryBtnText}>Upload Photo</Text>
             </Pressable>
           </View>
         )}
@@ -592,7 +718,7 @@ export default function UploadScreen() {
           <View style={styles.previewContainer}>
             <Image source={{ uri: imageUri }} style={styles.preview} resizeMode="cover" />
             <Text style={styles.previewCaption}>
-              Looks good? Tap below to analyze the pantry stock.
+              {copy.previewCaption}
             </Text>
             <Pressable
               style={[styles.primaryBtn, step === 'analyzing' && styles.disabledBtn]}
@@ -607,7 +733,7 @@ export default function UploadScreen() {
           </View>
         )}
 
-        {step === 'review' && result && (
+        {isInventoryMode && step === 'review' && result && (
           <View style={styles.reviewContainer}>
             {imageUri && (
               <Image source={{ uri: imageUri }} style={styles.previewSmall} resizeMode="cover" />
@@ -1007,4 +1133,3 @@ const styles = StyleSheet.create({
     lineHeight: 22, marginBottom: spacing.xl, paddingHorizontal: spacing.md,
   },
 });
-

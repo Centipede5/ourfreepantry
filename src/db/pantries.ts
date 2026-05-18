@@ -1,5 +1,5 @@
 import { getDb } from './client';
-import type { Pantry } from '../types/pantry';
+import type { Pantry, PantryHoursType } from '../types/pantry';
 
 interface RawPantry {
   id: number;
@@ -10,6 +10,7 @@ interface RawPantry {
   description: string;
   lastUpdated: string;
   fullnessPercent: number;
+  hoursType: PantryHoursType;
 }
 
 export function getAllPantries(search?: string): Pantry[] {
@@ -43,13 +44,14 @@ export function insertPantry(
   address: string,
   lat: number,
   lng: number,
-  description: string
+  description: string,
+  hoursType: PantryHoursType = 'location_dependant_hours'
 ): number {
   const db = getDb();
   const result = db.runSync(
-    `INSERT INTO pantries (name, address, lat, lng, description, lastUpdated)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [name, address, lat, lng, description, new Date().toISOString()]
+    `INSERT INTO pantries (name, address, lat, lng, description, lastUpdated, hoursType)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [name, address, lat, lng, description, new Date().toISOString(), hoursType]
   );
   return result.lastInsertRowId;
 }

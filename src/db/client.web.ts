@@ -2,6 +2,7 @@
 // dev server doesn't set). This module provides the same interface via an
 // in-memory store that Metro automatically resolves on web builds.
 import { PANTRY_SEED_DATA } from './pantrySeedData';
+import { inferPantryHoursType } from '../utils/pantryHours';
 
 interface Row { [key: string]: unknown }
 
@@ -35,6 +36,7 @@ const SEED_PANTRIES = [
     description: 'Township-run pantry open Tue & Thu 10am–1pm. No residency requirement.',
     lastUpdated: new Date(Date.now() - 2 * 3600_000).toISOString(),
     fullnessPercent: 68,
+    hoursType: 'location_dependant_hours',
     inventory: [
       { category: 'Grains', items: ['White Rice (5lb)', 'Egg Noodles', 'Rolled Oats', 'Cornmeal', 'Bread Flour'] },
       { category: 'Canned Goods', items: ['Chickpeas', 'Diced Tomatoes', 'Cream of Mushroom Soup', 'Black Beans', 'Corn'] },
@@ -48,6 +50,7 @@ const SEED_PANTRIES = [
     description: 'SHARE distribution site. Monthly pickup, pre-registration encouraged.',
     lastUpdated: new Date(Date.now() - 6 * 3600_000).toISOString(),
     fullnessPercent: 54,
+    hoursType: 'location_dependant_hours',
     inventory: [
       { category: 'Dairy', items: ['Whole Milk (half gallon)', 'Shredded Mozzarella', 'Greek Yogurt (6oz)', 'Butter (1lb)'] },
       { category: 'Protein', items: ['Peanut Butter (16oz)', 'Canned Tuna (5oz)', 'Canned Chicken', 'Eggs (dozen)'] },
@@ -61,6 +64,7 @@ const SEED_PANTRIES = [
     description: 'Community free fridge. Open 24/7 — take what you need, leave what you can.',
     lastUpdated: new Date(Date.now() - 45 * 60_000).toISOString(),
     fullnessPercent: 82,
+    hoursType: 'always_open',
     inventory: [
       { category: 'Prepared Meals', items: ['Chicken and Rice', 'Lentil Soup', 'Mac & Cheese', 'Vegetable Stew'] },
       { category: 'Produce', items: ['Spinach', 'Bell Peppers', 'Zucchini', 'Cherry Tomatoes', 'Avocados'] },
@@ -74,6 +78,7 @@ const SEED_PANTRIES = [
     description: 'Open to neighbors and students. Wednesdays 12pm–4pm during the school year.',
     lastUpdated: new Date(Date.now() - 20 * 3600_000).toISOString(),
     fullnessPercent: 61,
+    hoursType: 'location_dependant_hours',
     inventory: [
       { category: 'Bread & Bakery', items: ['Whole Wheat Bread', 'Flour Tortillas (10-pack)', 'Bagels (6-pack)', 'English Muffins'] },
       { category: 'Grains', items: ['Brown Rice (2lb)', 'Penne Pasta', 'Quinoa', 'Oatmeal Packets'] },
@@ -87,6 +92,7 @@ const SEED_PANTRIES = [
     description: 'Volunteer-run weekly distribution every Saturday 9am–12pm. Spanish and Vietnamese spoken.',
     lastUpdated: new Date(Date.now() - 3 * 3600_000).toISOString(),
     fullnessPercent: 37,
+    hoursType: 'location_dependant_hours',
     inventory: [
       { category: 'Baby & Kids', items: ['Formula Stage 1', 'Gerber Fruit Pouches', 'Diapers (Size 3)', 'Baby Wipes'] },
       { category: 'Frozen', items: ['Mixed Vegetables (1lb)', 'Chicken Thighs', 'Fish Fillets', 'Edamame'] },
@@ -100,6 +106,7 @@ const SEED_PANTRIES = [
     description: 'Faith-based pantry open Mon, Wed, Fri 9am–11am. All are welcome.',
     lastUpdated: new Date(Date.now() - 1.5 * 3600_000).toISOString(),
     fullnessPercent: 76,
+    hoursType: 'location_dependant_hours',
     inventory: [
       { category: 'Dairy', items: ['2% Milk (1 gallon)', 'Cream Cheese (8oz)', 'Sour Cream', 'Cheddar Slices'] },
       { category: 'Protein', items: ['Canned Salmon', 'Peanut Butter', 'Dried Lentils (1lb)', 'Black Bean Cans'] },
@@ -113,6 +120,7 @@ const SEED_PANTRIES = [
     description: 'Small but well-stocked. Open Saturdays 10am–1pm. Accepts walk-ins.',
     lastUpdated: new Date(Date.now() - 12 * 3600_000).toISOString(),
     fullnessPercent: 49,
+    hoursType: 'location_dependant_hours',
     inventory: [
       { category: 'Grains', items: ['Long Grain White Rice', 'Spaghetti', 'Cornbread Mix', 'Cream of Wheat'] },
       { category: 'Snacks', items: ['Peanut Butter Crackers', 'Fruit Cups', 'Popcorn', 'Rice Cakes', 'Graham Crackers'] },
@@ -136,6 +144,7 @@ function loadSeed() {
       description: p.description,
       lastUpdated: new Date().toISOString(),
       fullnessPercent: p.fullnessPercent,
+      hoursType: p.hoursType ?? inferPantryHoursType(p),
     });
     for (const inv of p.inventory) {
       inventory.push({ id: nextInventoryId++, pantry_id: id, category: inv.category, items: JSON.stringify(inv.items), captured_at: capturedAt });
@@ -262,9 +271,20 @@ function execMutation(sql: string, params: unknown[] = []): number {
       lng: params[3],
       description: params[4],
       lastUpdated: params[5],
-      fullnessPercent: 50,
+      fullnessPercent: params.length >= 8 ? params[6] : 50,
+      hoursType: params.length >= 8
+        ? params[7]
+        : params.length >= 7
+          ? params[6]
+          : 'location_dependant_hours',
     });
     return id;
+  }
+
+  if (/UPDATE pantries SET hoursType = \? WHERE id = \?/i.test(s)) {
+    const row = pantries.find((p) => p.id === params[1]);
+    if (row) row.hoursType = params[0];
+    return 0;
   }
 
   if (/INSERT INTO inventory/i.test(s)) {

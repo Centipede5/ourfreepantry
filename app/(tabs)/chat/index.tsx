@@ -17,6 +17,7 @@ import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useChatStore } from '../../../src/store/chatStore';
 import { sendMessage } from '../../../src/services/aiChatMock';
 import ChatBubble from '../../../src/components/ChatBubble';
+import ToolCallBubble from '../../../src/components/ToolCallBubble';
 import { useLocation } from '../../../src/hooks/useLocation';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { ChatMessage } from '../../../src/types/chat';
@@ -29,14 +30,13 @@ export function FoodAssistantChat() {
   const [dietChoice, setDietChoice] = useState(DIET_OPTIONS[0]);
   const [allergyChoice, setAllergyChoice] = useState(ALLERGY_OPTIONS[0]);
   const [openDropdown, setOpenDropdown] = useState<'diet' | 'allergy' | null>(null);
-  const { messages, isThinking, appendMessage, updateMessage, setThinking, clearMessages } = useChatStore();
+  const { messages, isThinking, appendMessage, updateMessage, completeToolCall, setThinking, clearMessages } = useChatStore();
   const { coords } = useLocation();
   const tabBarHeight = useBottomTabBarHeight();
   const listRef = useRef<FlatList>(null);
-  const visibleMessages = messages.filter((m) => !m.toolCalls?.length);
   const displayedMessages: ChatMessage[] = isThinking
     ? [
-        ...visibleMessages,
+        ...messages,
         {
           id: 'assistant-loading',
           role: 'thinking',
@@ -44,7 +44,7 @@ export function FoodAssistantChat() {
           timestamp: Date.now(),
         },
       ]
-    : visibleMessages;
+    : messages;
 
   const dietPrompt = `Find me ${dietChoice} food near me`;
   const allergyPrompt = `I have a ${allergyChoice} allergy, help me find food near me`;
@@ -76,8 +76,14 @@ export function FoodAssistantChat() {
           setThinking(true);
           setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
         },
-        onToolStart: () => {},
-        onToolDone: () => {},
+        onToolStart: (msg) => {
+          appendMessage(msg);
+          setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
+        },
+        onToolDone: (msgId, result) => {
+          completeToolCall(msgId, result);
+          setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
+        },
         onReplyStart: (msg) => {
           appendMessage(msg);
           setThinking(false);
@@ -105,6 +111,15 @@ export function FoodAssistantChat() {
   }
 
   function renderItem({ item }: { item: ChatMessage }) {
+    if (item.toolCalls?.length) {
+      return (
+        <>
+          {item.toolCalls.map((toolCall) => (
+            <ToolCallBubble key={toolCall.id} toolCall={toolCall} />
+          ))}
+        </>
+      );
+    }
     return <ChatBubble message={item} />;
   }
 

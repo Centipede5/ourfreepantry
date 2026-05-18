@@ -13,7 +13,9 @@ export const CREATE_PANTRIES_TABLE = `
     lng         REAL NOT NULL DEFAULT 0,
     description TEXT NOT NULL DEFAULT '',
     lastUpdated TEXT NOT NULL DEFAULT '',
-    fullnessPercent INTEGER NOT NULL DEFAULT 50
+    fullnessPercent INTEGER NOT NULL DEFAULT 50,
+    hoursType TEXT NOT NULL DEFAULT 'location_dependant_hours'
+      CHECK (hoursType IN ('always_open', 'location_dependant_hours'))
   );
 `;
 

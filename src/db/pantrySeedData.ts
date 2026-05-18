@@ -1,3 +1,5 @@
+import type { PantryHoursType } from '../types/pantry';
+
 export interface PantrySeedEntry {
   name: string;
   address: string;
@@ -5,6 +7,7 @@ export interface PantrySeedEntry {
   lng: number;
   description: string;
   fullnessPercent: number;
+  hoursType?: PantryHoursType;
   inventory: { category: string; items: string[] }[];
 }
 

@@ -9,71 +9,265 @@ Starting Metro Bundler
 warning: Bundler cache is empty, rebuilding (this may take a minute)
 Waiting on http://localhost:8081
 Logs for your project will appear below.
-Web node_modules\expo-router\entry.js ▓▓▓▓▓▓░░░░░░░░░░ 39.1% (24/43)
-Web node_modules\expo-router\entry.js ▓▓▓▓▓▓▓░░░░░░░░░ 49.6% (120/248)
-Web node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓░░░░░░░░ 51.3% (454/634)
-Web node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░ 83.4% (778/852)
-Web Bundled 13236ms node_modules\expo-router\entry.js (1003 modules)
- LOG  [web] Logs will appear in the browser console
 Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Web Bundled 204ms node_modules\expo-router\entry.js (1 module)
+Web node_modules\expo-router\entry.js ▓▓▓▓▓▓░░░░░░░░░░ 39.1% ( 73/148)
+Web node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓░░░░░░░░ 51.8% (265/422)
+Web node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓░░░░░░ 64.4% (523/653)
+Web node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░ 85.6% (790/854)
+Web Bundled 18709ms node_modules\expo-router\entry.js (1003 modules)
+Web Bundled 1155ms node_modules\expo-router\entry.js (1 module)
  LOG  [web] Logs will appear in the browser console
-Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Web Bundled 31ms node_modules\expo-router\entry.js (1 module)
  LOG  [web] Logs will appear in the browser console
 Android node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Android node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  1.0% (1/1)
-Android node_modules\expo-router\entry.js ▓▓░░░░░░░░░░░░░░ 13.2% (12/33)
-Android node_modules\expo-router\entry.js ▓▓░░░░░░░░░░░░░░ 13.2% ( 48/207)
-Android node_modules\expo-router\entry.js ▓▓░░░░░░░░░░░░░░ 13.2% ( 66/241)
-Android node_modules\expo-router\entry.js ▓▓░░░░░░░░░░░░░░ 13.2% (101/279)
-Android node_modules\expo-router\entry.js ▓▓░░░░░░░░░░░░░░ 17.4% (138/350)
-Android node_modules\expo-router\entry.js ▓▓░░░░░░░░░░░░░░ 17.4% (179/430)
-Android node_modules\expo-router\entry.js ▓▓▓░░░░░░░░░░░░░ 21.8% (222/476)
-Android node_modules\expo-router\entry.js ▓▓▓▓░░░░░░░░░░░░ 26.2% (288/563)
-Android node_modules\expo-router\entry.js ▓▓▓▓░░░░░░░░░░░░ 29.8% (336/639)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓░░░░░░░░░░░ 33.8% (383/659)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓░░░░░░░░░░░ 34.9% (419/733)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓░░░░░░░░░░░ 34.9% (438/741)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓░░░░░░░░░░░ 36.1% (461/767)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓░░░░░░░░░░ 40.5% (497/781)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓░░░░░░░░░ 46.3% (540/794)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓░░░░░░░░ 51.5% (587/825)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓░░░░░░░░ 52.7% (630/868)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓░░░░░░░░ 55.3% (677/910)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓░░░░░░░ 56.8% (718/968)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓░░░░░░░ 58.5% ( 766/1002)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓░░░░░░░ 61.8% ( 810/1030)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓░░░░░░ 67.4% ( 858/1045)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 72.1% ( 905/1066)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓▓░░░░ 79.0% ( 954/1073)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░ 82.6% ( 996/1122)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░ 85.7% (1068/1154)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░ 89.9% (1134/1211)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░ 89.9% (1206/1314)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░ 92.4% (1284/1336)
-Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 99.7% (1338/1340)
-Android Bundled 115489ms node_modules\expo-router\entry.js (1340 modules)
-Android node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Android Bundled 39ms node_modules\expo-router\entry.js (1 module)
-Android node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Android Bundled 58ms node_modules\expo-router\entry.js (1 module)
-Android node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Android Bundled 46ms node_modules\expo-router\entry.js (1 module)
+Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓░░░░░░░░ 51.0% (299/571)
+Android node_modules\expo-router\entry.js ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░ 81.5% ( 974/1079)
+Android Bundled 9507ms node_modules\expo-router\entry.js (1340 modules)
+ ERROR  [Error: Uncaught (in promise, id: 0) Error: Current location is unavailable. Make sure that location services are enabled] 
+
+Call Stack
+  construct (<native>)
+  apply (<native>)
+  _construct (node_modules\@babel\runtime\helpers\construct.js)
+  Wrapper (node_modules\@babel\runtime\helpers\wrapNativeSuper.js)
+  construct (<native>)
+  _callSuper (node_modules\@babel\runtime\helpers\callSuper.js)
+  constructor (node_modules\expo-modules-core\src\errors\CodedError.ts)
+ ERROR  SyntaxError: C:\Users\calvi\Documents\GitHub\freefoodnearme\src\components\ToolCallBubble.tsx: Unexpected token (64:8)
+
+  62 |   },
+  63 | });
+> 64 |         )}
+     |         ^
+  65 |       </Pressable>
+  66 |
+  67 |       {expanded && isDone && toolCall.result !== undefined && (
+    at constructor (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:365:19)
+    at TypeScriptParserMixin.raise (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:6599:19)
+    at TypeScriptParserMixin.unexpected (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:6619:16)
+    at TypeScriptParserMixin.parseExprAtom (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:11442:22)
+    at TypeScriptParserMixin.parseExprAtom (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:4764:20)
+    at TypeScriptParserMixin.parseExprSubscripts (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:11081:23)
+    at TypeScriptParserMixin.parseUpdate (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:11066:21)
+    at TypeScriptParserMixin.parseMaybeUnary (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:11046:23)
+    at TypeScriptParserMixin.parseMaybeUnary (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:9837:18)
+    at TypeScriptParserMixin.parseMaybeUnaryOrPrivate (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10899:61)
+    at TypeScriptParserMixin.parseExprOps (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10904:23)
+    at TypeScriptParserMixin.parseMaybeConditional (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10881:23)
+    at TypeScriptParserMixin.parseMaybeAssign (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10831:21)
+    at TypeScriptParserMixin.parseMaybeAssign (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:9786:20)
+    at TypeScriptParserMixin.parseExpressionBase (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10784:23)
+    at C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10780:39
+    at TypeScriptParserMixin.allowInAnd (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12421:16)
+    at TypeScriptParserMixin.parseExpression (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10780:17)
+    at TypeScriptParserMixin.parseStatementContent (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12895:23)
+    at TypeScriptParserMixin.parseStatementContent (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:9508:18)
+    at TypeScriptParserMixin.parseStatementLike (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12767:17)
+    at TypeScriptParserMixin.parseModuleItem (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12744:17)
+    at TypeScriptParserMixin.parseBlockOrModuleBlockBody (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:13316:36)
+    at TypeScriptParserMixin.parseBlockBody (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:13309:10)
+    at TypeScriptParserMixin.parseProgram (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12622:10)
+    at TypeScriptParserMixin.parseTopLevel (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12612:25)
+    at TypeScriptParserMixin.parse (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:14488:25)
+    at TypeScriptParserMixin.parse (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10126:18)
+    at parse (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:14501:26)
+    at parser (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\parser\index.js:41:34)
+    at parser.next (<anonymous>)
+    at normalizeFile (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\transformation\normalize-file.js:64:37)
+    at normalizeFile.next (<anonymous>)
+    at run (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\transformation\index.js:22:50)
+    at run.next (<anonymous>)
+    at transform (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\transform.js:22:33)
+    at transform.next (<anonymous>)
+    at evaluateSync (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\gensync\index.js:251:28)
+    at sync (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\gensync\index.js:89:14)
+    at stopHiding - secret - don't use this - v1 (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\errors\rewrite-stack-trace.js:47:12)
+    at Object.transformSync (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\transform.js:40:76)
+    at parseWithBabel (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\transformSync.js:75:18)
+    at transformSync (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\transformSync.js:54:16)
+    at Object.transform (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\babel-transformer.js:127:58)
+    at transformJSWithBabel (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\transform-worker\metro-transform-worker.js:468:47)
+    at Object.transform (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\transform-worker\metro-transform-worker.js:583:12)
+    at Object.transform (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\transform-worker\transform-worker.js:178:19)
+    at transformFile (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\metro\src\DeltaBundler\Worker.flow.js:67:36)
+    at Object.transform (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\metro\src\DeltaBundler\Worker.flow.js:42:10)
+    at execFunction (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\jest-worker\build\workers\processChild.js:149:17)
+ ERROR  SyntaxError: C:\Users\calvi\Documents\GitHub\freefoodnearme\src\components\ToolCallBubble.tsx: Unexpected token (64:8)
+
+  62 |   },
+  63 | });
+> 64 |         )}
+     |         ^
+  65 |       </Pressable>
+  66 |
+  67 |       {expanded && isDone && toolCall.result !== undefined && (
+    at constructor (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:365:19)
+    at TypeScriptParserMixin.raise (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:6599:19)
+    at TypeScriptParserMixin.unexpected (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:6619:16)
+    at TypeScriptParserMixin.parseExprAtom (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:11442:22)
+    at TypeScriptParserMixin.parseExprAtom (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:4764:20)
+    at TypeScriptParserMixin.parseExprSubscripts (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:11081:23)
+    at TypeScriptParserMixin.parseUpdate (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:11066:21)
+    at TypeScriptParserMixin.parseMaybeUnary (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:11046:23)
+    at TypeScriptParserMixin.parseMaybeUnary (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:9837:18)
+    at TypeScriptParserMixin.parseMaybeUnaryOrPrivate (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10899:61)
+    at TypeScriptParserMixin.parseExprOps (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10904:23)
+    at TypeScriptParserMixin.parseMaybeConditional (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10881:23)
+    at TypeScriptParserMixin.parseMaybeAssign (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10831:21)
+    at TypeScriptParserMixin.parseMaybeAssign (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:9786:20)
+    at TypeScriptParserMixin.parseExpressionBase (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10784:23)
+    at C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10780:39
+    at TypeScriptParserMixin.allowInAnd (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12421:16)
+    at TypeScriptParserMixin.parseExpression (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10780:17)
+    at TypeScriptParserMixin.parseStatementContent (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12895:23)
+    at TypeScriptParserMixin.parseStatementContent (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:9508:18)
+    at TypeScriptParserMixin.parseStatementLike (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12767:17)
+    at TypeScriptParserMixin.parseModuleItem (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12744:17)
+    at TypeScriptParserMixin.parseBlockOrModuleBlockBody (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:13316:36)
+    at TypeScriptParserMixin.parseBlockBody (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:13309:10)
+    at TypeScriptParserMixin.parseProgram (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12622:10)
+    at TypeScriptParserMixin.parseTopLevel (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:12612:25)
+    at TypeScriptParserMixin.parse (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:14488:25)
+    at TypeScriptParserMixin.parse (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:10126:18)
+    at parse (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\parser\lib\index.js:14501:26)
+    at parser (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\parser\index.js:41:34)
+    at parser.next (<anonymous>)
+    at normalizeFile (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\transformation\normalize-file.js:64:37)
+    at normalizeFile.next (<anonymous>)
+    at run (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\transformation\index.js:22:50)
+    at run.next (<anonymous>)
+    at transform (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\transform.js:22:33)
+    at transform.next (<anonymous>)
+    at evaluateSync (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\gensync\index.js:251:28)
+    at sync (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\gensync\index.js:89:14)
+    at stopHiding - secret - don't use this - v1 (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\errors\rewrite-stack-trace.js:47:12)
+    at Object.transformSync (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@babel\core\lib\transform.js:40:76)
+    at parseWithBabel (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\transformSync.js:75:18)
+    at transformSync (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\transformSync.js:54:16)
+    at Object.transform (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\babel-transformer.js:127:58)
+    at transformJSWithBabel (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\transform-worker\metro-transform-worker.js:468:47)
+    at Object.transform (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\transform-worker\metro-transform-worker.js:583:12)
+    at Object.transform (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\@expo\metro-config\build\transform-worker\transform-worker.js:178:19)
+    at transformFile (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\metro\src\DeltaBundler\Worker.flow.js:67:36)
+    at Object.transform (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\metro\src\DeltaBundler\Worker.flow.js:42:10)
+    at execFunction (C:\Users\calvi\Documents\GitHub\freefoodnearme\node_modules\jest-worker\build\workers\processChild.js:149:17)
+Unable to resolve "../../../src/components/ToolCallBubble" from "app\(tabs)\chat\index.tsx"
+[0m [90m 18 |[39m [36mimport[39m { sendMessage } [36mfrom[39m [32m'../../../src/services/aiChatMock'[39m[33m;[39m
+ [90m 19 |[39m [36mimport[39m [33mChatBubble[39m [36mfrom[39m [32m'../../../src/components/ChatBubble'[39m[33m;[39m
+[31m[1m>[22m[39m[90m 20 |[39m [36mimport[39m [33mToolCallBubble[39m [36mfrom[39m [32m'../../../src/components/ToolCallBubble'[39m[33m;[39m
+ [90m    |[39m                             [31m[1m^[22m[39m
+ [90m 21 |[39m [36mimport[39m { useLocation } [36mfrom[39m [32m'../../../src/hooks/useLocation'[39m[33m;[39m
+ [90m 22 |[39m [36mimport[39m { colors[33m,[39m spacing[33m,[39m radii[33m,[39m fontSize[33m,[39m fontWeight[33m,[39m shadows } [36mfrom[39m [32m'../../../src/theme'[39m[33m;[39m
+ [90m 23 |[39m [36mimport[39m type { [33mChatMessage[39m } [36mfrom[39m [32m'../../../src/types/chat'[39m[33m;[39m[0m
+
+Import stack:
+
+ app\(tabs)\chat\index.tsx
+ | import "../../../src/components/ToolCallBubble"
+
+ app\(tabs)\discovery\index.tsx
+ | import "../chat"
+
+ app (require.context)
+
+Unable to resolve "../../../src/components/ToolCallBubble" from "app\(tabs)\chat\index.tsx"
+[0m [90m 18 |[39m [36mimport[39m { sendMessage } [36mfrom[39m [32m'../../../src/services/aiChatMock'[39m[33m;[39m
+ [90m 19 |[39m [36mimport[39m [33mChatBubble[39m [36mfrom[39m [32m'../../../src/components/ChatBubble'[39m[33m;[39m
+[31m[1m>[22m[39m[90m 20 |[39m [36mimport[39m [33mToolCallBubble[39m [36mfrom[39m [32m'../../../src/components/ToolCallBubble'[39m[33m;[39m
+ [90m    |[39m                             [31m[1m^[22m[39m
+ [90m 21 |[39m [36mimport[39m { useLocation } [36mfrom[39m [32m'../../../src/hooks/useLocation'[39m[33m;[39m
+ [90m 22 |[39m [36mimport[39m { colors[33m,[39m spacing[33m,[39m radii[33m,[39m fontSize[33m,[39m fontWeight[33m,[39m shadows } [36mfrom[39m [32m'../../../src/theme'[39m[33m;[39m
+ [90m 23 |[39m [36mimport[39m type { [33mChatMessage[39m } [36mfrom[39m [32m'../../../src/types/chat'[39m[33m;[39m[0m
+
+Import stack:
+
+ app\(tabs)\chat\index.tsx
+ | import "../../../src/components/ToolCallBubble"
+
+ app\(tabs)\discovery\index.tsx
+ | import "../chat"
+
+ app (require.context)
+
 Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Web Bundled 44ms node_modules\expo-router\entry.js (1 module)
+Web Bundled 86ms node_modules\expo-router\entry.js (1 module)
  LOG  [web] Logs will appear in the browser console
 Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Web Bundled 36ms node_modules\expo-router\entry.js (1 module)
+Web Bundled 102ms node_modules\expo-router\entry.js (1 module)
  LOG  [web] Logs will appear in the browser console
 Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Web Bundled 40ms node_modules\expo-router\entry.js (1 module)
+Web Bundled 39ms node_modules\expo-router\entry.js (1 module)
  LOG  [web] Logs will appear in the browser console
 Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 57ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 71ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 45ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 60ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 45ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 67ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web Bundled 55ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 33ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
 Web Bundled 61ms node_modules\expo-router\entry.js (1 module)
  LOG  [web] Logs will appear in the browser console
 Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Web Bundled 58ms node_modules\expo-router\entry.js (1 module)
+Web Bundled 37ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
 Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
-Web Bundled 86ms node_modules\expo-router\entry.js (1 module)
+Web Bundled 27ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 53ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 56ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 64ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 84ms node_modules\expo-router\entry.js (1 module)
+Web Bundled 239ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+ LOG  [web] Logs will appear in the browser console
+Android Bundled 768ms node_modules\expo-router\entry.js (1 module)
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 55ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 102ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 66ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 47ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 54ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 67ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 51ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 72ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Android Bundled 758ms node_modules\expo-router\entry.js (1 module)
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 55ms node_modules\expo-router\entry.js (1 module)
  LOG  [web] Logs will appear in the browser console
