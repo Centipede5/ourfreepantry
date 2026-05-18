@@ -8,6 +8,7 @@ import {
   orderBy,
   query,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../firebase/client';
 import type { Pantry, PantryHoursType } from '../types/pantry';
@@ -37,7 +38,16 @@ interface PantryDoc {
   createdAt?: string;
   updatedAt?: string;
   searchKeywords?: string[];
+  source?: string;
+  sourceId?: string;
+  sourceType?: string;
+  sourceEmail?: string;
+  sourceContact?: string;
+  sourceShippingAddress?: string;
+  dedupeKey?: string;
 }
+
+const KM_PER_LAT_DEGREE = 111.32;
 
 export function buildPantrySearchKeywords(input: Pick<PantryDoc, 'name' | 'address' | 'description'>): string[] {
   const text = `${input.name} ${input.address} ${input.description}`.toLowerCase();
@@ -104,6 +114,54 @@ async function getServerPantries(): Promise<Pantry[]> {
   return snap.docs.map((row) => toPantry(row.id, row.data() as PantryDoc));
 }
 
+function distanceKm(fromLat: number, fromLng: number, toLat: number, toLng: number): number {
+  const radiusKm = 6371;
+  const dLat = ((toLat - fromLat) * Math.PI) / 180;
+  const dLng = ((toLng - fromLng) * Math.PI) / 180;
+  const startLat = (fromLat * Math.PI) / 180;
+  const endLat = (toLat * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(startLat) * Math.cos(endLat) * Math.sin(dLng / 2) ** 2;
+  return radiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function nearbyRows(rows: Pantry[], lat: number, lng: number, radiusKm: number, resultLimit?: number): Pantry[] {
+  return rows
+    .map((pantry) => ({ ...pantry, distance: distanceKm(lat, lng, pantry.lat, pantry.lng) }))
+    .filter((pantry) => pantry.distance !== undefined && pantry.distance <= radiusKm)
+    .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
+    .slice(0, resultLimit ?? rows.length);
+}
+
+async function getServerPantriesNear(
+  lat: number,
+  lng: number,
+  radiusKm: number,
+  resultLimit?: number
+): Promise<Pantry[]> {
+  const latDelta = radiusKm / KM_PER_LAT_DEGREE;
+  const cosLat = Math.max(Math.cos((lat * Math.PI) / 180), 0.01);
+  const lngDelta = radiusKm / (KM_PER_LAT_DEGREE * cosLat);
+  const snap = await getDocs(
+    query(
+      collection(getFirebaseDb(), 'pantries'),
+      where('lat', '>=', lat - latDelta),
+      where('lat', '<=', lat + latDelta),
+      orderBy('lat')
+    )
+  );
+  return nearbyRows(
+    snap.docs
+      .map((row) => toPantry(row.id, row.data() as PantryDoc))
+      .filter((pantry) => Math.abs(pantry.lng - lng) <= lngDelta),
+    lat,
+    lng,
+    radiusKm,
+    resultLimit
+  );
+}
+
 export async function getAllPantriesWithSource(search?: string): Promise<ReadWithSource<Pantry[]>> {
   try {
     const rows = await getServerPantries();
@@ -139,6 +197,29 @@ export async function getAllPantries(search?: string): Promise<Pantry[]> {
   return (await getAllPantriesWithSource(search)).data;
 }
 
+export async function getPantriesNearWithSource(
+  lat: number,
+  lng: number,
+  radiusKm = 50,
+  resultLimit = 120
+): Promise<ReadWithSource<Pantry[]>> {
+  try {
+    return {
+      data: await getServerPantriesNear(lat, lng, radiusKm, resultLimit),
+      source: 'server',
+    };
+  } catch (error) {
+    const cached = await readCachedPantries();
+    if (!cached) throw error;
+    return {
+      data: nearbyRows(cached.rows, lat, lng, radiusKm, resultLimit),
+      source: 'cache',
+      cachedAt: cached.savedAt,
+      error,
+    };
+  }
+}
+
 export async function getPantryByIdWithSource(id: string): Promise<ReadWithSource<Pantry | null>> {
   try {
     const snap = await getDoc(doc(getFirebaseDb(), 'pantries', id));
@@ -157,10 +238,7 @@ export async function getPantryById(id: string): Promise<Pantry | null> {
 }
 
 export async function getPantriesNear(lat: number, lng: number, radiusKm = 20): Promise<Pantry[]> {
-  void lat;
-  void lng;
-  void radiusKm;
-  return getAllPantries();
+  return (await getPantriesNearWithSource(lat, lng, radiusKm)).data;
 }
 
 export async function insertPantry(

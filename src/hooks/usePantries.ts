@@ -1,10 +1,17 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getAllPantriesWithSource } from '../db/pantries';
+import { getAllPantriesWithSource, getPantriesNearWithSource } from '../db/pantries';
 import type { ReadSource } from '../db/pantryCache';
 import { usePantryStore } from '../store/pantryStore';
 import type { Pantry } from '../types/pantry';
 
-export function usePantries(search?: string) {
+interface UsePantriesOptions {
+  center?: { lat: number; lng: number };
+  radiusKm?: number;
+  limit?: number;
+  enabled?: boolean;
+}
+
+export function usePantries(search?: string, options: UsePantriesOptions = {}) {
   const [pantries, setPantries] = useState<Pantry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -18,9 +25,26 @@ export function usePantries(search?: string) {
 
   useEffect(() => {
     let cancelled = false;
+    if (options.enabled === false) {
+      setLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
     setLoading(true);
     setError(null);
-    getAllPantriesWithSource(search)
+    const trimmedSearch = search?.trim();
+    const request = !trimmedSearch && options.center
+      ? getPantriesNearWithSource(
+          options.center.lat,
+          options.center.lng,
+          options.radiusKm,
+          options.limit
+        )
+      : getAllPantriesWithSource(search);
+
+    request
       .then((result) => {
         if (!cancelled) {
           setPantries(result.data);
@@ -42,7 +66,15 @@ export function usePantries(search?: string) {
     return () => {
       cancelled = true;
     };
-  }, [search, globalVersion]);
+  }, [
+    search,
+    options.center?.lat,
+    options.center?.lng,
+    options.radiusKm,
+    options.limit,
+    options.enabled,
+    globalVersion,
+  ]);
 
   return { pantries, loading, error, source, cachedAt, isCacheFallback: source === 'cache', invalidate };
 }

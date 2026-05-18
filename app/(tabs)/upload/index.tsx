@@ -16,6 +16,7 @@ import CategoryBadge from '../../../src/components/CategoryBadge';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
 import { savePantryPhoto } from '../../../src/db/photos';
+import { useLocation } from '../../../src/hooks/useLocation';
 import { usePantries } from '../../../src/hooks/usePantries';
 import { usePhotoAnalysisLauncher } from '../../../src/hooks/usePhotoAnalysisLauncher';
 import { useAuthStore } from '../../../src/store/authStore';
@@ -24,6 +25,8 @@ import type { Gemma4Response } from '../../../src/types/gemma4';
 
 type Step = 'pick' | 'review' | 'done';
 const SCORE_PER_UPLOAD = 10;
+const UPLOAD_RADIUS_KM = 50;
+const UPLOAD_RESULT_LIMIT = 120;
 
 export default function UploadScreen() {
   const [step, setStep] = useState<Step>('pick');
@@ -31,7 +34,12 @@ export default function UploadScreen() {
   const [result, setResult] = useState<Gemma4Response | null>(null);
   const [selectedPantryId, setSelectedPantryId] = useState<string | null>(null);
   const [scoreAwarded, setScoreAwarded] = useState(0);
-  const { pantries, invalidate } = usePantries();
+  const { coords } = useLocation();
+  const { pantries, invalidate } = usePantries(undefined, {
+    center: coords,
+    radiusKm: UPLOAD_RADIUS_KM,
+    limit: UPLOAD_RESULT_LIMIT,
+  });
   const currentUser = useAuthStore((s) => s.currentUser);
   const addScore = useAuthStore((s) => s.addScore);
   const { launchAnalysis, analysisNode, isAnalyzing } = usePhotoAnalysisLauncher();

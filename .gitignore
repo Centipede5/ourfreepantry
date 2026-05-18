@@ -65,3 +65,4 @@ models/
 *.litertlm
 
 pantries.json
+import-manifests/

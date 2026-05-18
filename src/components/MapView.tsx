@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Pantry } from '../types/pantry';
+import type { MapViewport } from '../types/map';
 import { colors, fontSize, radii, shadows, spacing } from '../theme';
 import PantryFullnessMeter from './PantryFullnessMeter';
 import { pantryHoursLabel } from '../utils/pantryHours';
@@ -18,9 +19,12 @@ interface Props {
   pantries: Pantry[];
   centerLat?: number;
   centerLng?: number;
+  mapCenterLat?: number;
+  mapCenterLng?: number;
   pantryDetails?: Record<string, { categories: string[]; distanceKm?: number }>;
   markerColors?: Record<string, string>;
   onMarkerPress?: (pantry: Pantry) => void;
+  onViewportChange?: (viewport: MapViewport) => void;
   style?: object;
 }
 
@@ -37,6 +41,8 @@ interface MapCenter {
 const TILE_SIZE = 256;
 const MIN_ZOOM = 6;
 const MAX_ZOOM = 15;
+const MIN_VIEWPORT_RADIUS_KM = 25;
+const MAX_VIEWPORT_RADIUS_KM = 150;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -79,27 +85,74 @@ function formatDistance(km?: number): string | null {
   return `${miles.toFixed(1)} mi away`;
 }
 
+function distanceKm(fromLat: number, fromLng: number, toLat: number, toLng: number): number {
+  const radiusKm = 6371;
+  const dLat = ((toLat - fromLat) * Math.PI) / 180;
+  const dLng = ((toLng - fromLng) * Math.PI) / 180;
+  const startLat = (fromLat * Math.PI) / 180;
+  const endLat = (toLat * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(startLat) * Math.cos(endLat) * Math.sin(dLng / 2) ** 2;
+  return radiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 export default function MapView({
   pantries,
   centerLat = 40.0285,
   centerLng = -75.1639,
+  mapCenterLat,
+  mapCenterLng,
   pantryDetails = {},
   markerColors = {},
   onMarkerPress,
+  onViewportChange,
   style,
 }: Props) {
   const [layout, setLayout] = useState({ width: 0, height: 0 });
   const [zoom, setZoom] = useState(12);
-  const [center, setCenter] = useState<MapCenter>({ lat: centerLat, lng: centerLng });
+  const [center, setCenter] = useState<MapCenter>({
+    lat: mapCenterLat ?? centerLat,
+    lng: mapCenterLng ?? centerLng,
+  });
   const [selected, setSelected] = useState<Pantry | null>(null);
   const [drag, setDrag] = useState<Point>({ x: 0, y: 0 });
   const centerRef = useRef(center);
   const zoomRef = useRef(zoom);
   const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
 
+  function viewportRadiusKm(nextCenter: MapCenter, nextZoom: number, size = layout): number {
+    if (!size.width || !size.height) return 50;
+
+    const centerPoint = project(nextCenter.lat, nextCenter.lng, nextZoom);
+    const corners = [
+      { x: centerPoint.x - size.width / 2, y: centerPoint.y - size.height / 2 },
+      { x: centerPoint.x + size.width / 2, y: centerPoint.y - size.height / 2 },
+      { x: centerPoint.x - size.width / 2, y: centerPoint.y + size.height / 2 },
+      { x: centerPoint.x + size.width / 2, y: centerPoint.y + size.height / 2 },
+    ].map((point) => unproject(point, nextZoom));
+
+    const radius = Math.max(
+      ...corners.map((corner) => distanceKm(nextCenter.lat, nextCenter.lng, corner.lat, corner.lng))
+    );
+    return clamp(radius, MIN_VIEWPORT_RADIUS_KM, MAX_VIEWPORT_RADIUS_KM);
+  }
+
+  function emitViewport(nextCenter = centerRef.current, nextZoom = zoomRef.current, size = layout) {
+    onViewportChange?.({
+      centerLat: nextCenter.lat,
+      centerLng: nextCenter.lng,
+      zoom: nextZoom,
+      radiusKm: viewportRadiusKm(nextCenter, nextZoom, size),
+    });
+  }
+
   useEffect(() => {
-    setCenter({ lat: centerLat, lng: centerLng });
-  }, [centerLat, centerLng]);
+    const nextCenter = { lat: mapCenterLat ?? centerLat, lng: mapCenterLng ?? centerLng };
+    setCenter(nextCenter);
+    centerRef.current = nextCenter;
+    emitViewport(nextCenter, zoomRef.current);
+  }, [centerLat, centerLng, mapCenterLat, mapCenterLng]);
 
   useEffect(() => {
     centerRef.current = center;
@@ -141,6 +194,7 @@ export default function MapView({
               MIN_ZOOM,
               MAX_ZOOM
             );
+            zoomRef.current = nextZoom;
             setSelected(null);
             setDrag({ x: 0, y: 0 });
             setZoom(nextZoom);
@@ -150,8 +204,12 @@ export default function MapView({
           setDrag({ x: gesture.dx, y: gesture.dy });
         },
         onPanResponderRelease: (_, gesture) => {
+          const hadPinch = pinchRef.current !== null;
           pinchRef.current = null;
-          if (Math.abs(gesture.dx) < 1 && Math.abs(gesture.dy) < 1) return;
+          if (Math.abs(gesture.dx) < 1 && Math.abs(gesture.dy) < 1) {
+            if (hadPinch) emitViewport(centerRef.current, zoomRef.current);
+            return;
+          }
 
           const currentCenter = project(
             centerRef.current.lat,
@@ -168,14 +226,16 @@ export default function MapView({
 
           setSelected(null);
           setDrag({ x: 0, y: 0 });
+          centerRef.current = nextCenter;
           setCenter(nextCenter);
+          emitViewport(nextCenter, zoomRef.current);
         },
         onPanResponderTerminate: () => {
           pinchRef.current = null;
           setDrag({ x: 0, y: 0 });
         },
       }),
-    []
+    [layout, onViewportChange]
   );
 
   const viewport = useMemo(() => {
@@ -225,27 +285,29 @@ export default function MapView({
     });
   }, [layout.height, layout.width, pantries, viewport.left, viewport.top, zoom]);
 
-  useEffect(() => {
-    if (!layout.width || !layout.height || pantries.length === 0 || visiblePantries.length > 0) {
-      return;
-    }
-    setZoom((current) => (current > MIN_ZOOM ? current - 1 : current));
-  }, [layout.height, layout.width, pantries.length, visiblePantries.length]);
-
   function onLayout(event: LayoutChangeEvent) {
     const { width, height } = event.nativeEvent.layout;
-    setLayout({ width, height });
+    const nextLayout = { width, height };
+    setLayout(nextLayout);
+    emitViewport(centerRef.current, zoomRef.current, nextLayout);
   }
 
   function changeZoom(delta: number) {
-    setZoom((current) => clamp(current + delta, MIN_ZOOM, MAX_ZOOM));
+    const nextZoom = clamp(zoomRef.current + delta, MIN_ZOOM, MAX_ZOOM);
+    zoomRef.current = nextZoom;
+    setZoom(nextZoom);
     setSelected(null);
+    emitViewport(centerRef.current, nextZoom);
   }
 
   function recenter() {
-    setCenter({ lat: centerLat, lng: centerLng });
+    const nextCenter = { lat: centerLat, lng: centerLng };
+    centerRef.current = nextCenter;
+    zoomRef.current = 12;
+    setCenter(nextCenter);
     setZoom(12);
     setSelected(null);
+    emitViewport(nextCenter, 12);
   }
 
   const userPoint = layout.width && layout.height ? project(centerLat, centerLng, zoom) : null;
@@ -314,7 +376,7 @@ export default function MapView({
       </View>
 
       <View style={styles.countBadge}>
-        <Text style={styles.countText}>{visiblePantries.length} near you</Text>
+        <Text style={styles.countText}>{visiblePantries.length} in view</Text>
       </View>
 
       <View style={styles.zoomControls}>

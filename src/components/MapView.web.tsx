@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import type { Pantry } from '../types/pantry';
+import type { MapViewport } from '../types/map';
 import { colors, spacing, fontSize, radii } from '../theme';
 import { pantryHoursLabel } from '../utils/pantryHours';
 
@@ -8,9 +9,12 @@ interface Props {
   pantries: Pantry[];
   centerLat?: number;
   centerLng?: number;
+  mapCenterLat?: number;
+  mapCenterLng?: number;
   pantryDetails?: Record<string, { categories: string[]; distanceKm?: number }>;
   markerColors?: Record<string, string>;
   onMarkerPress?: (pantry: Pantry) => void;
+  onViewportChange?: (viewport: MapViewport) => void;
   style?: object;
 }
 
@@ -34,6 +38,8 @@ function buildMapHtml(
   pantries: Pantry[],
   centerLat: number,
   centerLng: number,
+  mapCenterLat: number,
+  mapCenterLng: number,
   pantryDetails: Record<string, { categories: string[]; distanceKm?: number }>,
   markerColors: Record<string, string>
 ): string {
@@ -191,7 +197,7 @@ function buildMapHtml(
     const map = L.map('map', {
       zoomControl: true,
       attributionControl: false,
-    }).setView([${centerLat}, ${centerLng}], 14);
+    }).setView([${mapCenterLat}, ${mapCenterLng}], 14);
     const pantryMarkers = [];
 
     L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
@@ -235,16 +241,36 @@ function buildMapHtml(
     function postVisibleCount() {
       window.parent.postMessage({ type: 'pantry-visible-count', count: visibleMarkerCount() }, '*');
     }
-    function zoomOutUntilMarkerVisible() {
-      if (visibleMarkerCount() > 0 || map.getZoom() <= 6) {
-        postVisibleCount();
-        return;
-      }
-      map.setZoom(map.getZoom() - 1);
-      setTimeout(zoomOutUntilMarkerVisible, 0);
+    function viewportRadiusKm() {
+      const center = map.getCenter();
+      const bounds = map.getBounds();
+      const corners = [
+        bounds.getNorthWest(),
+        bounds.getNorthEast(),
+        bounds.getSouthWest(),
+        bounds.getSouthEast(),
+      ];
+      const radius = Math.max(...corners.map((corner) => map.distance(center, corner) / 1000));
+      return Math.max(25, Math.min(150, radius));
     }
-    map.on('moveend zoomend', postVisibleCount);
-    setTimeout(zoomOutUntilMarkerVisible, 0);
+    function postViewport() {
+      const center = map.getCenter();
+      window.parent.postMessage({
+        type: 'pantry-viewport-change',
+        viewport: {
+          centerLat: center.lat,
+          centerLng: center.lng,
+          zoom: map.getZoom(),
+          radiusKm: viewportRadiusKm(),
+        },
+      }, '*');
+    }
+    function postMapState() {
+      postVisibleCount();
+      postViewport();
+    }
+    map.on('moveend zoomend', postMapState);
+    setTimeout(postMapState, 0);
 
     map.on('popupopen', (event) => {
       const button = event.popup.getElement().querySelector('.popup-button');
@@ -265,14 +291,17 @@ export default function MapView({
   pantries,
   centerLat = 40.0285,
   centerLng = -75.1639,
+  mapCenterLat = centerLat,
+  mapCenterLng = centerLng,
   pantryDetails = {},
   markerColors = {},
   onMarkerPress,
+  onViewportChange,
   style,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(pantries.length);
-  const html = buildMapHtml(pantries, centerLat, centerLng, pantryDetails, markerColors);
+  const html = buildMapHtml(pantries, centerLat, centerLng, mapCenterLat, mapCenterLng, pantryDetails, markerColors);
 
   useEffect(() => {
     setVisibleCount(pantries.length);
@@ -284,6 +313,18 @@ export default function MapView({
         setVisibleCount(Number(event.data.count) || 0);
         return;
       }
+      if (event.data?.type === 'pantry-viewport-change') {
+        const viewport = event.data.viewport;
+        if (
+          Number.isFinite(viewport?.centerLat) &&
+          Number.isFinite(viewport?.centerLng) &&
+          Number.isFinite(viewport?.zoom) &&
+          Number.isFinite(viewport?.radiusKm)
+        ) {
+          onViewportChange?.(viewport);
+        }
+        return;
+      }
       if (event.data?.type !== 'pantry-popup-click') return;
       const pantryId = String(event.data.pantryId);
       const pantry = pantries.find((p) => p.id === pantryId);
@@ -292,7 +333,7 @@ export default function MapView({
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [onMarkerPress, pantries]);
+  }, [onMarkerPress, onViewportChange, pantries]);
 
   return (
     <View style={[styles.container, style]}>
@@ -306,7 +347,7 @@ export default function MapView({
       <View style={styles.overlay}>
         <Pressable style={styles.badge} onPress={() => setOpen(o => !o)}>
           <Text style={styles.badgeText}>
-            {visibleCount} near you {open ? '▲' : '▼'}
+            {visibleCount} in view {open ? '▲' : '▼'}
           </Text>
         </Pressable>
 

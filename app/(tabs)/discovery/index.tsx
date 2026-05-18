@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from 'react';
 import {
   View,
   Text,
-  ScrollView,
+  FlatList,
   StyleSheet,
   Pressable,
   Platform,
@@ -33,10 +33,15 @@ import MapView from '../../../src/components/MapView';
 import PantryFullnessMeter from '../../../src/components/PantryFullnessMeter';
 import { useFavoritesStore } from '../../../src/store/favoritesStore';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
+import type { MapViewport } from '../../../src/types/map';
 import type { InventoryCategory, Pantry } from '../../../src/types/pantry';
 import { cachedDataLabel } from '../../../src/utils/cacheStatus';
 
 const NEAR_PANTRY_THRESHOLD_KM = 0.15;
+const DISCOVERY_RADIUS_KM = 50;
+const DISCOVERY_RESULT_LIMIT = 120;
+const DISCOVERY_MAP_RESULT_LIMIT = 250;
+const MAP_VIEWPORT_DEBOUNCE_MS = 500;
 
 function formatDistance(km?: number): string {
   if (km === undefined) return 'Nearby';
@@ -150,8 +155,42 @@ export default function DiscoveryScreen() {
   const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const { pantries, loading, invalidate, isCacheFallback, cachedAt } = usePantries(search);
   const { coords, getDistance } = useLocation();
+  const userViewport = useMemo<MapViewport>(
+    () => ({
+      centerLat: coords.lat,
+      centerLng: coords.lng,
+      zoom: 12,
+      radiusKm: DISCOVERY_RADIUS_KM,
+    }),
+    [coords]
+  );
+  const [mapViewport, setMapViewport] = useState<MapViewport>(userViewport);
+  const [debouncedMapViewport, setDebouncedMapViewport] = useState<MapViewport>(userViewport);
+  const searchActive = search.trim().length > 0;
+  const useMapViewport = viewMode === 'map' && !searchActive;
+
+  useEffect(() => {
+    if (viewMode === 'map') return;
+    setMapViewport(userViewport);
+    setDebouncedMapViewport(userViewport);
+  }, [userViewport, viewMode]);
+
+  useEffect(() => {
+    if (!useMapViewport) return;
+    const handle = setTimeout(() => {
+      setDebouncedMapViewport(mapViewport);
+    }, MAP_VIEWPORT_DEBOUNCE_MS);
+    return () => clearTimeout(handle);
+  }, [mapViewport, useMapViewport]);
+
+  const { pantries, loading, invalidate, isCacheFallback, cachedAt } = usePantries(search, {
+    center: useMapViewport
+      ? { lat: debouncedMapViewport.centerLat, lng: debouncedMapViewport.centerLng }
+      : coords,
+    radiusKm: useMapViewport ? debouncedMapViewport.radiusKm : DISCOVERY_RADIUS_KM,
+    limit: useMapViewport ? DISCOVERY_MAP_RESULT_LIMIT : DISCOVERY_RESULT_LIMIT,
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -163,6 +202,18 @@ export default function DiscoveryScreen() {
     setTopTab('find');
     invalidate();
   }
+
+  const onMapViewportChange = useCallback((viewport: MapViewport) => {
+    if (search.trim()) return;
+    setMapViewport((current) => {
+      const unchanged =
+        Math.abs(current.centerLat - viewport.centerLat) < 0.0001 &&
+        Math.abs(current.centerLng - viewport.centerLng) < 0.0001 &&
+        current.zoom === viewport.zoom &&
+        Math.abs(current.radiusKm - viewport.radiusKm) < 0.5;
+      return unchanged ? current : viewport;
+    });
+  }, [search]);
 
   const sorted = useMemo(
     () =>
@@ -302,7 +353,7 @@ export default function DiscoveryScreen() {
           style={[styles.topTab, topTab === 'filter' && styles.topTabActive]}
           onPress={() => setTopTab('filter')}
         >
-          <Text style={[styles.topTabText, topTab === 'filter' && styles.topTabTextActive]}>Filter Food</Text>
+          <Text style={[styles.topTabText, topTab === 'filter' && styles.topTabTextActive]}>Food Assistant</Text>
         </Pressable>
       </View>
 
@@ -317,7 +368,7 @@ export default function DiscoveryScreen() {
               <Ionicons name="location-outline" size={18} color={colors.primary} />
             </View>
             <Text style={styles.locationText} numberOfLines={1}>
-              Princeton & Philadelphia
+              Near your location
             </Text>
             <Ionicons name="chevron-down" size={17} color={colors.textSecondary} />
           </View>
@@ -350,43 +401,58 @@ export default function DiscoveryScreen() {
       )}
 
       {viewMode === 'list' ? (
-        <ScrollView
-          contentContainerStyle={styles.feed}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.feedSectionHeader}>
-            <Text style={styles.feedTitle}>Nearby pantries</Text>
-            <Pressable onPress={() => setViewMode('map')}>
-              <Text style={styles.seeMapText}>Map</Text>
-            </Pressable>
-          </View>
-
-          {sorted.map((pantry) => (
+        <FlatList
+          data={sorted}
+          keyExtractor={(pantry) => pantry.id}
+          renderItem={({ item: pantry }) => (
             <InventoryAwareDiscoveryCard
-              key={pantry.id}
               pantry={pantry}
               onPress={() => router.push(`/(tabs)/discovery/${pantry.id}` as never)}
             />
-          ))}
-
-          {!loading && sorted.length === 0 && (
-            <View style={styles.empty}>
-              <Ionicons name="leaf-outline" size={40} color={colors.textMuted} />
-              <Text style={styles.emptyText}>
-                {search ? 'No pantries match your search.' : 'No pantries found nearby.'}
-              </Text>
+          )}
+          contentContainerStyle={styles.feed}
+          showsVerticalScrollIndicator={false}
+          initialNumToRender={12}
+          maxToRenderPerBatch={12}
+          windowSize={7}
+          ListHeaderComponent={
+            <View style={styles.feedSectionHeader}>
+              <Text style={styles.feedTitle}>Nearby pantries</Text>
+              <Pressable onPress={() => setViewMode('map')}>
+                <Text style={styles.seeMapText}>Map</Text>
+              </Pressable>
+            </View>
+          }
+          ListEmptyComponent={
+            !loading ? (
+              <View style={styles.empty}>
+                <Ionicons name="leaf-outline" size={40} color={colors.textMuted} />
+                <Text style={styles.emptyText}>
+                  {search ? 'No pantries match your search.' : 'No pantries found nearby.'}
+                </Text>
+              </View>
+            ) : null
+          }
+        />
+      ) : (
+        <View style={styles.mapWrap}>
+          <MapView
+            pantries={sorted}
+            centerLat={coords.lat}
+            centerLng={coords.lng}
+            mapCenterLat={useMapViewport ? debouncedMapViewport.centerLat : coords.lat}
+            mapCenterLng={useMapViewport ? debouncedMapViewport.centerLng : coords.lng}
+            pantryDetails={pantryDetails}
+            onViewportChange={onMapViewportChange}
+            onMarkerPress={(p) => router.push(`/(tabs)/discovery/${p.id}` as never)}
+            style={styles.map}
+          />
+          {loading && (
+            <View style={styles.mapLoadingBadge}>
+              <Text style={styles.mapLoadingText}>Updating map...</Text>
             </View>
           )}
-        </ScrollView>
-      ) : (
-        <MapView
-          pantries={sorted}
-          centerLat={coords.lat}
-          centerLng={coords.lng}
-          pantryDetails={pantryDetails}
-          onMarkerPress={(p) => router.push(`/(tabs)/discovery/${p.id}` as never)}
-          style={styles.map}
-        />
+        </View>
       )}
 
       {nearbyPromptPantry && (
@@ -529,6 +595,26 @@ const styles = StyleSheet.create({
   },
   map: {
     flex: 1,
+  },
+  mapWrap: {
+    flex: 1,
+  },
+  mapLoadingBadge: {
+    alignSelf: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    position: 'absolute',
+    top: spacing.md,
+    ...shadows.sm,
+  },
+  mapLoadingText: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
   },
   feed: {
     paddingBottom: 132,

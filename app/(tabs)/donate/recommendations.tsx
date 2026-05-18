@@ -24,6 +24,9 @@ import { useDonationFlowStore } from '../../../src/store/donationFlowStore';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
 import { pantryHoursLabel } from '../../../src/utils/pantryHours';
 
+const DONATION_RADIUS_KM = 50;
+const DONATION_RESULT_LIMIT = 80;
+
 type DetectedDonationRow = {
   categoryIndex: number;
   itemIndex: number | null;
@@ -138,8 +141,12 @@ function MatchCard({
 
 export default function DonationRecommendationsScreen() {
   const router = useRouter();
-  const { pantries } = usePantries();
   const { coords, getDistance } = useLocation();
+  const { pantries } = usePantries(undefined, {
+    center: coords,
+    radiusKm: DONATION_RADIUS_KM,
+    limit: DONATION_RESULT_LIMIT,
+  });
   const { analysis, imageUri, skippedPhoto, updateAnalysis, resetDonationFlow } = useDonationFlowStore();
 
   const donationItems = useMemo<DonationItem[]>(
