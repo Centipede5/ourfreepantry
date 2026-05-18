@@ -1,4 +1,4 @@
-export type ToolName = 'search_pantries' | 'search_items' | 'get_inventory' | 'plan_meal';
+export type ToolName = 'search_pantries' | 'search_items' | 'get_inventory';
 
 export interface ToolCall {
   id: string;

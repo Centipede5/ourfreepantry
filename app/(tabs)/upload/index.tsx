@@ -549,8 +549,13 @@ export default function UploadScreen() {
 
       setResult(res);
       setStep('review');
-    } catch {
-      Alert.alert('Error', 'Analysis failed. Please try again.');
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      console.warn('Food photo analysis failed', error);
+      const message = detail.includes('Google Generative Language')
+        ? 'Google API error'
+        : detail || 'The model could not analyze this photo. Please try again.';
+      Alert.alert('Analysis failed', message);
       setStep('preview');
     }
   }

@@ -1,8 +1,9 @@
 import type { ChatMessage, ToolCall, ToolName } from '../types/chat';
 import { getAllPantries, getPantryById } from '../db/pantries';
-import { getInventoryForPantry, searchInventoryByCategories, searchInventoryByItem } from '../db/inventory';
+import { getInventoryForPantry, searchInventoryByItem } from '../db/inventory';
 import { llmChat, llmChatStream } from './llmClient';
 import type { LlmMessage, LlmTool, LlmToolCall } from './llmClient';
+import type { Pantry } from '../types/pantry';
 
 function uid(): string {
   return Math.random().toString(36).slice(2);
@@ -51,35 +52,20 @@ const TOOLS: LlmTool[] = [
       },
     },
   },
-  {
-    type: 'function',
-    function: {
-      name: 'plan_meal',
-      description: 'Find available ingredients across pantry inventory to help plan a simple meal.',
-      parameters: {
-        type: 'object',
-        properties: {
-          meal_type: { type: 'string', description: 'Meal type: breakfast, lunch, dinner, or meal.' },
-          dietary_restrictions: { type: 'string', description: 'Optional restrictions such as vegan, halal, or peanut allergy.' },
-        },
-        required: ['meal_type'],
-      },
-    },
-  },
 ];
 
 const SYSTEM_PROMPT = `You are a helpful food assistance AI for OurFreePantry.
 You help people find free food at nearby food pantries.
-Use the provided tools before answering questions about pantry locations, available food, inventory, or meal planning.
+Use the provided tools only when necessary to answer the user's question.
 The app already knows the user's approximate location, so do not ask for their location before using available pantry data.
 The local pantry database is the source of truth. Do not invent inventory, addresses, hours, or other details.
 The user is on a phone, so keep replies short.
-When you reference a pantry, include its name and address.`;
+When you reference a pantry, include its name, distance, and address.`;
 
 const FINAL_ANSWER_PROMPT =
   'Write the final answer for the user using only the tool results above. Keep it short for mobile. Do not mention tools, JSON, schemas, or reasoning.';
 
-const TOOL_NAMES: ToolName[] = ['search_items', 'search_pantries', 'get_inventory', 'plan_meal'];
+const TOOL_NAMES: ToolName[] = ['search_items', 'search_pantries', 'get_inventory'];
 
 type AgentCallbacks = {
   onThinking: (msg: ChatMessage) => void;
@@ -95,6 +81,30 @@ type AgentToolCall = {
   arguments: Record<string, string>;
 };
 
+type UserLocation = {
+  lat: number;
+  lng: number;
+};
+
+type PantryToolResult = {
+  id: number;
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  description: string;
+  lastUpdated: string;
+  fullnessPercent: number;
+  hoursType: Pantry['hoursType'];
+  distanceKm: number;
+  distanceMiles: number;
+  inventory: Array<{
+    category: string;
+    items: string[];
+    capturedAt: string;
+  }>;
+};
+
 type CompletedToolCall = {
   call: AgentToolCall;
   result: unknown;
@@ -104,31 +114,84 @@ function isToolName(name: string): name is ToolName {
   return TOOL_NAMES.includes(name as ToolName);
 }
 
-function executeTool(name: ToolName, args: Record<string, string>): unknown {
+function roundDistance(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function getDistanceKm(pantry: Pick<Pantry, 'lat' | 'lng'>, userLocation: UserLocation): number {
+  const radiusKm = 6371;
+  const dLat = ((pantry.lat - userLocation.lat) * Math.PI) / 180;
+  const dLng = ((pantry.lng - userLocation.lng) * Math.PI) / 180;
+  const fromLat = (userLocation.lat * Math.PI) / 180;
+  const toLat = (pantry.lat * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(fromLat) * Math.cos(toLat) * Math.sin(dLng / 2) ** 2;
+  return radiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function sortPantriesByDistance(pantries: Pantry[], userLocation: UserLocation): Pantry[] {
+  return [...pantries].sort((a, b) => getDistanceKm(a, userLocation) - getDistanceKm(b, userLocation));
+}
+
+function pantryToolResult(pantry: Pantry, userLocation: UserLocation): PantryToolResult {
+  const distanceKm = getDistanceKm(pantry, userLocation);
+  return {
+    id: pantry.id,
+    name: pantry.name,
+    address: pantry.address,
+    lat: pantry.lat,
+    lng: pantry.lng,
+    description: pantry.description,
+    lastUpdated: pantry.lastUpdated,
+    fullnessPercent: pantry.fullnessPercent,
+    hoursType: pantry.hoursType,
+    distanceKm: roundDistance(distanceKm),
+    distanceMiles: roundDistance(distanceKm * 0.621371),
+    inventory: getInventoryForPantry(pantry.id).map((category) => ({
+      category: category.category,
+      items: category.items,
+      capturedAt: category.capturedAt,
+    })),
+  };
+}
+
+function nearestPantryContext(userLocation: UserLocation): PantryToolResult[] {
+  return sortPantriesByDistance(getAllPantries(), userLocation)
+    .slice(0, 4)
+    .map((pantry) => pantryToolResult(pantry, userLocation));
+}
+
+function executeTool(name: ToolName, args: Record<string, string>, userLocation: UserLocation): unknown {
   if (name === 'search_items') {
     const matches = searchInventoryByItem(args.item_name ?? '');
-    return matches.slice(0, 8).map((match) => {
-      const pantry = getPantryById(match.pantryId);
+    const matchedByPantry = new Map<number, Array<{ category: string; items: string[] }>>();
+    for (const match of matches) {
+      const pantryMatches = matchedByPantry.get(match.pantryId) ?? [];
+      pantryMatches.push({ category: match.category, items: match.items });
+      matchedByPantry.set(match.pantryId, pantryMatches);
+    }
+
+    const pantries = [...matchedByPantry.keys()]
+      .map((pantryId) => getPantryById(pantryId))
+      .filter((pantry): pantry is Pantry => Boolean(pantry));
+
+    return sortPantriesByDistance(pantries, userLocation).slice(0, 8).map((pantry) => {
+      const matchingInventory = matchedByPantry.get(pantry.id) ?? [];
       return {
-        pantryId: match.pantryId,
-        pantry: pantry?.name ?? 'Unknown pantry',
-        address: pantry?.address ?? 'Address unavailable',
-        category: match.category,
-        matchingItems: match.items,
+        ...pantryToolResult(pantry, userLocation),
+        pantryId: pantry.id,
+        pantry: pantry.name,
+        matchingInventory,
+        matchingItems: matchingInventory.flatMap((match) => match.items),
       };
     });
   }
 
   if (name === 'search_pantries') {
-    return getAllPantries(args.query).slice(0, 8).map((pantry) => ({
-      id: pantry.id,
-      name: pantry.name,
-      address: pantry.address,
-      description: pantry.description,
-      lastUpdated: pantry.lastUpdated,
-      fullnessPercent: pantry.fullnessPercent,
-      hoursType: pantry.hoursType,
-    }));
+    return sortPantriesByDistance(getAllPantries(args.query), userLocation)
+      .slice(0, 8)
+      .map((pantry) => pantryToolResult(pantry, userLocation));
   }
 
   if (name === 'get_inventory') {
@@ -137,32 +200,19 @@ function executeTool(name: ToolName, args: Record<string, string>): unknown {
       return { error: 'pantry_id must be a positive numeric ID.' };
     }
     const pantry = getPantryById(pantryId);
+    const pantryResult = pantry ? pantryToolResult(pantry, userLocation) : null;
     return {
-      pantry: pantry ? { id: pantry.id, name: pantry.name, address: pantry.address, hoursType: pantry.hoursType } : null,
-      inventory: getInventoryForPantry(pantryId),
+      pantry: pantryResult,
+      inventory: pantryResult?.inventory ?? [],
     };
   }
-
-  const results = searchInventoryByCategories(['Grains', 'Protein', 'Produce', 'Canned Goods', 'Dairy']);
-  const grouped: Record<string, Array<{ pantryId: number; pantry?: string; address?: string; items: string[] }>> = {};
-  for (const result of results) {
-    const pantry = getPantryById(result.pantryId);
-    grouped[result.category] ??= [];
-    grouped[result.category].push({
-      pantryId: result.pantryId,
-      pantry: pantry?.name,
-      address: pantry?.address,
-      items: result.items,
-    });
-  }
-  return {
-    mealType: args.meal_type ?? 'meal',
-    dietaryRestrictions: args.dietary_restrictions ?? '',
-    ingredientsByCategory: grouped,
-  };
 }
 
-function runToolCall(call: AgentToolCall, callbacks: Pick<AgentCallbacks, 'onToolStart' | 'onToolDone'>): unknown {
+function runToolCall(
+  call: AgentToolCall,
+  userLocation: UserLocation,
+  callbacks: Pick<AgentCallbacks, 'onToolStart' | 'onToolDone'>
+): unknown {
   const toolMsgId = uid();
   const toolCall: ToolCall = {
     id: uid(),
@@ -180,7 +230,7 @@ function runToolCall(call: AgentToolCall, callbacks: Pick<AgentCallbacks, 'onToo
   });
 
   try {
-    const result = executeTool(call.name, call.arguments);
+    const result = executeTool(call.name, call.arguments, userLocation);
     callbacks.onToolDone(toolMsgId, result);
     return result;
   } catch (error) {
@@ -324,8 +374,14 @@ function formatFallbackAnswer(completed: CompletedToolCall[]): string {
   const first = completed[0];
   if (!first) return 'I had trouble finding that information. Try rephrasing your question.';
 
+  function distanceLabel(row: { distanceMiles?: number; distanceKm?: number }): string {
+    if (typeof row.distanceMiles === 'number') return `${row.distanceMiles} mi`;
+    if (typeof row.distanceKm === 'number') return `${row.distanceKm} km`;
+    return '';
+  }
+
   if (first.call.name === 'search_items') {
-    const rows = first.result as { pantry?: string; address?: string; matchingItems: string[] }[];
+    const rows = first.result as { pantry?: string; address?: string; distanceMiles?: number; distanceKm?: number; matchingItems: string[] }[];
     if (!rows.length) {
       const pantries = getAllPantries().slice(0, 3);
       if (!pantries.length) return `I couldn't find ${first.call.arguments.item_name} in the pantry database.`;
@@ -336,41 +392,32 @@ function formatFallbackAnswer(completed: CompletedToolCall[]): string {
     }
     return rows
       .slice(0, 3)
-      .map((row) => `- ${row.pantry ?? 'Unknown pantry'} - ${row.address ?? 'Address unavailable'}: ${row.matchingItems.slice(0, 4).join(', ')}`)
+      .map((row) => {
+        const distance = distanceLabel(row);
+        return `- ${row.pantry ?? 'Unknown pantry'}${distance ? ` (${distance})` : ''} - ${row.address ?? 'Address unavailable'}: ${row.matchingItems.slice(0, 4).join(', ')}`;
+      })
       .join('\n');
   }
 
   if (first.call.name === 'search_pantries') {
-    const rows = first.result as { name: string; address: string }[];
+    const rows = first.result as { name: string; address: string; distanceMiles?: number; distanceKm?: number }[];
     if (!rows.length) return 'I could not find matching pantries in the current database.';
-    return rows.slice(0, 3).map((row) => `- ${row.name} - ${row.address}`).join('\n');
+    return rows.slice(0, 3).map((row) => {
+      const distance = distanceLabel(row);
+      return `- ${row.name}${distance ? ` (${distance})` : ''} - ${row.address}`;
+    }).join('\n');
   }
 
   if (first.call.name === 'get_inventory') {
-    const result = first.result as { pantry?: { name: string; address: string } | null; inventory?: { category: string; items: string[] }[] };
+    const result = first.result as { pantry?: { name: string; address: string; distanceMiles?: number; distanceKm?: number } | null; inventory?: { category: string; items: string[] }[] };
     const rows = result.inventory ?? [];
     if (!rows.length) return 'I could not find inventory for that pantry.';
-    const heading = result.pantry ? `${result.pantry.name} - ${result.pantry.address}` : 'Inventory';
+    const distance = result.pantry ? distanceLabel(result.pantry) : '';
+    const heading = result.pantry ? `${result.pantry.name}${distance ? ` (${distance})` : ''} - ${result.pantry.address}` : 'Inventory';
     return [heading, ...rows.slice(0, 3).map((row) => `- ${row.category}: ${row.items.slice(0, 5).join(', ')}`)].join('\n');
   }
 
-  const result = first.result as {
-    ingredientsByCategory?: Record<string, Array<{ items: string[]; pantry?: string; address?: string }>>;
-  };
-  const grouped = result.ingredientsByCategory ?? {};
-  if (!Object.keys(grouped).length) {
-    const pantries = getAllPantries().slice(0, 3);
-    if (!pantries.length) return 'I do not have enough current inventory to plan a meal right now.';
-    return [
-      'I do not have enough current inventory to plan a meal. Try nearby pantries:',
-      ...pantries.map((pantry) => `- ${pantry.name} - ${pantry.address}`),
-    ].join('\n');
-  }
-
-  return Object.entries(grouped)
-    .slice(0, 4)
-    .map(([category, rows]) => `- ${category}: ${rows.flatMap((row) => row.items).slice(0, 6).join(', ')}`)
-    .join('\n');
+  return 'I had trouble finding that information. Try rephrasing your question.';
 }
 
 async function streamFinalAnswer(
@@ -407,11 +454,17 @@ export async function sendMessage(
     timestamp: Date.now(),
   });
 
+  const userLocation = { lat, lng };
+  const nearestPantries = nearestPantryContext(userLocation);
   const llmMessages: LlmMessage[] = [
     { role: 'system', content: SYSTEM_PROMPT },
     {
       role: 'system',
       content: `Current approximate user coordinates: ${lat.toFixed(4)}, ${lng.toFixed(4)}.`,
+    },
+    {
+      role: 'system',
+      content: `Nearest pantry context, sorted nearest first. These are the four nearest pantries to the user and include distance plus full inventory. Use this context before deciding whether a tool call is needed: ${JSON.stringify(nearestPantries)}`,
     },
     ...history
       .filter((message) => (message.role === 'user' || message.role === 'assistant') && message.content.trim() && !message.toolCalls?.length)
@@ -435,7 +488,7 @@ export async function sendMessage(
 
     if (toolCalls.length > 0) {
       for (const call of toolCalls) {
-        const result = runToolCall(call, callbacks);
+        const result = runToolCall(call, userLocation, callbacks);
         completed.push({ call, result });
         llmMessages.push(toolResultMessage(call, result));
       }

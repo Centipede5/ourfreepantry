@@ -1,6 +1,12 @@
 import { DeviceEventEmitter, NativeModules, Platform } from 'react-native';
-import { googleChat, googleChatStream } from './googleGenerativeClient';
+import { GOOGLE_GENERATIVE_MODEL, googleChat, googleChatStream } from './googleGenerativeClient';
 import { isLiteRtProvider } from './llmConfig';
+import {
+  buildLlmCacheKey,
+  getCachedModelResponse,
+  setCachedModelResponse,
+  withModelCache,
+} from './modelCache';
 import type { LlmMessage, LlmTool, LlmToolCall } from './llmTypes';
 
 export const LLM_MODEL = 'gemma-4-E2B-it-litert-lm';
@@ -131,23 +137,41 @@ function mergeNativeChunk(current: string, chunk: string): string {
 
 export async function llmChat(messages: LlmMessage[], tools?: LlmTool[]): Promise<LlmMessage> {
   if (!isLiteRtProvider()) {
-    return googleChat(messages, tools);
+    return withModelCache(
+      buildLlmCacheKey({
+        provider: 'google',
+        model: GOOGLE_GENERATIVE_MODEL,
+        messages,
+        tools,
+      }),
+      () => googleChat(messages, tools)
+    );
   }
 
-  const module = assertNativeRuntime();
-  await ensureModelLoaded(module);
+  return withModelCache(
+    buildLlmCacheKey({
+      provider: 'litert',
+      model: LLM_MODEL,
+      messages,
+      tools,
+    }),
+    async () => {
+      const module = assertNativeRuntime();
+      await ensureModelLoaded(module);
 
-  const response = await module.chat({
-    model: LLM_MODEL,
-    messages,
-    prompt: formatPrompt(messages, tools),
-    tools,
-    stream: false,
-    temperature: 0.2,
-    maxTokens: 512,
-  });
+      const response = await module.chat({
+        model: LLM_MODEL,
+        messages,
+        prompt: formatPrompt(messages, tools),
+        tools,
+        stream: false,
+        temperature: 0.2,
+        maxTokens: 512,
+      });
 
-  return parseLiteRTResponse(response);
+      return parseLiteRTResponse(response);
+    }
+  );
 }
 
 export async function llmChatStream(
@@ -156,12 +180,39 @@ export async function llmChatStream(
   onChunk: (content: string, chunk: string) => void,
 ): Promise<LlmMessage> {
   if (!isLiteRtProvider()) {
-    return googleChatStream(messages, tools, onChunk);
+    const cacheKey = buildLlmCacheKey({
+      provider: 'google',
+      model: GOOGLE_GENERATIVE_MODEL,
+      messages,
+      tools,
+    });
+    const cached = getCachedModelResponse<LlmMessage>(cacheKey);
+    if (cached) {
+      onChunk(cached.content, cached.content);
+      return cached;
+    }
+    const message = await googleChatStream(messages, tools, onChunk);
+    setCachedModelResponse(cacheKey, message);
+    return message;
+  }
+
+  const cacheKey = buildLlmCacheKey({
+    provider: 'litert',
+    model: LLM_MODEL,
+    messages,
+    tools,
+  });
+  const cached = getCachedModelResponse<LlmMessage>(cacheKey);
+  if (cached) {
+    onChunk(cached.content, cached.content);
+    return cached;
   }
 
   const module = assertNativeRuntime();
   if (!module.chatStream) {
-    return llmChat(messages, tools);
+    const message = await llmChat(messages, tools);
+    onChunk(message.content, message.content);
+    return message;
   }
   const chatStream = module.chatStream.bind(module);
 
@@ -186,7 +237,9 @@ export async function llmChatStream(
         return;
       }
 
-      resolve(parseLiteRTResponse(content));
+      const parsed = parseLiteRTResponse(content);
+      setCachedModelResponse(cacheKey, parsed);
+      resolve(parsed);
     });
 
     chatStream({

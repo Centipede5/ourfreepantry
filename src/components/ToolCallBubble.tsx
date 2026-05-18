@@ -7,7 +7,6 @@ const TOOL_LABELS: Record<string, string> = {
   search_items: 'Search items',
   search_pantries: 'Search pantries',
   get_inventory: 'Get inventory',
-  plan_meal: 'Plan meal',
 };
 
 interface Props {
