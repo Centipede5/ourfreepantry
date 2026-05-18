@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -20,6 +20,7 @@ import { useLocation } from '../../../src/hooks/useLocation';
 import { useInventory } from '../../../src/hooks/useInventory';
 import { getInventoryForPantry, replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
+import { savePantryPhoto } from '../../../src/db/photos';
 import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
 import { pantryHoursLabel } from '../../../src/utils/pantryHours';
 import FoodPhotoAnalysisOverlay, {
@@ -80,7 +81,7 @@ function PantryDiscoveryCard({
           style={styles.favoriteBtn}
           onPress={(event) => {
             event.stopPropagation?.();
-            toggle(pantry.id);
+            void toggle(pantry.id);
           }}
         >
           <Ionicons name={isFav ? 'heart' : 'heart-outline'} size={23} color={isFav ? colors.error : colors.primary} />
@@ -144,7 +145,7 @@ export default function DiscoveryScreen() {
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [topTab, setTopTab] = useState<'find' | 'filter'>('find');
-  const [dismissedPromptIds, setDismissedPromptIds] = useState<Set<number>>(() => new Set());
+  const [dismissedPromptIds, setDismissedPromptIds] = useState<Set<string>>(() => new Set());
   const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -164,20 +165,31 @@ export default function DiscoveryScreen() {
     [pantries, coords]
   );
 
-  const pantryDetails = useMemo(
-    () =>
-      sorted.reduce<Record<number, { categories: string[]; distanceKm?: number }>>(
-        (details, pantry) => {
-          details[pantry.id] = {
-            categories: getInventoryForPantry(pantry.id).map((inv) => inv.category),
-            distanceKm: pantry.distance,
+  const [pantryDetails, setPantryDetails] = useState<Record<string, { categories: string[]; distanceKm?: number }>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all(
+      sorted.map(async (pantry) => ({
+        pantry,
+        inventory: await getInventoryForPantry(pantry.id),
+      }))
+    ).then((rows) => {
+      if (cancelled) return;
+      setPantryDetails(
+        rows.reduce<Record<string, { categories: string[]; distanceKm?: number }>>((details, row) => {
+          details[row.pantry.id] = {
+            categories: row.inventory.map((inv) => inv.category),
+            distanceKm: row.pantry.distance,
           };
           return details;
-        },
-        {}
-      ),
-    [sorted]
-  );
+        }, {})
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sorted]);
 
   const nearbyPromptPantry = useMemo(() => {
     return sorted.find(
@@ -188,7 +200,7 @@ export default function DiscoveryScreen() {
     ) ?? null;
   }, [dismissedPromptIds, sorted]);
 
-  function dismissPrompt(pantryId: number) {
+  function dismissPrompt(pantryId: string) {
     setDismissedPromptIds((current) => {
       const next = new Set(current);
       next.add(pantryId);
@@ -204,14 +216,22 @@ export default function DiscoveryScreen() {
     try {
       const result = await analyzeImage(imageUri, base64 ?? undefined);
       rememberAnalysisDuration(Date.now() - startedAt);
-      replaceInventoryForPantry(
+      const photo = await savePantryPhoto({
+        pantryId: pantry.id,
+        imageUri,
+        mode: 'inventory',
+        fullnessPercent: result.fullnessPercent,
+        analysis: result,
+      });
+      await replaceInventoryForPantry(
         pantry.id,
         result.categories.map((category) => ({
           category: category.name,
           items: category.items,
-        }))
+        })),
+        photo.id
       );
-      updatePantryTimestamp(pantry.id, result.fullnessPercent);
+      await updatePantryTimestamp(pantry.id, result.fullnessPercent);
       invalidate();
       dismissPrompt(pantry.id);
       Alert.alert('Pantry updated', 'The model analyzed the photo and refreshed available stock for nearby users.');

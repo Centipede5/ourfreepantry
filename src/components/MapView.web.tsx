@@ -8,8 +8,8 @@ interface Props {
   pantries: Pantry[];
   centerLat?: number;
   centerLng?: number;
-  pantryDetails?: Record<number, { categories: string[]; distanceKm?: number }>;
-  markerColors?: Record<number, string>;
+  pantryDetails?: Record<string, { categories: string[]; distanceKm?: number }>;
+  markerColors?: Record<string, string>;
   onMarkerPress?: (pantry: Pantry) => void;
   style?: object;
 }
@@ -34,8 +34,8 @@ function buildMapHtml(
   pantries: Pantry[],
   centerLat: number,
   centerLng: number,
-  pantryDetails: Record<number, { categories: string[]; distanceKm?: number }>,
-  markerColors: Record<number, string>
+  pantryDetails: Record<string, { categories: string[]; distanceKm?: number }>,
+  markerColors: Record<string, string>
 ): string {
   const markersJs = pantries
     .map((p, index) => {
@@ -252,7 +252,7 @@ function buildMapHtml(
       button.addEventListener('click', () => {
         window.parent.postMessage({
           type: 'pantry-popup-click',
-          pantryId: Number(button.dataset.pantryId),
+          pantryId: button.dataset.pantryId,
         }, '*');
       });
     });
@@ -285,7 +285,7 @@ export default function MapView({
         return;
       }
       if (event.data?.type !== 'pantry-popup-click') return;
-      const pantryId = Number(event.data.pantryId);
+      const pantryId = String(event.data.pantryId);
       const pantry = pantries.find((p) => p.id === pantryId);
       if (pantry) onMarkerPress?.(pantry);
     }

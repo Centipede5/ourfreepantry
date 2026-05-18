@@ -55,7 +55,7 @@ export default function PantryCard({ pantry, inventory, distance, onPress }: Pro
           )}
         </View>
         <Pressable
-          onPress={(e) => { e.stopPropagation?.(); toggle(pantry.id); }}
+          onPress={(e) => { e.stopPropagation?.(); void toggle(pantry.id); }}
           hitSlop={8}
           style={styles.heartBtn}
         >

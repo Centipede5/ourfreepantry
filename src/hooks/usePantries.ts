@@ -14,15 +14,23 @@ export function usePantries(search?: string) {
   const invalidate = useCallback(() => bumpGlobal(), [bumpGlobal]);
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
     setError(null);
-    try {
-      setPantries(getAllPantries(search));
-    } catch {
-      setError('Failed to load pantries');
-    } finally {
-      setLoading(false);
-    }
+    getAllPantries(search)
+      .then((rows) => {
+        if (!cancelled) setPantries(rows);
+      })
+      .catch((error) => {
+        console.warn('Failed to load pantries', error);
+        if (!cancelled) setError('Failed to load pantries');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [search, globalVersion]);
 
   return { pantries, loading, error, invalidate };

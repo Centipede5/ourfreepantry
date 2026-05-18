@@ -13,20 +13,30 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
   const [fontsLoaded] = useFonts({ ...Ionicons.font });
+  const currentUserKey = useAuthStore((state) => state.currentUser?.uid ?? 'guest');
 
   useEffect(() => {
     if (!fontsLoaded) return;
-    try {
-      initDatabase();
-      useFavoritesStore.getState().load();
-      useAuthStore.getState().load();
-    } catch (e) {
-      console.error('DB init failed:', e);
-    } finally {
-      setReady(true);
-      SplashScreen.hideAsync();
-    }
+    void (async () => {
+      try {
+        await initDatabase();
+        useAuthStore.getState().load();
+        await useFavoritesStore.getState().load();
+      } catch (e) {
+        console.error('Firebase init failed:', e);
+      } finally {
+        setReady(true);
+        SplashScreen.hideAsync();
+      }
+    })();
   }, [fontsLoaded]);
+
+  useEffect(() => {
+    if (!ready) return;
+    void useFavoritesStore.getState().load().catch((error) => {
+      console.warn('Failed to load favorites:', error);
+    });
+  }, [currentUserKey, ready]);
 
   if (!ready) return null;
 

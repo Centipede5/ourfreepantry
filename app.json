@@ -32,21 +32,25 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-sqlite",
       [
         "expo-camera",
-        { "cameraPermission": "Needed to photograph pantry inventory." }
+        {
+          "cameraPermission": "Needed to photograph pantry inventory."
+        }
       ],
       [
         "expo-image-picker",
-        { "photosPermission": "Needed to select pantry photos." }
+        {
+          "photosPermission": "Needed to select pantry photos."
+        }
       ],
       [
         "expo-location",
         {
           "locationWhenInUsePermission": "Used to find nearby food pantries."
         }
-      ]
+      ],
+      "expo-web-browser"
     ]
   }
 }

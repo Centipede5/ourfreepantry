@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { insertPantry } from '../../../src/db/pantries';
+import { savePantryPhoto } from '../../../src/db/photos';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import { useLocation } from '../../../src/hooks/useLocation';
 import { usePantryStore } from '../../../src/store/pantryStore';
@@ -85,7 +86,10 @@ export default function AddPantryScreen() {
     setSaving(true);
     try {
       const { lat, lng } = await geocodeAddress(address.trim());
-      insertPantry(name.trim(), address.trim(), lat, lng, description.trim(), hoursType);
+      const pantryId = await insertPantry(name.trim(), address.trim(), lat, lng, description.trim(), hoursType);
+      if (imageUri) {
+        await savePantryPhoto({ pantryId, imageUri, mode: 'pantry' });
+      }
       bumpPantries();
       router.back();
     } catch (e) {

@@ -2,29 +2,36 @@ import { create } from 'zustand';
 import { addFavorite, removeFavorite, getFavoritePantryIds } from '../db/favorites';
 
 interface FavoritesStore {
-  ids: Set<number>;
-  load: () => void;
-  toggle: (pantryId: number) => void;
-  isFav: (pantryId: number) => boolean;
+  ids: Set<string>;
+  loading: boolean;
+  load: () => Promise<void>;
+  toggle: (pantryId: string) => Promise<void>;
+  isFav: (pantryId: string) => boolean;
 }
 
 export const useFavoritesStore = create<FavoritesStore>((set, get) => ({
   ids: new Set(),
-  load: () => {
-    const ids = new Set(getFavoritePantryIds());
-    set({ ids });
+  loading: false,
+  load: async () => {
+    set({ loading: true });
+    try {
+      set({ ids: new Set(await getFavoritePantryIds()) });
+    } finally {
+      set({ loading: false });
+    }
   },
-  toggle: (pantryId) => {
+  toggle: async (pantryId) => {
     const { ids } = get();
     const next = new Set(ids);
     if (next.has(pantryId)) {
-      removeFavorite(pantryId);
       next.delete(pantryId);
+      set({ ids: next });
+      await removeFavorite(pantryId);
     } else {
-      addFavorite(pantryId);
       next.add(pantryId);
+      set({ ids: next });
+      await addFavorite(pantryId);
     }
-    set({ ids: next });
   },
   isFav: (pantryId) => get().ids.has(pantryId),
 }));

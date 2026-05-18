@@ -1,6 +1,5 @@
-import { getInventoryForPantry } from '../db/inventory';
 import type { Gemma4Category } from '../types/gemma4';
-import type { Pantry } from '../types/pantry';
+import type { InventoryCategory, Pantry } from '../types/pantry';
 
 export interface DonationItem {
   category: string;
@@ -367,8 +366,12 @@ function normalizeDonationItems(items: DonationItem[]): DonationItem[] {
   }));
 }
 
-function currentInventoryCount(pantryId: number, category: string): number {
-  const inv = getInventoryForPantry(pantryId).find(
+function currentInventoryCount(
+  pantryId: string,
+  category: string,
+  inventoryByPantry: Record<string, InventoryCategory[]>
+): number {
+  const inv = (inventoryByPantry[pantryId] ?? []).find(
     (row) => normalizeCategory(row.category) === category
   );
   return inv?.items.length ?? 0;
@@ -384,7 +387,8 @@ function keywordBoost(profile: DemandProfile, itemNames: string[]): number {
 function computeSpecificDemand(
   pantry: Pantry,
   profile: DemandProfile,
-  donationItems: DonationItem[]
+  donationItems: DonationItem[],
+  inventoryByPantry: Record<string, InventoryCategory[]>
 ): { score: number | null; categories: string[] } {
   if (!donationItems.length) return { score: null, categories: [] };
 
@@ -395,7 +399,10 @@ function computeSpecificDemand(
   for (const donation of donationItems) {
     const confidence = clamp(donation.confidence || 0.75, 0.25, 1);
     const categoryDemand = profile.categoryDemand[donation.category] ?? 58;
-    const saturationPenalty = Math.min(currentInventoryCount(pantry.id, donation.category) * 2.25, 18);
+    const saturationPenalty = Math.min(
+      currentInventoryCount(pantry.id, donation.category, inventoryByPantry) * 2.25,
+      18
+    );
     const boost = Math.min(keywordBoost(profile, donation.items), 16);
     const score = clamp(categoryDemand + boost - saturationPenalty, 0, 100);
     weightedTotal += score * confidence;
@@ -420,7 +427,8 @@ export function categoriesToDonationItems(categories: Gemma4Category[]): Donatio
 export function getDemandMatches(
   pantries: Pantry[],
   donationItems: DonationItem[],
-  getDistance: (lat: number, lng: number) => number
+  getDistance: (lat: number, lng: number) => number,
+  inventoryByPantry: Record<string, InventoryCategory[]> = {}
 ): DemandMatch[] {
   const normalizedItems = normalizeDonationItems(donationItems);
 
@@ -428,7 +436,7 @@ export function getDemandMatches(
     .map((pantry) => {
       const profile = getProfile(pantry);
       const distanceKm = getDistance(pantry.lat, pantry.lng);
-      const specific = computeSpecificDemand(pantry, profile, normalizedItems);
+      const specific = computeSpecificDemand(pantry, profile, normalizedItems, inventoryByPantry);
       const labelCategories = specific.score === null ? [topDemandCategory(profile)] : specific.categories;
       const proximityScore = distanceScore(distanceKm);
       const hasItems = specific.score !== null;

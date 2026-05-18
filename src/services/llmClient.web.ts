@@ -34,14 +34,14 @@ export async function llmChatStream(
   onChunk: (content: string, chunk: string) => void
 ): Promise<LlmMessage> {
   const cacheKey = googleCacheKey(messages, tools);
-  const cached = getCachedModelResponse<LlmMessage>(cacheKey);
+  const cached = await getCachedModelResponse<LlmMessage>(cacheKey);
   if (cached) {
     onChunk(cached.content, cached.content);
     return cached;
   }
 
   const message = await googleChatStream(messages, tools, onChunk);
-  setCachedModelResponse(cacheKey, message);
+  void setCachedModelResponse(cacheKey, message);
   return message;
 }
 

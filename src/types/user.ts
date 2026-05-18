@@ -1,7 +1,7 @@
 export type AuthProvider = 'password' | 'google';
 
 export interface AppUser {
-  id: number;
+  uid: string;
   provider: AuthProvider;
   name: string;
   username: string;

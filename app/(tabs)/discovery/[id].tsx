@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   View,
@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getPantryById, updatePantryTimestamp } from '../../../src/db/pantries';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
+import { savePantryPhoto } from '../../../src/db/photos';
 import { useInventory } from '../../../src/hooks/useInventory';
 import { useLocation } from '../../../src/hooks/useLocation';
 import CategoryBadge from '../../../src/components/CategoryBadge';
@@ -28,7 +29,7 @@ import { analyzeImage } from '../../../src/services/gemma4Mock';
 import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
 import { pantryHoursLabel } from '../../../src/utils/pantryHours';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
-import type { InventoryCategory } from '../../../src/types/pantry';
+import type { InventoryCategory, Pantry } from '../../../src/types/pantry';
 
 function timeAgo(isoString: string): string {
   const diff = Date.now() - new Date(isoString).getTime();
@@ -78,19 +79,46 @@ export default function PantryDetailScreen() {
     food?: string;
   }>();
   const router = useRouter();
+  const pantryId = id ?? '';
+  const [pantry, setPantry] = useState<Pantry | null>(null);
+  const [loadingPantry, setLoadingPantry] = useState(true);
   const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const pantry = getPantryById(Number(id));
-  const { inventory, invalidate } = useInventory(Number(id));
+  const { inventory, invalidate } = useInventory(pantryId);
   const { getDistance } = useLocation();
   const isDonationMode = donation === '1';
   const donationFood = food?.trim() || 'food';
 
+  useEffect(() => {
+    let cancelled = false;
+    if (!pantryId) {
+      setPantry(null);
+      setLoadingPantry(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+    setLoadingPantry(true);
+    getPantryById(pantryId)
+      .then((row) => {
+        if (!cancelled) setPantry(row);
+      })
+      .catch(() => {
+        if (!cancelled) setPantry(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingPantry(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pantryId]);
+
   if (!pantry) {
     return (
       <SafeAreaView style={styles.safe}>
-        <Text style={styles.error}>Pantry not found.</Text>
+        <Text style={styles.error}>{loadingPantry ? 'Loading pantry...' : 'Pantry not found.'}</Text>
       </SafeAreaView>
     );
   }
@@ -110,14 +138,22 @@ export default function PantryDetailScreen() {
     try {
       const result = await analyzeImage(imageUri, base64 ?? undefined);
       rememberAnalysisDuration(Date.now() - startedAt);
-      replaceInventoryForPantry(
+      const photo = await savePantryPhoto({
+        pantryId: pantry.id,
+        imageUri,
+        mode: 'inventory',
+        fullnessPercent: result.fullnessPercent,
+        analysis: result,
+      });
+      await replaceInventoryForPantry(
         pantry.id,
         result.categories.map((category) => ({
           category: category.name,
           items: category.items,
-        }))
+        })),
+        photo.id
       );
-      updatePantryTimestamp(pantry.id, result.fullnessPercent);
+      await updatePantryTimestamp(pantry.id, result.fullnessPercent);
       invalidate();
       Alert.alert('Pantry updated', 'The model analyzed the photo and refreshed the available stock list.');
     } catch {

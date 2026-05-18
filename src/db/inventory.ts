@@ -1,93 +1,132 @@
-import { getDb } from './client';
+import {
+  collection,
+  collectionGroup,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  setDoc,
+  writeBatch,
+  where,
+} from 'firebase/firestore';
+import { getFirebaseDb } from '../firebase/client';
 import type { InventoryCategory } from '../types/pantry';
+import { requireWritePermission } from './writePolicy';
 
-interface RawInventory {
-  id: number;
-  pantry_id: number;
+interface InventoryDoc {
   category: string;
-  items: string;
-  captured_at: string;
+  items: string[];
+  capturedAt: string;
+  updatedBy?: string | null;
+  photoId?: string | null;
 }
 
-function parse(row: RawInventory): InventoryCategory {
+function categoryId(category: string): string {
+  const slug = category
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'uncategorized';
+}
+
+function toInventory(id: string, pantryId: string, data: InventoryDoc): InventoryCategory {
   return {
-    id: row.id,
-    pantryId: row.pantry_id,
-    category: row.category,
-    items: JSON.parse(row.items) as string[],
-    capturedAt: row.captured_at,
+    id,
+    pantryId,
+    category: data.category,
+    items: Array.isArray(data.items) ? data.items : [],
+    capturedAt: data.capturedAt,
   };
 }
 
-export function getInventoryForPantry(pantryId: number): InventoryCategory[] {
-  const db = getDb();
-  const rows = db.getAllSync<RawInventory>(
-    'SELECT * FROM inventory WHERE pantry_id = ? ORDER BY category',
-    [pantryId]
-  );
-  return rows.map(parse);
+export async function getInventoryForPantry(pantryId: string): Promise<InventoryCategory[]> {
+  const snap = await getDocs(query(collection(getFirebaseDb(), 'pantries', pantryId, 'inventory'), orderBy('category')));
+  return snap.docs.map((row) => toInventory(row.id, pantryId, row.data() as InventoryDoc));
 }
 
-export function insertInventory(
-  pantryId: number,
+export async function insertInventory(
+  pantryId: string,
   category: string,
-  items: string[]
-): void {
-  const db = getDb();
-  db.runSync(
-    `INSERT INTO inventory (pantry_id, category, items, captured_at)
-     VALUES (?, ?, ?, ?)`,
-    [pantryId, category, JSON.stringify(items), new Date().toISOString()]
-  );
+  items: string[],
+  photoId?: string | null
+): Promise<void> {
+  const writer = requireWritePermission();
+  await setDoc(doc(getFirebaseDb(), 'pantries', pantryId, 'inventory', categoryId(category)), {
+    category,
+    items,
+    capturedAt: new Date().toISOString(),
+    updatedBy: writer,
+    photoId: photoId ?? null,
+  } satisfies InventoryDoc);
 }
 
-export function replaceInventoryForPantry(
-  pantryId: number,
-  categories: { category: string; items: string[] }[]
-): void {
-  const db = getDb();
-  db.withTransactionSync(() => {
-    db.runSync('DELETE FROM inventory WHERE pantry_id = ?', [pantryId]);
-    const capturedAt = new Date().toISOString();
-    for (const { category, items } of categories) {
-      db.runSync(
-        `INSERT INTO inventory (pantry_id, category, items, captured_at)
-         VALUES (?, ?, ?, ?)`,
-        [pantryId, category, JSON.stringify(items), capturedAt]
-      );
-    }
+export async function replaceInventoryForPantry(
+  pantryId: string,
+  categories: { category: string; items: string[] }[],
+  photoId?: string | null
+): Promise<void> {
+  const writer = requireWritePermission();
+  const db = getFirebaseDb();
+  const inventoryRef = collection(db, 'pantries', pantryId, 'inventory');
+  const existing = await getDocs(inventoryRef);
+  const batch = writeBatch(db);
+  const capturedAt = new Date().toISOString();
+
+  existing.docs.forEach((row) => batch.delete(row.ref));
+  categories.forEach(({ category, items }) => {
+    batch.set(doc(inventoryRef, categoryId(category)), {
+      category,
+      items,
+      capturedAt,
+      updatedBy: writer,
+      photoId: photoId ?? null,
+    } satisfies InventoryDoc);
   });
+
+  await batch.commit();
 }
 
-export function searchInventoryByItem(itemName: string): { pantryId: number; category: string; items: string[] }[] {
-  const db = getDb();
-  const query = itemName.trim();
-  if (!query) return [];
+export async function searchInventoryByItem(
+  itemName: string
+): Promise<{ pantryId: string; category: string; items: string[] }[]> {
+  const queryText = itemName.trim().toLowerCase();
+  if (!queryText) return [];
 
-  const term = `%${query}%`;
-  const rows = db.getAllSync<RawInventory>(
-    'SELECT * FROM inventory WHERE items LIKE ? OR category LIKE ?',
-    [term, term]
-  );
-  return rows.map((r) => ({
-    pantryId: r.pantry_id,
-    category: r.category,
-    items: JSON.parse(r.items) as string[],
-  }));
+  const snap = await getDocs(collectionGroup(getFirebaseDb(), 'inventory'));
+  return snap.docs
+    .map((row) => {
+      const data = row.data() as InventoryDoc;
+      const pantryId = row.ref.parent.parent?.id;
+      if (!pantryId) return null;
+      return {
+        pantryId,
+        category: data.category,
+        items: data.items ?? [],
+      };
+    })
+    .filter((row): row is { pantryId: string; category: string; items: string[] } => Boolean(row))
+    .filter((row) => `${row.category} ${row.items.join(' ')}`.toLowerCase().includes(queryText));
 }
 
-export function searchInventoryByCategories(
+export async function searchInventoryByCategories(
   categories: string[]
-): { pantryId: number; category: string; items: string[] }[] {
-  const db = getDb();
-  const placeholders = categories.map(() => '?').join(', ');
-  const rows = db.getAllSync<RawInventory>(
-    `SELECT * FROM inventory WHERE category IN (${placeholders})`,
-    categories
+): Promise<{ pantryId: string; category: string; items: string[] }[]> {
+  if (categories.length === 0) return [];
+
+  const snap = await getDocs(
+    query(collectionGroup(getFirebaseDb(), 'inventory'), where('category', 'in', categories.slice(0, 10)))
   );
-  return rows.map((r) => ({
-    pantryId: r.pantry_id,
-    category: r.category,
-    items: JSON.parse(r.items) as string[],
-  }));
+  return snap.docs
+    .map((row) => {
+      const data = row.data() as InventoryDoc;
+      const pantryId = row.ref.parent.parent?.id;
+      if (!pantryId) return null;
+      return {
+        pantryId,
+        category: data.category,
+        items: data.items ?? [],
+      };
+    })
+    .filter((row): row is { pantryId: string; category: string; items: string[] } => Boolean(row));
 }

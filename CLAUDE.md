@@ -26,19 +26,19 @@ No test runner or lint script is configured.
 
 Four tabs defined in `app/(tabs)/_layout.tsx`:
 - `discovery/` — map + list of pantries; `[id].tsx` is the detail screen, `add.tsx` is the submission form
-- `favorites/` — saved pantries (persisted via SQLite)
+- `favorites/` — saved pantries, persisted per user in Firebase or locally for guests
 - `upload/` — camera/image-picker to photograph pantry inventory
 - `chat/` — AI assistant powered by local Ollama on desktop web and LiteRT-LM on native mobile
 
 ### Data layer (`src/db/`)
 
-Uses **expo-sqlite** with a hand-rolled migration system (`migrations.ts`). Three tables: `pantries`, `favorites`, `inventory`. `client.ts` / `client.web.ts` are platform-split database clients (web uses a different SQLite driver).
+Uses **Firebase** for shared app data: Auth, Cloud Firestore, and Cloud Storage. The repository-style modules in `src/db/` expose async accessors for pantries, inventory, users, favorites, seed data, and photo metadata.
 
 ### State management (`src/store/`)
 
 Zustand stores:
 - `pantryStore` — pantry list and filters
-- `favoritesStore` — favorite pantry IDs, loaded from SQLite on app start
+- `favoritesStore` — favorite pantry IDs, loaded from Firebase for signed-in users or AsyncStorage for guests
 - `chatStore` — chat message history
 
 ### AI / Chat (`src/services/`)

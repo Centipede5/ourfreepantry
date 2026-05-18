@@ -1,12 +1,10 @@
 import { Platform } from 'react-native';
-import { getDb } from '../db/client';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { LlmMessage, LlmTool } from './llmTypes';
 
 const CACHE_PREFIX = 'ourfreepantry:model-cache:';
-const CACHE_TABLE = 'model_cache';
 const inflight = new Map<string, Promise<unknown>>();
 const memoryCache = new Map<string, unknown>();
-let cacheTableReady = false;
 
 function truthyEnv(value: string | undefined): boolean {
   return ['1', 'true', 'yes', 'on', 'enabled'].includes((value ?? '').trim().toLowerCase());
@@ -75,20 +73,7 @@ function localStorageForCache(): Storage | null {
   }
 }
 
-function ensureCacheTable(): void {
-  if (cacheTableReady) return;
-  const db = getDb();
-  db.execSync(`
-    CREATE TABLE IF NOT EXISTS ${CACHE_TABLE} (
-      key TEXT PRIMARY KEY NOT NULL,
-      response TEXT NOT NULL,
-      createdAt TEXT NOT NULL
-    );
-  `);
-  cacheTableReady = true;
-}
-
-export function getCachedModelResponse<T>(key: string): T | null {
+export async function getCachedModelResponse<T>(key: string): Promise<T | null> {
   if (!isModelCacheEnabled()) return null;
 
   const memoryHit = memoryCache.get(key);
@@ -108,13 +93,9 @@ export function getCachedModelResponse<T>(key: string): T | null {
   }
 
   try {
-    ensureCacheTable();
-    const row = getDb().getFirstSync<{ response: string }>(
-      `SELECT response FROM ${CACHE_TABLE} WHERE key = ?`,
-      [key]
-    );
-    if (!row) return null;
-    const parsed = JSON.parse(row.response) as T;
+    const raw = await AsyncStorage.getItem(`${CACHE_PREFIX}${key}`);
+    if (!raw) return null;
+    const parsed = (JSON.parse(raw) as { response?: T }).response as T;
     memoryCache.set(key, parsed);
     return parsed;
   } catch {
@@ -122,7 +103,7 @@ export function getCachedModelResponse<T>(key: string): T | null {
   }
 }
 
-export function setCachedModelResponse<T>(key: string, response: T): void {
+export async function setCachedModelResponse<T>(key: string, response: T): Promise<void> {
   if (!isModelCacheEnabled()) return;
 
   memoryCache.set(key, response);
@@ -140,11 +121,7 @@ export function setCachedModelResponse<T>(key: string, response: T): void {
   }
 
   try {
-    ensureCacheTable();
-    getDb().runSync(
-      `INSERT OR REPLACE INTO ${CACHE_TABLE} (key, response, createdAt) VALUES (?, ?, ?)`,
-      [key, JSON.stringify(response), createdAt]
-    );
+    await AsyncStorage.setItem(`${CACHE_PREFIX}${key}`, serialized);
   } catch {
     // Cache failures should never break model calls.
   }
@@ -153,7 +130,7 @@ export function setCachedModelResponse<T>(key: string, response: T): void {
 export async function withModelCache<T>(key: string, produce: () => Promise<T>): Promise<T> {
   if (!isModelCacheEnabled()) return produce();
 
-  const cached = getCachedModelResponse<T>(key);
+  const cached = await getCachedModelResponse<T>(key);
   if (cached) return cached;
 
   const active = inflight.get(key);
@@ -161,7 +138,7 @@ export async function withModelCache<T>(key: string, produce: () => Promise<T>):
 
   const request = produce()
     .then((response) => {
-      setCachedModelResponse(key, response);
+      void setCachedModelResponse(key, response);
       return response;
     })
     .finally(() => {

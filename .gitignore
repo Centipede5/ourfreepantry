@@ -55,6 +55,7 @@ tmp_*check*.cjs
 output/
 test-results/
 playwright-report/
+.playwright-cli/
 metro*.log
 expo-start.log
 web-start*.log

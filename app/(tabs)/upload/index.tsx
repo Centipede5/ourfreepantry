@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import CategoryBadge from '../../../src/components/CategoryBadge';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
+import { savePantryPhoto } from '../../../src/db/photos';
 import { usePantries } from '../../../src/hooks/usePantries';
 import { usePhotoAnalysisLauncher } from '../../../src/hooks/usePhotoAnalysisLauncher';
 import { useAuthStore } from '../../../src/store/authStore';
@@ -28,7 +29,7 @@ export default function UploadScreen() {
   const [step, setStep] = useState<Step>('pick');
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [result, setResult] = useState<Gemma4Response | null>(null);
-  const [selectedPantryId, setSelectedPantryId] = useState<number | null>(null);
+  const [selectedPantryId, setSelectedPantryId] = useState<string | null>(null);
   const [scoreAwarded, setScoreAwarded] = useState(0);
   const { pantries, invalidate } = usePantries();
   const currentUser = useAuthStore((s) => s.currentUser);
@@ -53,25 +54,39 @@ export default function UploadScreen() {
     });
   }
 
-  function save() {
+  async function save() {
     if (!result || !selectedPantryId) {
       Alert.alert('Select a pantry', 'Choose which pantry to save this inventory to.');
       return;
     }
-    replaceInventoryForPantry(
-      selectedPantryId,
-      result.categories.map((category) => ({ category: category.name, items: category.items }))
-    );
-    updatePantryTimestamp(selectedPantryId, result.fullnessPercent);
-    invalidate();
-    if (Platform.OS !== 'web') Vibration.vibrate([0, 45, 35, 65]);
-    if (currentUser) {
-      addScore(SCORE_PER_UPLOAD);
-      setScoreAwarded(SCORE_PER_UPLOAD);
-    } else {
-      setScoreAwarded(0);
+    try {
+      const photo = imageUri
+        ? await savePantryPhoto({
+            pantryId: selectedPantryId,
+            imageUri,
+            mode: 'inventory',
+            fullnessPercent: result.fullnessPercent,
+            analysis: result,
+          })
+        : null;
+      await replaceInventoryForPantry(
+        selectedPantryId,
+        result.categories.map((category) => ({ category: category.name, items: category.items })),
+        photo?.id
+      );
+      await updatePantryTimestamp(selectedPantryId, result.fullnessPercent);
+      invalidate();
+      if (Platform.OS !== 'web') Vibration.vibrate([0, 45, 35, 65]);
+      if (currentUser) {
+        await addScore(SCORE_PER_UPLOAD);
+        setScoreAwarded(SCORE_PER_UPLOAD);
+      } else {
+        setScoreAwarded(0);
+      }
+      setStep('done');
+    } catch (error) {
+      Alert.alert('Save failed', error instanceof Error ? error.message : 'Could not save inventory.');
     }
-    setStep('done');
   }
 
   function reset() {
@@ -172,7 +187,7 @@ export default function UploadScreen() {
               ))}
             </View>
 
-            <Pressable style={styles.primaryBtn} onPress={save}>
+            <Pressable style={styles.primaryBtn} onPress={() => void save()}>
               <Ionicons name="save-outline" size={20} color={colors.surface} />
               <Text style={styles.primaryBtnText}>Save Inventory</Text>
             </Pressable>

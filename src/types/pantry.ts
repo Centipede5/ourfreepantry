@@ -1,7 +1,7 @@
 export type PantryHoursType = 'always_open' | 'location_dependant_hours';
 
 export interface Pantry {
-  id: number;
+  id: string;
   name: string;
   address: string;
   lat: number;
@@ -14,8 +14,8 @@ export interface Pantry {
 }
 
 export interface InventoryCategory {
-  id: number;
-  pantryId: number;
+  id: string;
+  pantryId: string;
   category: string;
   items: string[];
   capturedAt: string;

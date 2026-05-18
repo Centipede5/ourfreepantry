@@ -180,7 +180,7 @@ export default function DonationRecommendationsScreen() {
 
   const markerColors = useMemo(
     () =>
-      matches.reduce<Record<number, string>>((colorsByPantry, match) => {
+      matches.reduce<Record<string, string>>((colorsByPantry, match) => {
         colorsByPantry[match.pantry.id] = match.markerColor;
         return colorsByPantry;
       }, {}),
@@ -189,7 +189,7 @@ export default function DonationRecommendationsScreen() {
 
   const pantryDetails = useMemo(
     () =>
-      matches.reduce<Record<number, { categories: string[]; distanceKm?: number }>>(
+      matches.reduce<Record<string, { categories: string[]; distanceKm?: number }>>(
         (details, match) => {
           details[match.pantry.id] = {
             categories: [match.globalLabel, match.specificLabel],

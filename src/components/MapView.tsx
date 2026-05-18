@@ -18,8 +18,8 @@ interface Props {
   pantries: Pantry[];
   centerLat?: number;
   centerLng?: number;
-  pantryDetails?: Record<number, { categories: string[]; distanceKm?: number }>;
-  markerColors?: Record<number, string>;
+  pantryDetails?: Record<string, { categories: string[]; distanceKm?: number }>;
+  markerColors?: Record<string, string>;
   onMarkerPress?: (pantry: Pantry) => void;
   style?: object;
 }

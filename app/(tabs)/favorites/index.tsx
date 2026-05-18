@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -15,10 +16,24 @@ import PantryCard from '../../../src/components/PantryCard';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { Pantry } from '../../../src/types/pantry';
 
-function FavoritePantryCard({ pantryId, onPress }: { pantryId: number; onPress: () => void }) {
-  const pantry = getPantryById(pantryId) as Pantry | null;
+function FavoritePantryCard({ pantryId, onPress }: { pantryId: string; onPress: () => void }) {
+  const [pantry, setPantry] = useState<Pantry | null>(null);
   const { inventory } = useInventory(pantryId);
   const { getDistance } = useLocation();
+
+  useEffect(() => {
+    let cancelled = false;
+    getPantryById(pantryId)
+      .then((row) => {
+        if (!cancelled) setPantry(row);
+      })
+      .catch(() => {
+        if (!cancelled) setPantry(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pantryId]);
 
   if (!pantry) return null;
   return (

@@ -1,0 +1,289 @@
+[debug] [2026-05-18T16:03:12.434Z] ----------------------------------------------------------------------
+[debug] [2026-05-18T16:03:12.437Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\calvi\AppData\Local\npm-cache\_npx\7750544ccf494d8b\node_modules\firebase-tools\lib\bin\firebase.js deploy --project freefoodfinder-6d60c --only storage
+[debug] [2026-05-18T16:03:12.437Z] CLI Version:   15.18.0
+[debug] [2026-05-18T16:03:12.437Z] Platform:      win32
+[debug] [2026-05-18T16:03:12.437Z] Node Version:  v22.17.0
+[debug] [2026-05-18T16:03:12.438Z] Time:          Mon May 18 2026 12:03:12 GMT-0400 (Eastern Daylight Time)
+[debug] [2026-05-18T16:03:12.438Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-18T16:03:14.397Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-18T16:03:14.398Z] > authorizing via signed-in user (centipede5dev@gmail.com)
+[debug] [2026-05-18T16:03:14.398Z] [iam] checking project freefoodfinder-6d60c for permissions ["firebase.projects.get","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]
+[debug] [2026-05-18T16:03:14.401Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:14.402Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:14.405Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions [none]
+[debug] [2026-05-18T16:03:14.405Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions  x-goog-user-project=freefoodfinder-6d60c
+[debug] [2026-05-18T16:03:14.405Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["firebase.projects.get","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]}
+[debug] [2026-05-18T16:03:12.465Z] ----------------------------------------------------------------------
+[debug] [2026-05-18T16:03:12.468Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\calvi\AppData\Local\npm-cache\_npx\7750544ccf494d8b\node_modules\firebase-tools\lib\bin\firebase.js deploy --project freefoodfinder-6d60c --only firestore:our-free-pantry-database
+[debug] [2026-05-18T16:03:12.469Z] CLI Version:   15.18.0
+[debug] [2026-05-18T16:03:12.469Z] Platform:      win32
+[debug] [2026-05-18T16:03:12.469Z] Node Version:  v22.17.0
+[debug] [2026-05-18T16:03:12.470Z] Time:          Mon May 18 2026 12:03:12 GMT-0400 (Eastern Daylight Time)
+[debug] [2026-05-18T16:03:12.470Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-18T16:03:14.503Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-18T16:03:14.504Z] > authorizing via signed-in user (centipede5dev@gmail.com)
+[debug] [2026-05-18T16:03:14.504Z] [iam] checking project freefoodfinder-6d60c for permissions ["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]
+[debug] [2026-05-18T16:03:14.506Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:14.506Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:14.508Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions [none]
+[debug] [2026-05-18T16:03:14.509Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions  x-goog-user-project=freefoodfinder-6d60c
+[debug] [2026-05-18T16:03:14.509Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]}
+[debug] [2026-05-18T16:03:14.686Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions 200
+[debug] [2026-05-18T16:03:14.687Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["firebase.projects.get","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]}
+[info] 
+[info] === Deploying to 'freefoodfinder-6d60c'...
+[info] 
+[info] i  deploying storage 
+[info] i  storage: ensuring required API firebasestorage.googleapis.com is enabled... 
+[debug] [2026-05-18T16:03:14.692Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:14.692Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:14.693Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firebasestorage.googleapis.com [none]
+[debug] [2026-05-18T16:03:14.693Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firebasestorage.googleapis.com  x-goog-user-project=freefoodfinder-6d60c
+[debug] [2026-05-18T16:03:14.744Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions 200
+[debug] [2026-05-18T16:03:14.745Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]}
+[info] 
+[info] === Deploying to 'freefoodfinder-6d60c'...
+[info] 
+[info] i  deploying firestore 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[debug] [2026-05-18T16:03:14.749Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:14.749Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:14.749Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firestore.googleapis.com [none]
+[debug] [2026-05-18T16:03:14.749Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firestore.googleapis.com  x-goog-user-project=freefoodfinder-6d60c
+[debug] [2026-05-18T16:03:15.157Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firebasestorage.googleapis.com 200
+[debug] [2026-05-18T16:03:15.157Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firebasestorage.googleapis.com [omitted]
+[warn] !  storage: missing required API firebasestorage.googleapis.com. Enabling now... 
+[debug] [2026-05-18T16:03:15.158Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:15.158Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:15.158Z] >>> [apiv2][query] POST https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firebasestorage.googleapis.com:enable [none]
+[debug] [2026-05-18T16:03:15.158Z] >>> [apiv2][(partial)header] POST https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firebasestorage.googleapis.com:enable  x-goog-user-project=freefoodfinder-6d60c
+[debug] [2026-05-18T16:03:15.159Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firestore.googleapis.com 200
+[debug] [2026-05-18T16:03:15.160Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firestore.googleapis.com [omitted]
+[info] +  firestore: required API firestore.googleapis.com is enabled 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[debug] [2026-05-18T16:03:15.168Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:15.168Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:15.168Z] >>> [apiv2][query] GET https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database [none]
+[debug] [2026-05-18T16:03:15.518Z] <<< [apiv2][status] GET https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database 200
+[debug] [2026-05-18T16:03:15.518Z] <<< [apiv2][body] GET https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database {"name":"projects/freefoodfinder-6d60c/databases/our-free-pantry-database","uid":"bcbb3bc1-62f8-4bb7-81f9-63afba70a4ea","createTime":"2026-05-18T15:56:34.275596Z","updateTime":"2026-05-18T15:56:34.275596Z","locationId":"nam5","type":"FIRESTORE_NATIVE","concurrencyMode":"PESSIMISTIC","versionRetentionPeriod":"3600s","earliestVersionTime":"2026-05-18T15:56:34.275596Z","appEngineIntegrationMode":"DISABLED","pointInTimeRecoveryEnablement":"POINT_IN_TIME_RECOVERY_DISABLED","deleteProtectionState":"DELETE_PROTECTION_DISABLED","databaseEdition":"STANDARD","freeTier":true,"realtimeUpdatesMode":"REALTIME_UPDATES_MODE_ENABLED","etag":"IJL7kJqbw5QDML7F5NyZw5QD"}
+[info] i  cloud.firestore: checking firestore.rules for compilation errors... 
+[debug] [2026-05-18T16:03:15.521Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:15.522Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:15.522Z] >>> [apiv2][query] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test [none]
+[debug] [2026-05-18T16:03:15.522Z] >>> [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test [omitted]
+[debug] [2026-05-18T16:03:15.700Z] <<< [apiv2][status] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test 200
+[debug] [2026-05-18T16:03:15.701Z] <<< [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test {}
+[info] +  cloud.firestore: rules file firestore.rules compiled successfully 
+[debug] [2026-05-18T16:03:15.702Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:15.703Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:15.703Z] >>> [apiv2][query] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases pageSize=10&pageToken=
+[debug] [2026-05-18T16:03:15.710Z] <<< [apiv2][status] POST https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firebasestorage.googleapis.com:enable 200
+[debug] [2026-05-18T16:03:15.711Z] <<< [apiv2][body] POST https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/firebasestorage.googleapis.com:enable [omitted]
+[debug] [2026-05-18T16:03:15.818Z] <<< [apiv2][status] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases 200
+[debug] [2026-05-18T16:03:15.818Z] <<< [apiv2][body] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases {"releases":[{"name":"projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database","rulesetName":"projects/freefoodfinder-6d60c/rulesets/7abe6a05-5977-44ab-ba57-23a2d496c9ea","createTime":"2026-05-18T15:56:35.281668Z","updateTime":"2026-05-18T15:56:35.281668Z"}]}
+[debug] [2026-05-18T16:03:15.819Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:15.819Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:15.819Z] >>> [apiv2][query] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets/7abe6a05-5977-44ab-ba57-23a2d496c9ea [none]
+[debug] [2026-05-18T16:03:16.069Z] <<< [apiv2][status] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets/7abe6a05-5977-44ab-ba57-23a2d496c9ea 200
+[debug] [2026-05-18T16:03:16.069Z] <<< [apiv2][body] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets/7abe6a05-5977-44ab-ba57-23a2d496c9ea [omitted]
+[info] i  firestore: uploading rules firestore.rules... 
+[debug] [2026-05-18T16:03:16.071Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:16.071Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:16.072Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/cloudresourcemanager.googleapis.com [none]
+[debug] [2026-05-18T16:03:16.072Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/cloudresourcemanager.googleapis.com  x-goog-user-project=freefoodfinder-6d60c
+[debug] [2026-05-18T16:03:16.522Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/cloudresourcemanager.googleapis.com 200
+[debug] [2026-05-18T16:03:16.522Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/freefoodfinder-6d60c/services/cloudresourcemanager.googleapis.com [omitted]
+[debug] [2026-05-18T16:03:16.536Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:16.536Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:16.537Z] >>> [apiv2][query] GET https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c [none]
+[debug] [2026-05-18T16:03:16.646Z] <<< [apiv2][status] GET https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c 200
+[debug] [2026-05-18T16:03:16.647Z] <<< [apiv2][body] GET https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c {"projectNumber":"619960682746","projectId":"freefoodfinder-6d60c","lifecycleState":"ACTIVE","name":"freefoodfinder","labels":{"firebase":"enabled","firebase-core":"disabled"},"createTime":"2026-02-27T01:10:11.628423Z"}
+[debug] [2026-05-18T16:03:16.647Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:16.647Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:16.647Z] >>> [apiv2][query] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets [none]
+[debug] [2026-05-18T16:03:16.647Z] >>> [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets [omitted]
+[debug] [2026-05-18T16:03:16.935Z] <<< [apiv2][status] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets 200
+[debug] [2026-05-18T16:03:16.935Z] <<< [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets {"name":"projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058","source":{"files":[{"content":"rules_version = '2';\n\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function guestWritesEnabled() {\n      return true;\n    }\n\n    function canWriteSharedData() {\n      return request.auth != null || guestWritesEnabled();\n    }\n\n    match /pantries/{pantryId} {\n      allow read: if true;\n      allow create, update: if canWriteSharedData();\n      allow delete: if false;\n\n      match /inventory/{inventoryId} {\n        allow read: if true;\n        allow create, update, delete: if canWriteSharedData();\n      }\n\n      match /photos/{photoId} {\n        allow read: if true;\n        allow create: if canWriteSharedData();\n        allow update, delete: if false;\n      }\n    }\n\n    match /users/{uid} {\n      allow read, create, update: if request.auth != null && request.auth.uid == uid;\n      allow delete: if false;\n\n      match /favorites/{pantryId} {\n        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;\n      }\n    }\n\n    match /usernames/{username} {\n      allow read: if request.auth != null;\n      allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid;\n      allow delete: if false;\n    }\n  }\n}\n","name":"firestore.rules"}]},"createTime":"2026-05-18T16:03:16.918047Z","metadata":{"services":["cloud.firestore"]},"attachmentPoint":"firestore.googleapis.com/projects/619960682746/databases/our-free-pantry-database"}
+[debug] [2026-05-18T16:03:16.935Z] [rules] created ruleset projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058
+[info] i  firestore: deploying indexes... 
+[debug] [2026-05-18T16:03:16.936Z] [rules] releasing cloud.firestore/our-free-pantry-database with ruleset projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058
+[debug] [2026-05-18T16:03:16.936Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:16.937Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:16.937Z] >>> [apiv2][query] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database [none]
+[debug] [2026-05-18T16:03:16.937Z] >>> [apiv2][body] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database {"release":{"name":"projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database","rulesetName":"projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058"}}
+[debug] [2026-05-18T16:03:17.297Z] <<< [apiv2][status] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database 200
+[debug] [2026-05-18T16:03:17.297Z] <<< [apiv2][body] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database {"name":"projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database","rulesetName":"projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058","createTime":"2026-05-18T15:56:35.281668Z","updateTime":"2026-05-18T16:03:17.190622Z"}
+[debug] [2026-05-18T16:03:17.297Z] [rules] updated release projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database
+[info] +  firestore: released rules firestore.rules to cloud.firestore 
+[info] 
+[info] +  Deploy complete! 
+[info] 
+[info] Project Console: https://console.firebase.google.com/project/freefoodfinder-6d60c/overview
+[debug] [2026-05-18T16:03:25.723Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:25.723Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:03:25.725Z] >>> [apiv2][query] GET https://firebasestorage.googleapis.com/v1alpha/projects/freefoodfinder-6d60c/defaultBucket [none]
+[debug] [2026-05-18T16:03:26.011Z] <<< [apiv2][status] GET https://firebasestorage.googleapis.com/v1alpha/projects/freefoodfinder-6d60c/defaultBucket 404
+[debug] [2026-05-18T16:03:26.011Z] <<< [apiv2][body] GET https://firebasestorage.googleapis.com/v1alpha/projects/freefoodfinder-6d60c/defaultBucket {"error":{"code":404,"message":"Requested entity was not found.","status":"NOT_FOUND"}}
+[error] 
+[error] Error: Firebase Storage has not been set up on project 'freefoodfinder-6d60c'. Go to https://console.firebase.google.com/project/freefoodfinder-6d60c/storage and click 'Get Started' to set up Firebase Storage.
+[debug] [2026-05-18T16:07:02.877Z] ----------------------------------------------------------------------
+[debug] [2026-05-18T16:07:02.880Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\calvi\AppData\Local\npm-cache\_npx\7750544ccf494d8b\node_modules\firebase-tools\lib\bin\firebase.js deploy --project freefoodfinder-6d60c --only storage
+[debug] [2026-05-18T16:07:02.881Z] CLI Version:   15.18.0
+[debug] [2026-05-18T16:07:02.881Z] Platform:      win32
+[debug] [2026-05-18T16:07:02.881Z] Node Version:  v22.17.0
+[debug] [2026-05-18T16:07:02.881Z] Time:          Mon May 18 2026 12:07:02 GMT-0400 (Eastern Daylight Time)
+[debug] [2026-05-18T16:07:02.881Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-18T16:07:04.795Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-18T16:07:04.796Z] > authorizing via signed-in user (centipede5dev@gmail.com)
+[debug] [2026-05-18T16:07:04.797Z] [iam] checking project freefoodfinder-6d60c for permissions ["firebase.projects.get","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]
+[debug] [2026-05-18T16:07:04.799Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:04.800Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:04.801Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions [none]
+[debug] [2026-05-18T16:07:04.802Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions  x-goog-user-project=freefoodfinder-6d60c
+[debug] [2026-05-18T16:07:04.802Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["firebase.projects.get","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]}
+[debug] [2026-05-18T16:07:05.142Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions 200
+[debug] [2026-05-18T16:07:05.143Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["firebase.projects.get","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]}
+[info] 
+[info] === Deploying to 'freefoodfinder-6d60c'...
+[info] 
+[info] i  deploying storage 
+[info] i  storage: ensuring required API firebasestorage.googleapis.com is enabled... 
+[debug] [2026-05-18T16:07:05.147Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:05.147Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:05.147Z] >>> [apiv2][query] GET https://firebasestorage.googleapis.com/v1alpha/projects/freefoodfinder-6d60c/defaultBucket [none]
+[debug] [2026-05-18T16:07:05.445Z] <<< [apiv2][status] GET https://firebasestorage.googleapis.com/v1alpha/projects/freefoodfinder-6d60c/defaultBucket 404
+[debug] [2026-05-18T16:07:05.445Z] <<< [apiv2][body] GET https://firebasestorage.googleapis.com/v1alpha/projects/freefoodfinder-6d60c/defaultBucket {"error":{"code":404,"message":"Requested entity was not found.","status":"NOT_FOUND"}}
+[error] 
+[error] Error: Firebase Storage has not been set up on project 'freefoodfinder-6d60c'. Go to https://console.firebase.google.com/project/freefoodfinder-6d60c/storage and click 'Get Started' to set up Firebase Storage.
+[debug] [2026-05-18T16:07:26.705Z] ----------------------------------------------------------------------
+[debug] [2026-05-18T16:07:26.710Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\calvi\AppData\Local\npm-cache\_npx\7750544ccf494d8b\node_modules\firebase-tools\lib\bin\firebase.js deploy --project freefoodfinder-6d60c --only firestore:our-free-pantry-database
+[debug] [2026-05-18T16:07:26.711Z] CLI Version:   15.18.0
+[debug] [2026-05-18T16:07:26.711Z] Platform:      win32
+[debug] [2026-05-18T16:07:26.711Z] Node Version:  v22.17.0
+[debug] [2026-05-18T16:07:26.711Z] Time:          Mon May 18 2026 12:07:26 GMT-0400 (Eastern Daylight Time)
+[debug] [2026-05-18T16:07:26.711Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-18T16:07:28.963Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-18T16:07:28.965Z] > authorizing via signed-in user (centipede5dev@gmail.com)
+[debug] [2026-05-18T16:07:28.967Z] [iam] checking project freefoodfinder-6d60c for permissions ["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]
+[debug] [2026-05-18T16:07:28.971Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:28.971Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:28.976Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions [none]
+[debug] [2026-05-18T16:07:28.976Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions  x-goog-user-project=freefoodfinder-6d60c
+[debug] [2026-05-18T16:07:28.978Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]}
+[debug] [2026-05-18T16:07:29.315Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions 200
+[debug] [2026-05-18T16:07:29.315Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]}
+[info] 
+[info] === Deploying to 'freefoodfinder-6d60c'...
+[info] 
+[info] i  deploying firestore 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[debug] [2026-05-18T16:07:29.324Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:29.324Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:29.324Z] >>> [apiv2][query] GET https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database [none]
+[debug] [2026-05-18T16:07:29.588Z] <<< [apiv2][status] GET https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database 200
+[debug] [2026-05-18T16:07:29.588Z] <<< [apiv2][body] GET https://firestore.googleapis.com/v1/projects/freefoodfinder-6d60c/databases/our-free-pantry-database {"name":"projects/freefoodfinder-6d60c/databases/our-free-pantry-database","uid":"bcbb3bc1-62f8-4bb7-81f9-63afba70a4ea","createTime":"2026-05-18T15:56:34.275596Z","updateTime":"2026-05-18T15:56:34.275596Z","locationId":"nam5","type":"FIRESTORE_NATIVE","concurrencyMode":"PESSIMISTIC","versionRetentionPeriod":"3600s","earliestVersionTime":"2026-05-18T15:56:34.275596Z","appEngineIntegrationMode":"DISABLED","pointInTimeRecoveryEnablement":"POINT_IN_TIME_RECOVERY_DISABLED","deleteProtectionState":"DELETE_PROTECTION_DISABLED","databaseEdition":"STANDARD","freeTier":true,"realtimeUpdatesMode":"REALTIME_UPDATES_MODE_ENABLED","etag":"IPWUpJOcw5QDMKrOgeObw5QD"}
+[info] i  cloud.firestore: checking firestore.rules for compilation errors... 
+[debug] [2026-05-18T16:07:29.592Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:29.592Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:29.593Z] >>> [apiv2][query] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test [none]
+[debug] [2026-05-18T16:07:29.593Z] >>> [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test [omitted]
+[debug] [2026-05-18T16:07:29.811Z] <<< [apiv2][status] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test 200
+[debug] [2026-05-18T16:07:29.811Z] <<< [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test {}
+[info] +  cloud.firestore: rules file firestore.rules compiled successfully 
+[debug] [2026-05-18T16:07:29.814Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:29.814Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:29.814Z] >>> [apiv2][query] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases pageSize=10&pageToken=
+[debug] [2026-05-18T16:07:29.921Z] <<< [apiv2][status] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases 200
+[debug] [2026-05-18T16:07:29.922Z] <<< [apiv2][body] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases {"releases":[{"name":"projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database","rulesetName":"projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058","createTime":"2026-05-18T15:56:35.281668Z","updateTime":"2026-05-18T16:03:17.190622Z"}]}
+[debug] [2026-05-18T16:07:29.923Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:29.924Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:29.925Z] >>> [apiv2][query] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058 [none]
+[debug] [2026-05-18T16:07:30.076Z] <<< [apiv2][status] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058 200
+[debug] [2026-05-18T16:07:30.077Z] <<< [apiv2][body] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058 [omitted]
+[info] i  firestore: latest version of firestore.rules already up to date, skipping upload... 
+[info] i  firestore: deploying indexes... 
+[debug] [2026-05-18T16:07:30.079Z] [rules] releasing cloud.firestore/our-free-pantry-database with ruleset projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058
+[debug] [2026-05-18T16:07:30.080Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:30.080Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:07:30.080Z] >>> [apiv2][query] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database [none]
+[debug] [2026-05-18T16:07:30.080Z] >>> [apiv2][body] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database {"release":{"name":"projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database","rulesetName":"projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058"}}
+[debug] [2026-05-18T16:07:30.481Z] <<< [apiv2][status] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database 200
+[debug] [2026-05-18T16:07:30.481Z] <<< [apiv2][body] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database {"name":"projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database","rulesetName":"projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058","createTime":"2026-05-18T15:56:35.281668Z","updateTime":"2026-05-18T16:07:30.389288Z"}
+[debug] [2026-05-18T16:07:30.481Z] [rules] updated release projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database
+[info] +  firestore: released rules firestore.rules to cloud.firestore 
+[info] 
+[info] +  Deploy complete! 
+[info] 
+[info] Project Console: https://console.firebase.google.com/project/freefoodfinder-6d60c/overview
+[debug] [2026-05-18T16:17:43.751Z] ----------------------------------------------------------------------
+[debug] [2026-05-18T16:17:43.753Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\calvi\AppData\Local\npm-cache\_npx\7750544ccf494d8b\node_modules\firebase-tools\lib\bin\firebase.js deploy --project freefoodfinder-6d60c --only storage
+[debug] [2026-05-18T16:17:43.754Z] CLI Version:   15.18.0
+[debug] [2026-05-18T16:17:43.754Z] Platform:      win32
+[debug] [2026-05-18T16:17:43.754Z] Node Version:  v22.17.0
+[debug] [2026-05-18T16:17:43.754Z] Time:          Mon May 18 2026 12:17:43 GMT-0400 (Eastern Daylight Time)
+[debug] [2026-05-18T16:17:43.754Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-18T16:17:44.955Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-18T16:17:44.956Z] > authorizing via signed-in user (centipede5dev@gmail.com)
+[debug] [2026-05-18T16:17:44.957Z] [iam] checking project freefoodfinder-6d60c for permissions ["firebase.projects.get","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]
+[debug] [2026-05-18T16:17:44.959Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:44.959Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:44.960Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions [none]
+[debug] [2026-05-18T16:17:44.961Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions  x-goog-user-project=freefoodfinder-6d60c
+[debug] [2026-05-18T16:17:44.961Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["firebase.projects.get","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]}
+[debug] [2026-05-18T16:17:45.213Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions 200
+[debug] [2026-05-18T16:17:45.213Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/freefoodfinder-6d60c:testIamPermissions {"permissions":["firebase.projects.get","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]}
+[info] 
+[info] === Deploying to 'freefoodfinder-6d60c'...
+[info] 
+[info] i  deploying storage 
+[info] i  storage: ensuring required API firebasestorage.googleapis.com is enabled... 
+[debug] [2026-05-18T16:17:45.216Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:45.216Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:45.216Z] >>> [apiv2][query] GET https://firebasestorage.googleapis.com/v1alpha/projects/freefoodfinder-6d60c/defaultBucket [none]
+[debug] [2026-05-18T16:17:45.416Z] <<< [apiv2][status] GET https://firebasestorage.googleapis.com/v1alpha/projects/freefoodfinder-6d60c/defaultBucket 200
+[debug] [2026-05-18T16:17:45.416Z] <<< [apiv2][body] GET https://firebasestorage.googleapis.com/v1alpha/projects/freefoodfinder-6d60c/defaultBucket {"name":"projects/freefoodfinder-6d60c/defaultBucket","location":"US-EAST1","bucket":{"name":"projects/freefoodfinder-6d60c/buckets/freefoodfinder-6d60c.firebasestorage.app"},"storageClass":"REGIONAL"}
+[info] i  firebase.storage: checking storage.rules for compilation errors... 
+[debug] [2026-05-18T16:17:45.421Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:45.421Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:45.422Z] >>> [apiv2][query] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test [none]
+[debug] [2026-05-18T16:17:45.422Z] >>> [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test [omitted]
+[debug] [2026-05-18T16:17:45.652Z] <<< [apiv2][status] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test 200
+[debug] [2026-05-18T16:17:45.653Z] <<< [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c:test {}
+[info] +  firebase.storage: rules file storage.rules compiled successfully 
+[debug] [2026-05-18T16:17:45.655Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:45.656Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:45.657Z] >>> [apiv2][query] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases pageSize=10&pageToken=
+[debug] [2026-05-18T16:17:45.775Z] <<< [apiv2][status] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases 200
+[debug] [2026-05-18T16:17:45.776Z] <<< [apiv2][body] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases {"releases":[{"name":"projects/freefoodfinder-6d60c/releases/cloud.firestore/our-free-pantry-database","rulesetName":"projects/freefoodfinder-6d60c/rulesets/f09f667d-4968-4a91-8fb0-9462fcff5058","createTime":"2026-05-18T15:56:35.281668Z","updateTime":"2026-05-18T16:07:30.389288Z"},{"name":"projects/freefoodfinder-6d60c/releases/firebase.storage/freefoodfinder-6d60c.firebasestorage.app","rulesetName":"projects/freefoodfinder-6d60c/rulesets/e2775f0f-5fd6-4c20-a5b8-8e4d61ef34f9","createTime":"2026-05-18T16:15:22.026646Z","updateTime":"2026-05-18T16:15:22.026646Z"}]}
+[debug] [2026-05-18T16:17:45.786Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:45.786Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:45.786Z] >>> [apiv2][query] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets/e2775f0f-5fd6-4c20-a5b8-8e4d61ef34f9 [none]
+[debug] [2026-05-18T16:17:45.895Z] <<< [apiv2][status] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets/e2775f0f-5fd6-4c20-a5b8-8e4d61ef34f9 200
+[debug] [2026-05-18T16:17:45.896Z] <<< [apiv2][body] GET https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets/e2775f0f-5fd6-4c20-a5b8-8e4d61ef34f9 [omitted]
+[info] i  storage: uploading rules storage.rules... 
+[debug] [2026-05-18T16:17:45.897Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:45.897Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:45.897Z] >>> [apiv2][query] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets [none]
+[debug] [2026-05-18T16:17:45.897Z] >>> [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets [omitted]
+[debug] [2026-05-18T16:17:46.115Z] <<< [apiv2][status] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets 200
+[debug] [2026-05-18T16:17:46.116Z] <<< [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/rulesets {"name":"projects/freefoodfinder-6d60c/rulesets/e7cceca3-6de6-4a9c-afbd-02ea7b8a98bf","source":{"files":[{"content":"rules_version = '2';\n\nservice firebase.storage {\n  match /b/{bucket}/o {\n    function guestWritesEnabled() {\n      return true;\n    }\n\n    function canWriteSharedData() {\n      return request.auth != null || guestWritesEnabled();\n    }\n\n    function isImageUpload() {\n      return request.resource != null\n        && request.resource.size < 10 * 1024 * 1024\n        && request.resource.contentType.matches('image/.*');\n    }\n\n    match /pantries/{pantryId}/uploads/{fileName} {\n      allow read: if true;\n      allow write: if canWriteSharedData() && isImageUpload();\n    }\n\n    match /{allPaths=**} {\n      allow read, write: if false;\n    }\n  }\n}\n","name":"storage.rules"}]},"createTime":"2026-05-18T16:17:46.099487Z","metadata":{"services":["firebase.storage"]}}
+[debug] [2026-05-18T16:17:46.116Z] [rules] created ruleset projects/freefoodfinder-6d60c/rulesets/e7cceca3-6de6-4a9c-afbd-02ea7b8a98bf
+[debug] [2026-05-18T16:17:46.117Z] [rules] releasing firebase.storage/freefoodfinder-6d60c.firebasestorage.app with ruleset projects/freefoodfinder-6d60c/rulesets/e7cceca3-6de6-4a9c-afbd-02ea7b8a98bf
+[debug] [2026-05-18T16:17:46.117Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:46.118Z] Checked if tokens are valid: true, expires at: 1779123759421
+[debug] [2026-05-18T16:17:46.118Z] >>> [apiv2][query] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/firebase.storage/freefoodfinder-6d60c.firebasestorage.app [none]
+[debug] [2026-05-18T16:17:46.118Z] >>> [apiv2][body] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/firebase.storage/freefoodfinder-6d60c.firebasestorage.app {"release":{"name":"projects/freefoodfinder-6d60c/releases/firebase.storage/freefoodfinder-6d60c.firebasestorage.app","rulesetName":"projects/freefoodfinder-6d60c/rulesets/e7cceca3-6de6-4a9c-afbd-02ea7b8a98bf"}}
+[debug] [2026-05-18T16:17:46.412Z] <<< [apiv2][status] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/firebase.storage/freefoodfinder-6d60c.firebasestorage.app 200
+[debug] [2026-05-18T16:17:46.413Z] <<< [apiv2][body] PATCH https://firebaserules.googleapis.com/v1/projects/freefoodfinder-6d60c/releases/firebase.storage/freefoodfinder-6d60c.firebasestorage.app {"name":"projects/freefoodfinder-6d60c/releases/firebase.storage/freefoodfinder-6d60c.firebasestorage.app","rulesetName":"projects/freefoodfinder-6d60c/rulesets/e7cceca3-6de6-4a9c-afbd-02ea7b8a98bf","createTime":"2026-05-18T16:15:22.026646Z","updateTime":"2026-05-18T16:17:46.380080Z"}
+[debug] [2026-05-18T16:17:46.413Z] [rules] updated release projects/freefoodfinder-6d60c/releases/firebase.storage/freefoodfinder-6d60c.firebasestorage.app
+[info] +  storage: released rules storage.rules to firebase.storage 
+[info] 
+[info] +  Deploy complete! 
+[info] 
+[info] Project Console: https://console.firebase.google.com/project/freefoodfinder-6d60c/overview

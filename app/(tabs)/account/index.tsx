@@ -12,17 +12,22 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import * as Google from 'expo-auth-session/providers/google';
+import * as WebBrowser from 'expo-web-browser';
 import { useAuthStore } from '../../../src/store/authStore';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
 
 type Mode = 'signIn' | 'signUp';
 
+WebBrowser.maybeCompleteAuthSession();
+
 export default function AccountScreen() {
   const user = useAuthStore((s) => s.currentUser);
   const error = useAuthStore((s) => s.error);
+  const loading = useAuthStore((s) => s.loading);
   const signIn = useAuthStore((s) => s.signIn);
   const signUp = useAuthStore((s) => s.signUp);
-  const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
+  const signInWithGoogleToken = useAuthStore((s) => s.signInWithGoogleToken);
   const signOut = useAuthStore((s) => s.signOut);
   const clearError = useAuthStore((s) => s.clearError);
   const [mode, setMode] = useState<Mode>('signIn');
@@ -30,9 +35,13 @@ export default function AccountScreen() {
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [googleName, setGoogleName] = useState('');
-  const [googleEmail, setGoogleEmail] = useState('');
   const scoreScale = useRef(new Animated.Value(1)).current;
+  const [googleRequest, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
+    selectAccount: true,
+  });
 
   useEffect(() => {
     clearError();
@@ -45,16 +54,24 @@ export default function AccountScreen() {
     ]).start();
   }, [scoreScale, user?.score]);
 
+  useEffect(() => {
+    if (googleResponse?.type !== 'success') return;
+    const idToken = googleResponse.params.id_token;
+    if (idToken) {
+      void signInWithGoogleToken(idToken);
+    }
+  }, [googleResponse, signInWithGoogleToken]);
+
   function submitPassword() {
     if (mode === 'signUp') {
-      signUp(name, email, username, password);
+      void signUp(name, email, username, password);
       return;
     }
-    signIn(username || email, password);
+    void signIn(username || email, password);
   }
 
   function submitGoogle() {
-    signInWithGoogle(googleName || name || 'Google user', googleEmail || email);
+    void promptGoogle();
   }
 
   if (user) {
@@ -86,7 +103,7 @@ export default function AccountScreen() {
               <Text style={styles.scoreHint}>Earn 10 points for every pantry stock photo you save.</Text>
             </Animated.View>
 
-            <Pressable style={styles.signOutBtn} onPress={signOut}>
+            <Pressable style={styles.signOutBtn} onPress={() => void signOut()}>
               <Ionicons name="log-out-outline" size={18} color={colors.primary} />
               <Text style={styles.signOutText}>Sign out</Text>
             </Pressable>
@@ -167,9 +184,11 @@ export default function AccountScreen() {
 
             {error && <Text style={styles.error}>{error}</Text>}
 
-            <Pressable style={styles.primaryBtn} onPress={submitPassword}>
+            <Pressable style={[styles.primaryBtn, loading && styles.disabledBtn]} onPress={submitPassword} disabled={loading}>
               <Ionicons name={mode === 'signIn' ? 'log-in-outline' : 'person-add-outline'} size={18} color={colors.surface} />
-              <Text style={styles.primaryText}>{mode === 'signIn' ? 'Sign in' : 'Create account'}</Text>
+              <Text style={styles.primaryText}>
+                {loading ? 'Working...' : mode === 'signIn' ? 'Sign in' : 'Create account'}
+              </Text>
             </Pressable>
           </View>
 
@@ -179,29 +198,15 @@ export default function AccountScreen() {
               <Text style={styles.googleTitle}>Continue with Google</Text>
             </View>
             <Text style={styles.googleCopy}>
-              Uses a local Google-provider profile until production OAuth client IDs are configured.
+              Uses Firebase Authentication with your configured Google OAuth client IDs.
             </Text>
-            <Text style={styles.label}>Google name</Text>
-            <TextInput
-              value={googleName}
-              onChangeText={setGoogleName}
-              placeholder="Your Google name"
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-            />
-            <Text style={styles.label}>Google email</Text>
-            <TextInput
-              value={googleEmail}
-              onChangeText={setGoogleEmail}
-              placeholder="you@gmail.com"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              style={styles.input}
-            />
-            <Pressable style={styles.googleBtn} onPress={submitGoogle}>
+            <Pressable
+              style={[styles.googleBtn, (!googleRequest || loading) && styles.disabledBtn]}
+              onPress={submitGoogle}
+              disabled={!googleRequest || loading}
+            >
               <Ionicons name="logo-google" size={18} color={colors.primary} />
-              <Text style={styles.googleBtnText}>Continue with Google</Text>
+              <Text style={styles.googleBtnText}>{loading ? 'Working...' : 'Continue with Google'}</Text>
             </Pressable>
           </View>
 
@@ -297,6 +302,7 @@ const styles = StyleSheet.create({
     ...shadows.sm,
   },
   primaryText: { color: colors.surface, fontSize: fontSize.md, fontWeight: fontWeight.semibold },
+  disabledBtn: { opacity: 0.58 },
   googleHeader: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xs },
   googleTitle: { color: colors.text, fontSize: fontSize.lg, fontWeight: fontWeight.bold },
   googleCopy: { color: colors.textSecondary, fontSize: fontSize.sm, lineHeight: 20, marginBottom: spacing.md },

@@ -1,0 +1,11 @@
+{
+  "firestore": [
+    {
+      "database": "our-free-pantry-database",
+      "rules": "firestore.rules"
+    }
+  ],
+  "storage": {
+    "rules": "storage.rules"
+  }
+}

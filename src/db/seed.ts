@@ -1,6 +1,8 @@
-import { getDb } from './client';
-import { PANTRY_SEED_DATA, type PantrySeedEntry } from './pantrySeedData';
+import { doc, getDoc, writeBatch } from 'firebase/firestore';
+import { getFirebaseDb } from '../firebase/client';
 import { inferPantryHoursType } from '../utils/pantryHours';
+import { buildPantrySearchKeywords } from './pantries';
+import { PANTRY_SEED_DATA, type PantrySeedEntry } from './pantrySeedData';
 
 const PANTRY_INVENTORY_PROFILES = [
   {
@@ -43,6 +45,14 @@ const DEFAULT_INVENTORY = [
   { category: 'Snacks', items: ['Crackers', 'Granola Bars'] },
 ];
 
+function categoryId(category: string): string {
+  return category
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'uncategorized';
+}
+
 export function getSeedInventoryForPantry(
   pantry: Pick<PantrySeedEntry, 'name' | 'address' | 'description' | 'inventory'>
 ): { category: string; items: string[] }[] {
@@ -52,35 +62,45 @@ export function getSeedInventoryForPantry(
   return PANTRY_INVENTORY_PROFILES.find((profile) => profile.match.test(searchable))?.inventory ?? DEFAULT_INVENTORY;
 }
 
-export function seedDatabase(): void {
-  const db = getDb();
-  db.withTransactionSync(() => {
-    const capturedAt = new Date().toISOString();
+export async function seedDatabase(): Promise<void> {
+  const db = getFirebaseDb();
+  const firstPantry = await getDoc(doc(db, 'pantries', '1'));
+  if (firstPantry.exists()) return;
 
-    for (const pantry of PANTRY_SEED_DATA) {
-      const result = db.runSync(
-        `INSERT INTO pantries (name, address, lat, lng, description, lastUpdated, fullnessPercent, hoursType)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          pantry.name,
-          pantry.address,
-          pantry.lat,
-          pantry.lng,
-          pantry.description,
-          new Date().toISOString(),
-          pantry.fullnessPercent,
-          pantry.hoursType ?? inferPantryHoursType(pantry),
-        ]
-      );
-      const pantryId = result.lastInsertRowId;
+  const batch = writeBatch(db);
+  const timestamp = new Date().toISOString();
 
-      for (const inv of getSeedInventoryForPantry(pantry)) {
-        db.runSync(
-          `INSERT INTO inventory (pantry_id, category, items, captured_at)
-           VALUES (?, ?, ?, ?)`,
-          [pantryId, inv.category, JSON.stringify(inv.items), capturedAt]
-        );
-      }
-    }
+  PANTRY_SEED_DATA.forEach((pantry, index) => {
+    const id = String(index + 1);
+    const pantryRef = doc(db, 'pantries', id);
+    const hoursType = pantry.hoursType ?? inferPantryHoursType(pantry);
+
+    batch.set(pantryRef, {
+      name: pantry.name,
+      address: pantry.address,
+      lat: pantry.lat,
+      lng: pantry.lng,
+      description: pantry.description,
+      lastUpdated: timestamp,
+      fullnessPercent: pantry.fullnessPercent,
+      hoursType,
+      createdBy: null,
+      updatedBy: null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      searchKeywords: buildPantrySearchKeywords(pantry),
+    });
+
+    getSeedInventoryForPantry(pantry).forEach((inventory) => {
+      batch.set(doc(db, 'pantries', id, 'inventory', categoryId(inventory.category)), {
+        category: inventory.category,
+        items: inventory.items,
+        capturedAt: timestamp,
+        updatedBy: null,
+        photoId: null,
+      });
+    });
   });
+
+  await batch.commit();
 }

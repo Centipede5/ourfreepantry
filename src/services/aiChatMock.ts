@@ -42,11 +42,11 @@ const TOOLS: LlmTool[] = [
     type: 'function',
     function: {
       name: 'get_inventory',
-      description: 'Get the full inventory for a specific pantry by numeric pantry ID.',
+      description: 'Get the full inventory for a specific pantry by pantry document ID.',
       parameters: {
         type: 'object',
         properties: {
-          pantry_id: { type: 'string', description: 'Numeric pantry ID.' },
+          pantry_id: { type: 'string', description: 'Pantry document ID.' },
         },
         required: ['pantry_id'],
       },
@@ -87,7 +87,7 @@ type UserLocation = {
 };
 
 type PantryToolResult = {
-  id: number;
+  id: string;
   name: string;
   address: string;
   lat: number;
@@ -134,7 +134,7 @@ function sortPantriesByDistance(pantries: Pantry[], userLocation: UserLocation):
   return [...pantries].sort((a, b) => getDistanceKm(a, userLocation) - getDistanceKm(b, userLocation));
 }
 
-function pantryToolResult(pantry: Pantry, userLocation: UserLocation): PantryToolResult {
+async function pantryToolResult(pantry: Pantry, userLocation: UserLocation): Promise<PantryToolResult> {
   const distanceKm = getDistanceKm(pantry, userLocation);
   return {
     id: pantry.id,
@@ -148,7 +148,7 @@ function pantryToolResult(pantry: Pantry, userLocation: UserLocation): PantryToo
     hoursType: pantry.hoursType,
     distanceKm: roundDistance(distanceKm),
     distanceMiles: roundDistance(distanceKm * 0.621371),
-    inventory: getInventoryForPantry(pantry.id).map((category) => ({
+    inventory: (await getInventoryForPantry(pantry.id)).map((category) => ({
       category: category.category,
       items: category.items,
       capturedAt: category.capturedAt,
@@ -156,51 +156,59 @@ function pantryToolResult(pantry: Pantry, userLocation: UserLocation): PantryToo
   };
 }
 
-function nearestPantryContext(userLocation: UserLocation): PantryToolResult[] {
-  return sortPantriesByDistance(getAllPantries(), userLocation)
-    .slice(0, 4)
-    .map((pantry) => pantryToolResult(pantry, userLocation));
+async function nearestPantryContext(userLocation: UserLocation): Promise<PantryToolResult[]> {
+  const pantries = await getAllPantries();
+  return Promise.all(
+    sortPantriesByDistance(pantries, userLocation)
+      .slice(0, 4)
+      .map((pantry) => pantryToolResult(pantry, userLocation))
+  );
 }
 
-function executeTool(name: ToolName, args: Record<string, string>, userLocation: UserLocation): unknown {
+async function executeTool(name: ToolName, args: Record<string, string>, userLocation: UserLocation): Promise<unknown> {
   if (name === 'search_items') {
-    const matches = searchInventoryByItem(args.item_name ?? '');
-    const matchedByPantry = new Map<number, Array<{ category: string; items: string[] }>>();
+    const matches = await searchInventoryByItem(args.item_name ?? '');
+    const matchedByPantry = new Map<string, Array<{ category: string; items: string[] }>>();
     for (const match of matches) {
       const pantryMatches = matchedByPantry.get(match.pantryId) ?? [];
       pantryMatches.push({ category: match.category, items: match.items });
       matchedByPantry.set(match.pantryId, pantryMatches);
     }
 
-    const pantries = [...matchedByPantry.keys()]
-      .map((pantryId) => getPantryById(pantryId))
+    const pantries = (await Promise.all(
+      [...matchedByPantry.keys()]
+        .map((pantryId) => getPantryById(pantryId))
+    ))
       .filter((pantry): pantry is Pantry => Boolean(pantry));
 
-    return sortPantriesByDistance(pantries, userLocation).slice(0, 8).map((pantry) => {
+    return Promise.all(sortPantriesByDistance(pantries, userLocation).slice(0, 8).map(async (pantry) => {
       const matchingInventory = matchedByPantry.get(pantry.id) ?? [];
       return {
-        ...pantryToolResult(pantry, userLocation),
+        ...(await pantryToolResult(pantry, userLocation)),
         pantryId: pantry.id,
         pantry: pantry.name,
         matchingInventory,
         matchingItems: matchingInventory.flatMap((match) => match.items),
       };
-    });
+    }));
   }
 
   if (name === 'search_pantries') {
-    return sortPantriesByDistance(getAllPantries(args.query), userLocation)
-      .slice(0, 8)
-      .map((pantry) => pantryToolResult(pantry, userLocation));
+    const pantries = await getAllPantries(args.query);
+    return Promise.all(
+      sortPantriesByDistance(pantries, userLocation)
+        .slice(0, 8)
+        .map((pantry) => pantryToolResult(pantry, userLocation))
+    );
   }
 
   if (name === 'get_inventory') {
-    const pantryId = Number.parseInt(args.pantry_id ?? '0', 10);
-    if (!Number.isFinite(pantryId) || pantryId <= 0) {
-      return { error: 'pantry_id must be a positive numeric ID.' };
+    const pantryId = String(args.pantry_id ?? '').trim();
+    if (!pantryId) {
+      return { error: 'pantry_id is required.' };
     }
-    const pantry = getPantryById(pantryId);
-    const pantryResult = pantry ? pantryToolResult(pantry, userLocation) : null;
+    const pantry = await getPantryById(pantryId);
+    const pantryResult = pantry ? await pantryToolResult(pantry, userLocation) : null;
     return {
       pantry: pantryResult,
       inventory: pantryResult?.inventory ?? [],
@@ -208,11 +216,11 @@ function executeTool(name: ToolName, args: Record<string, string>, userLocation:
   }
 }
 
-function runToolCall(
+async function runToolCall(
   call: AgentToolCall,
   userLocation: UserLocation,
   callbacks: Pick<AgentCallbacks, 'onToolStart' | 'onToolDone'>
-): unknown {
+): Promise<unknown> {
   const toolMsgId = uid();
   const toolCall: ToolCall = {
     id: uid(),
@@ -230,7 +238,7 @@ function runToolCall(
   });
 
   try {
-    const result = executeTool(call.name, call.arguments, userLocation);
+    const result = await executeTool(call.name, call.arguments, userLocation);
     callbacks.onToolDone(toolMsgId, result);
     return result;
   } catch (error) {
@@ -370,7 +378,7 @@ function normalizeAssistantContent(content: string): string {
   return extractFinalVisibleAnswer(withoutThinking).trim();
 }
 
-function formatFallbackAnswer(completed: CompletedToolCall[]): string {
+async function formatFallbackAnswer(completed: CompletedToolCall[]): Promise<string> {
   const first = completed[0];
   if (!first) return 'I had trouble finding that information. Try rephrasing your question.';
 
@@ -383,7 +391,7 @@ function formatFallbackAnswer(completed: CompletedToolCall[]): string {
   if (first.call.name === 'search_items') {
     const rows = first.result as { pantry?: string; address?: string; distanceMiles?: number; distanceKm?: number; matchingItems: string[] }[];
     if (!rows.length) {
-      const pantries = getAllPantries().slice(0, 3);
+      const pantries = (await getAllPantries()).slice(0, 3);
       if (!pantries.length) return `I couldn't find ${first.call.arguments.item_name} in the pantry database.`;
       return [
         `No uploaded match for ${first.call.arguments.item_name} yet. Try these pantries:`,
@@ -402,7 +410,7 @@ function formatFallbackAnswer(completed: CompletedToolCall[]): string {
   if (first.call.name === 'search_pantries') {
     const rows = first.result as { name: string; address: string; distanceMiles?: number; distanceKm?: number }[];
     if (!rows.length) return 'I could not find matching pantries in the current database.';
-    return rows.slice(0, 3).map((row) => {
+      return rows.slice(0, 3).map((row) => {
       const distance = distanceLabel(row);
       return `- ${row.name}${distance ? ` (${distance})` : ''} - ${row.address}`;
     }).join('\n');
@@ -414,7 +422,7 @@ function formatFallbackAnswer(completed: CompletedToolCall[]): string {
     if (!rows.length) return 'I could not find inventory for that pantry.';
     const distance = result.pantry ? distanceLabel(result.pantry) : '';
     const heading = result.pantry ? `${result.pantry.name}${distance ? ` (${distance})` : ''} - ${result.pantry.address}` : 'Inventory';
-    return [heading, ...rows.slice(0, 3).map((row) => `- ${row.category}: ${row.items.slice(0, 5).join(', ')}`)].join('\n');
+      return [heading, ...rows.slice(0, 3).map((row) => `- ${row.category}: ${row.items.slice(0, 5).join(', ')}`)].join('\n');
   }
 
   return 'I had trouble finding that information. Try rephrasing your question.';
@@ -437,7 +445,7 @@ async function streamFinalAnswer(
     callbacks.onReplyChunk(replyId, normalizeAssistantContent(content));
   });
   const normalized = normalizeAssistantContent(response.content);
-  callbacks.onReplyChunk(replyId, isUsableModelAnswer(normalized) ? normalized : formatFallbackAnswer(completed));
+  callbacks.onReplyChunk(replyId, isUsableModelAnswer(normalized) ? normalized : await formatFallbackAnswer(completed));
 }
 
 export async function sendMessage(
@@ -455,7 +463,7 @@ export async function sendMessage(
   });
 
   const userLocation = { lat, lng };
-  const nearestPantries = nearestPantryContext(userLocation);
+  const nearestPantries = await nearestPantryContext(userLocation);
   const llmMessages: LlmMessage[] = [
     { role: 'system', content: SYSTEM_PROMPT },
     {
@@ -488,7 +496,7 @@ export async function sendMessage(
 
     if (toolCalls.length > 0) {
       for (const call of toolCalls) {
-        const result = runToolCall(call, userLocation, callbacks);
+        const result = await runToolCall(call, userLocation, callbacks);
         completed.push({ call, result });
         llmMessages.push(toolResultMessage(call, result));
       }

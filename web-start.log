@@ -290,3 +290,2130 @@ Web Bundled 118ms node_modules\expo-router\entry.js (1 module)
 Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
 Web Bundled 57ms node_modules\expo-router\entry.js (1 module)
  LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 30ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 49ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 35ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Android node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Android Bundled 229ms node_modules\expo-router\entry.js (1 module)
+ WARN  Food photo analysis failed [Error: Google Generative Language 500: {
+  "error": {
+    "code": 500,
+    "message": "Internal error encountered.",
+    "status": "INTERNAL"
+  }
+}
+]
+ INFO  Launching DevTools...
+ WARN  Food photo analysis failed [Error: Google Generative Language 500: {
+  "error": {
+    "code": 500,
+    "message": "Internal error encountered.",
+    "status": "INTERNAL"
+  }
+}
+]
+ WARN  Food photo analysis failed [Error: Google Generative Language 500: {
+  "error": {
+    "code": 500,
+    "message": "Internal error encountered.",
+    "status": "INTERNAL"
+  }
+}
+]
+Web node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Web Bundled 77ms node_modules\expo-router\entry.js (1 module)
+ LOG  [web] Logs will appear in the browser console
+Android node_modules\expo-router\entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+Android Bundled 52ms node_modules\expo-router\entry.js (1 module)
+ WARN  Food photo analysis failed [Error: Google Generative Language 500: {
+  "error": {
+    "code": 500,
+    "message": "Internal error encountered.",
+    "status": "INTERNAL"
+  }
+}
+]
+ WARN  Food photo analysis failed [Error: Google Generative Language 500: {
+  "error": {
+    "code": 500,
+    "message": "Internal error encountered.",
+    "status": "INTERNAL"
+  }
+}
+]
+ WARN  Food photo analysis failed [Error: Google Generative Language 500: {
+  "error": {
+    "code": 500,
+    "message": "Internal error encountered.",
+    "status": "INTERNAL"
+  }
+}
+]
+Unable to resolve "../db/users" from "src\store\authStore.ts"
+[0m [90m  7 |[39m   signInWithPassword[33m,[39m
+ [90m  8 |[39m   signOutUser[33m,[39m
+[31m[1m>[22m[39m[90m  9 |[39m } [36mfrom[39m [32m'../db/users'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 10 |[39m [36mimport[39m type { [33mAppUser[39m } [36mfrom[39m [32m'../types/user'[39m[33m;[39m
+ [90m 11 |[39m
+ [90m 12 |[39m [36minterface[39m [33mAuthStore[39m {[0m
+
+Import stack:
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "../db/users" from "src\store\authStore.ts"
+[0m [90m  7 |[39m   signInWithPassword[33m,[39m
+ [90m  8 |[39m   signOutUser[33m,[39m
+[31m[1m>[22m[39m[90m  9 |[39m } [36mfrom[39m [32m'../db/users'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 10 |[39m [36mimport[39m type { [33mAppUser[39m } [36mfrom[39m [32m'../types/user'[39m[33m;[39m
+ [90m 11 |[39m
+ [90m 12 |[39m [36minterface[39m [33mAuthStore[39m {[0m
+
+Import stack:
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\donate\complete-photo.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+
+Unable to resolve "firebase/auth" from "src\db\users.ts"
+[0m [90m  8 |[39m   updateProfile[33m,[39m
+ [90m  9 |[39m   type [33mUser[39m[33m,[39m
+[31m[1m>[22m[39m[90m 10 |[39m } [36mfrom[39m [32m'firebase/auth'[39m[33m;[39m
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 11 |[39m [36mimport[39m {
+ [90m 12 |[39m   doc[33m,[39m
+ [90m 13 |[39m   getDoc[33m,[39m[0m
+
+Import stack:
+
+ src\db\users.ts
+ | import "firebase/auth"
+
+ src\store\authStore.ts
+ | import "../db/users"
+
+ app\(tabs)\account\index.tsx
+ | import "../../../src/store/authStore"
+
+ app (require.context)
+

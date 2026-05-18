@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
+import { savePantryPhoto } from '../../../src/db/photos';
 import { usePantries } from '../../../src/hooks/usePantries';
 import { usePhotoAnalysisLauncher } from '../../../src/hooks/usePhotoAnalysisLauncher';
 import { useAuthStore } from '../../../src/store/authStore';
@@ -25,28 +26,36 @@ export default function DonationCompletePhotoScreen() {
       mode: 'completion',
       kind: source,
       context: {
-        pantryId: Number(id),
+        pantryId: id,
         pantryName: pantry ?? '',
       },
       copy: {
         analyzingTitle: 'Analyzing pantry stock',
         previewCaption: 'Looks good? Tap below to complete your donation.',
       },
-      onSuccess: ({ photo, analysis }) => {
-        const pantryId = Number(id);
-        if (Number.isFinite(pantryId)) {
-          replaceInventoryForPantry(
+      onSuccess: async ({ photo, analysis }) => {
+        const pantryId = id;
+        if (pantryId) {
+          const savedPhoto = await savePantryPhoto({
+            pantryId,
+            imageUri: photo.uri,
+            mode: 'completion',
+            fullnessPercent: analysis.fullnessPercent,
+            analysis,
+          });
+          await replaceInventoryForPantry(
             pantryId,
             analysis.categories.map((category) => ({
               category: category.name,
               items: category.items,
-            }))
+            })),
+            savedPhoto.id
           );
-          updatePantryTimestamp(pantryId, analysis.fullnessPercent);
+          await updatePantryTimestamp(pantryId, analysis.fullnessPercent);
           invalidate();
         }
 
-        const updatedUser = addScore(DONATION_COMPLETION_POINTS);
+        const updatedUser = await addScore(DONATION_COMPLETION_POINTS);
         setCompletionPhotoUri(photo.uri);
         if (Platform.OS !== 'web') Vibration.vibrate(80);
         router.replace({

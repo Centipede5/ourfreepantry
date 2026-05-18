@@ -1,38 +1,41 @@
-import { getDb } from './client';
+import {
+  GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInWithCredential,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+  type User,
+} from 'firebase/auth';
+import {
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  limit,
+  query,
+  runTransaction,
+  setDoc,
+  updateDoc,
+  where,
+  collection,
+} from 'firebase/firestore';
+import { getFirebaseAuth, getFirebaseDb } from '../firebase/client';
 import type { AppUser, AuthProvider } from '../types/user';
 
-interface RawUser {
-  id: number;
+interface UserDoc {
   provider: AuthProvider;
   name: string;
   username: string;
   email: string;
-  password_hash: string;
   score: number;
-  created_at: string;
-  updated_at: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
-function toUser(row: RawUser): AppUser {
-  return {
-    id: row.id,
-    provider: row.provider,
-    name: row.name,
-    username: row.username,
-    email: row.email,
-    score: row.score,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
-
-function hashPassword(password: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < password.length; i += 1) {
-    hash ^= password.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(16);
+function nowIso(): string {
+  return new Date().toISOString();
 }
 
 function normalizeEmail(email: string): string {
@@ -40,117 +43,168 @@ function normalizeEmail(email: string): string {
 }
 
 function normalizeUsername(username: string): string {
-  return username.trim().toLowerCase();
+  return username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
 }
 
-function setCurrentUserId(userId: number | null): void {
-  const db = getDb();
-  if (userId === null) {
-    db.runSync('DELETE FROM auth_session WHERE id = 1');
-    return;
+function fallbackUsername(email: string): string {
+  return normalizeUsername(email.split('@')[0]) || 'user';
+}
+
+function toUser(uid: string, data: UserDoc): AppUser {
+  return {
+    uid,
+    provider: data.provider,
+    name: data.name,
+    username: data.username,
+    email: data.email,
+    score: data.score ?? 0,
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+}
+
+async function createProfileTransaction(uid: string, profile: UserDoc): Promise<AppUser> {
+  const db = getFirebaseDb();
+  const userRef = doc(db, 'users', uid);
+  const usernameRef = doc(db, 'usernames', profile.username);
+
+  await runTransaction(db, async (transaction) => {
+    const usernameSnap = await transaction.get(usernameRef);
+    if (usernameSnap.exists() && usernameSnap.data().uid !== uid) {
+      throw new Error('Username already exists.');
+    }
+
+    transaction.set(userRef, profile, { merge: true });
+    transaction.set(usernameRef, {
+      uid,
+      email: profile.email,
+      updatedAt: profile.updatedAt,
+    });
+  });
+
+  return toUser(uid, profile);
+}
+
+async function uniqueUsername(base: string, uid: string): Promise<string> {
+  const db = getFirebaseDb();
+  const cleanBase = normalizeUsername(base) || 'google_user';
+  let username = cleanBase;
+  let suffix = 2;
+
+  while (true) {
+    const snap = await getDoc(doc(db, 'usernames', username));
+    if (!snap.exists() || snap.data().uid === uid) return username;
+    username = `${cleanBase}${suffix}`;
+    suffix += 1;
   }
-  db.runSync(
-    `INSERT OR REPLACE INTO auth_session (id, user_id)
-     VALUES (1, ?)`,
-    [userId]
-  );
 }
 
-export function getCurrentUser(): AppUser | null {
-  const db = getDb();
-  const row = db.getFirstSync<RawUser>(
-    `SELECT u.*
-     FROM users u
-     JOIN auth_session s ON s.user_id = u.id
-     WHERE s.id = 1`
-  );
-  return row ? toUser(row) : null;
+export async function getAppUser(uid: string): Promise<AppUser | null> {
+  const snap = await getDoc(doc(getFirebaseDb(), 'users', uid));
+  return snap.exists() ? toUser(uid, snap.data() as UserDoc) : null;
 }
 
-export function signOutUser(): void {
-  setCurrentUserId(null);
+export async function getCurrentUser(): Promise<AppUser | null> {
+  const firebaseUser = getFirebaseAuth().currentUser;
+  return firebaseUser ? getAppUser(firebaseUser.uid) : null;
 }
 
-export function createPasswordUser(
+export function subscribeCurrentUser(callback: (user: AppUser | null) => void): () => void {
+  return onAuthStateChanged(getFirebaseAuth(), (firebaseUser) => {
+    if (!firebaseUser) {
+      callback(null);
+      return;
+    }
+
+    void ensureUserProfile(firebaseUser).then(callback).catch((error) => {
+      console.warn('Failed to load Firebase user profile', error);
+      callback(null);
+    });
+  });
+}
+
+export async function signOutUser(): Promise<void> {
+  await signOut(getFirebaseAuth());
+}
+
+export async function createPasswordUser(
   name: string,
   email: string,
   username: string,
   password: string
-): AppUser {
-  const db = getDb();
-  const now = new Date().toISOString();
-  const result = db.runSync(
-    `INSERT INTO users (provider, name, username, email, password_hash, score, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,
-    [
-      'password',
-      name.trim(),
-      normalizeUsername(username),
-      normalizeEmail(email),
-      hashPassword(password),
-      now,
-      now,
-    ]
-  );
-  setCurrentUserId(result.lastInsertRowId);
-  return getCurrentUser()!;
-}
-
-export function signInWithPassword(identifier: string, password: string): AppUser | null {
-  const db = getDb();
-  const normalized = normalizeEmail(identifier);
-  const username = normalizeUsername(identifier);
-  const row = db.getFirstSync<RawUser>(
-    `SELECT *
-     FROM users
-     WHERE provider = 'password'
-       AND (email = ? OR username = ?)
-       AND password_hash = ?`,
-    [normalized, username, hashPassword(password)]
-  );
-  if (!row) return null;
-  setCurrentUserId(row.id);
-  return toUser(row);
-}
-
-export function signInWithGoogleProfile(name: string, email: string): AppUser {
-  const db = getDb();
+): Promise<AppUser> {
   const normalizedEmail = normalizeEmail(email);
-  const existing = db.getFirstSync<RawUser>(
-    `SELECT * FROM users WHERE provider = 'google' AND email = ?`,
-    [normalizedEmail]
-  );
-  if (existing) {
-    setCurrentUserId(existing.id);
-    return toUser(existing);
+  const normalizedUsername = normalizeUsername(username);
+  if (!normalizedUsername) {
+    throw new Error('Username must contain letters, numbers, or underscores.');
   }
-
-  const now = new Date().toISOString();
-  const baseUsername = normalizedEmail.split('@')[0].replace(/[^a-z0-9_]/g, '') || 'google_user';
-  let username = baseUsername;
-  let suffix = 2;
-  while (db.getFirstSync<RawUser>('SELECT * FROM users WHERE username = ?', [username])) {
-    username = `${baseUsername}${suffix}`;
-    suffix += 1;
+  const usernameSnap = await getDoc(doc(getFirebaseDb(), 'usernames', normalizedUsername));
+  if (usernameSnap.exists()) {
+    throw new Error('Username already exists.');
   }
+  const credential = await createUserWithEmailAndPassword(getFirebaseAuth(), normalizedEmail, password);
+  await updateProfile(credential.user, { displayName: name.trim() });
 
-  const result = db.runSync(
-    `INSERT INTO users (provider, name, username, email, password_hash, score, created_at, updated_at)
-     VALUES (?, ?, ?, ?, '', 0, ?, ?)`,
-    ['google', name.trim() || 'Google user', username, normalizedEmail, now, now]
-  );
-  setCurrentUserId(result.lastInsertRowId);
-  return getCurrentUser()!;
+  const timestamp = nowIso();
+  return createProfileTransaction(credential.user.uid, {
+    provider: 'password',
+    name: name.trim(),
+    username: normalizedUsername,
+    email: normalizedEmail,
+    score: 0,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
 }
 
-export function addUserScore(userId: number, amount: number): AppUser | null {
-  const db = getDb();
-  db.runSync(
-    `UPDATE users
-     SET score = score + ?, updated_at = ?
-     WHERE id = ?`,
-    [amount, new Date().toISOString(), userId]
+async function emailForIdentifier(identifier: string): Promise<string> {
+  const normalizedEmail = normalizeEmail(identifier);
+  if (normalizedEmail.includes('@')) return normalizedEmail;
+
+  const normalizedUsername = normalizeUsername(identifier);
+  const snap = await getDocs(
+    query(collection(getFirebaseDb(), 'users'), where('username', '==', normalizedUsername), limit(1))
   );
-  const row = db.getFirstSync<RawUser>('SELECT * FROM users WHERE id = ?', [userId]);
-  return row ? toUser(row) : null;
+  const row = snap.docs[0]?.data() as UserDoc | undefined;
+  return row?.email ?? normalizedEmail;
+}
+
+export async function signInWithPassword(identifier: string, password: string): Promise<AppUser | null> {
+  const email = await emailForIdentifier(identifier);
+  const credential = await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
+  return ensureUserProfile(credential.user, 'password');
+}
+
+export async function signInWithGoogleIdToken(idToken: string): Promise<AppUser> {
+  const credential = GoogleAuthProvider.credential(idToken);
+  const result = await signInWithCredential(getFirebaseAuth(), credential);
+  return ensureUserProfile(result.user, 'google');
+}
+
+export async function ensureUserProfile(firebaseUser: User, providerOverride?: AuthProvider): Promise<AppUser> {
+  const existing = await getAppUser(firebaseUser.uid);
+  if (existing) return existing;
+
+  const timestamp = nowIso();
+  const email = normalizeEmail(firebaseUser.email ?? '');
+  const provider = providerOverride ?? (firebaseUser.providerData[0]?.providerId === 'google.com' ? 'google' : 'password');
+  const username = await uniqueUsername(fallbackUsername(email), firebaseUser.uid);
+  return createProfileTransaction(firebaseUser.uid, {
+    provider,
+    name: firebaseUser.displayName?.trim() || email || 'Firebase user',
+    username,
+    email,
+    score: 0,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+}
+
+export async function addUserScore(uid: string, amount: number): Promise<AppUser | null> {
+  const userRef = doc(getFirebaseDb(), 'users', uid);
+  await updateDoc(userRef, {
+    score: increment(amount),
+    updatedAt: nowIso(),
+  });
+  return getAppUser(uid);
 }
