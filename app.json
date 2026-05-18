@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "OurFreePantry",
+    "slug": "ourfreepantry",
+    "version": "1.0.0",
+    "scheme": "ourfreepantry",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pikerush.ourfreepantry"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "edgeToEdgeEnabled": true,
+      "package": "com.pikerush.ourfreepantry"
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Needed to photograph pantry inventory."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Needed to select pantry photos."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Used to find nearby food pantries."
+        }
+      ],
+      "expo-web-browser"
+    ]
+  }
+}
