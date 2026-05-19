@@ -110,6 +110,8 @@ adb-*.mp4
 donate-*.png
 ourfreepantry-*.png
 web-*.png
+!public/web-app-manifest-*.png
+!landing_page/web-app-manifest-*.png
 tmp_*check*.cjs
 output/
 test-results/

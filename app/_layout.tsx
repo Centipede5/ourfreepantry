@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -13,10 +14,11 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
   const [fontsLoaded] = useFonts({ ...Ionicons.font });
+  const appFontsReady = Platform.OS === 'web' || fontsLoaded;
   const currentUserKey = useAuthStore((state) => state.currentUser?.uid ?? 'guest');
 
   useEffect(() => {
-    if (!fontsLoaded) return;
+    if (!appFontsReady) return;
     void (async () => {
       try {
         await initDatabase();
@@ -29,7 +31,7 @@ export default function RootLayout() {
         SplashScreen.hideAsync();
       }
     })();
-  }, [fontsLoaded]);
+  }, [appFontsReady]);
 
   useEffect(() => {
     if (!ready) return;
