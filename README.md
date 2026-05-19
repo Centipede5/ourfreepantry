@@ -26,7 +26,7 @@ OurFreePantry is designed around three practical goals:
 
 This repository is a first draft submission project for the Gemma 4 Good Hackathon. The app explores how Gemma 4 can support public-good workflows by turning photos and natural-language assistance into concrete local actions: identifying donation items, explaining matches, and helping users navigate food access options.
 
-The current implementation supports a hosted Google Generative API path for Gemma 4 and a native LiteRT-LM provider path for on-device experimentation.
+The current implementation supports a hosted Firebase AI Logic path for Gemma 4, a temporary direct Google Generative API rollback path, and a native LiteRT-LM provider path for on-device experimentation.
 
 ## Why Gemma 4
 
@@ -37,7 +37,7 @@ Gemma 4 is the right model family for this project because the problem is local,
 - **Multimodal understanding:** Donation and pantry workflows start with real-world photos. Gemma 4 lets the app reason over food images and convert them into useful categories such as canned goods, grains, protein, produce, snacks, and prepared meals.
 - **Structured recommendations:** Pantry routing is more useful when the model output can be turned into reliable app state. The app uses detected categories and item names as inputs to a deterministic ranking algorithm instead of asking users to interpret a free-form answer.
 - **Agentic app behavior:** Gemma 4 is useful beyond one response. The assistant can participate in multi-step flows such as identifying items, asking for corrections, explaining the best pantry match, and helping the user move to directions or pantry details.
-- **Public-good deployment flexibility:** The same product concept can use the hosted Google Generative API during development and larger-scale web demos, then move toward on-device inference where privacy, cost, latency, or offline access matter more.
+- **Public-good deployment flexibility:** The same product concept can use hosted Firebase AI Logic during development and larger-scale web demos, then move toward on-device inference where privacy, cost, latency, or offline access matter more.
 - **Open model ecosystem:** Gemma 4's support across tools such as Google AI Studio, LiteRT-LM, Ollama, Hugging Face, and other runtimes makes it realistic to prototype quickly and then deploy in the environment that best fits community organizations.
 
 ### LiteRT-LM Path
@@ -87,7 +87,7 @@ Related Google references:
 
 - Chat interface for food access and pantry-related questions.
 - Tool-calling support for app-aware assistant behavior.
-- Google Generative API support for web and development builds.
+- Firebase AI Logic support for web and development builds.
 - LiteRT-LM native provider path for on-device Gemma 4 experiments.
 
 ## Donation Matching
@@ -117,7 +117,7 @@ OurFreePantry is an Expo React Native app using file-based routing through Expo 
 - Expo Camera and Image Picker for pantry and donation photos
 - React Native Maps on native platforms
 - Web-specific map fallback through platform files
-- Google Generative API and LiteRT-LM provider paths for Gemma workflows
+- Firebase AI Logic, direct Google rollback, and LiteRT-LM provider paths for Gemma workflows
 
 ### Project Structure
 
@@ -148,7 +148,7 @@ scripts/           Pantry import and rollback tools
 - Node.js and npm
 - Expo-compatible Android or iOS development environment, or a web browser for web builds
 - Firebase project credentials
-- Google AI Studio API key for the default Gemma API path
+- Firebase project credentials with Firebase AI Logic enabled for the default hosted Gemma path
 
 ### Configure Environment
 
@@ -158,12 +158,11 @@ Copy the example environment file:
 cp .env.example .env.local
 ```
 
-Fill in the Firebase and Google Generative API values:
+Fill in the Firebase values and choose the hosted Firebase AI model:
 
 ```text
-EXPO_PUBLIC_LLM_PROVIDER=google
-EXPO_PUBLIC_GOOGLE_GENERATIVE_API_KEY=your_google_ai_studio_api_key
-EXPO_PUBLIC_GOOGLE_GENERATIVE_MODEL=gemma-4-26b-a4b-it
+EXPO_PUBLIC_LLM_PROVIDER=firebase
+EXPO_PUBLIC_FIREBASE_AI_MODEL=gemma-4-26b-a4b-it
 
 EXPO_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
 EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
@@ -172,6 +171,16 @@ EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
 EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 EXPO_PUBLIC_FIREBASE_APP_ID=your_firebase_app_id
 EXPO_PUBLIC_FIRESTORE_DATABASE_ID=our-free-pantry-database
+```
+
+Before public release, configure Firebase App Check for the app's registered web and native clients. The code does not initialize App Check yet; this setup is required to protect Firebase AI Logic usage in production.
+
+The old direct Google Generative Language path is still available temporarily for rollback:
+
+```text
+EXPO_PUBLIC_LLM_PROVIDER=google
+EXPO_PUBLIC_GOOGLE_GENERATIVE_API_KEY=your_google_ai_studio_api_key
+EXPO_PUBLIC_GOOGLE_GENERATIVE_MODEL=gemma-4-26b-a4b-it
 ```
 
 To experiment with the native LiteRT-LM path instead, set:

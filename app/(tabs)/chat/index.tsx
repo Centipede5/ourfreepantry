@@ -133,7 +133,9 @@ export function FoodAssistantChat() {
             <Text style={styles.subtitle}>
               {LLM_PROVIDER === 'litert'
                 ? 'Powered by Gemma4 E2B via LiteRT-LM'
-                : 'Powered by Gemma4 via Google API'}
+                : LLM_PROVIDER === 'google'
+                ? 'Powered by Gemma4 via Google API'
+                : 'Powered by Gemma4 via Firebase AI'}
             </Text>
         </View>
         {messages.length > 0 && (

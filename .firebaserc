@@ -1,0 +1,16 @@
+{
+  "projects": {},
+  "targets": {
+    "freefoodfinder-6d60c": {
+      "hosting": {
+        "landing": [
+          "freefoodfinder-6d60c"
+        ],
+        "app": [
+          "ourfreepantry-app"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

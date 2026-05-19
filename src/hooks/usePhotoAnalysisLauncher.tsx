@@ -38,7 +38,7 @@ interface PhotoAnalysisCopy {
   analyzingTitle?: string;
   previewCaption?: string;
   permissionMessage?: string;
-  googleErrorMessage?: string;
+  aiErrorMessage?: string;
 }
 
 interface LaunchAnalysisOptions {
@@ -103,8 +103,9 @@ export function usePhotoAnalysisLauncher() {
       const detail = error instanceof Error ? error.message : String(error);
       console.warn('Food photo analysis failed', error);
       active.onError?.(error);
-      const message = detail.includes('Google Generative Language')
-        ? active.copy?.googleErrorMessage ?? 'Google API error'
+      const isHostedAiError = detail.includes('Firebase AI') || detail.includes('Google Generative Language');
+      const message = isHostedAiError
+        ? active.copy?.aiErrorMessage ?? 'Firebase AI error'
         : detail || 'The model could not analyze this photo. Please try again.';
       Alert.alert('Analysis failed', message);
     } finally {

@@ -168,6 +168,20 @@ async function nearestPantryContext(userLocation: UserLocation): Promise<PantryT
   );
 }
 
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, fallback: T): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((resolve) => {
+        timeout = setTimeout(() => resolve(fallback), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
+}
+
 async function executeTool(name: ToolName, args: Record<string, string>, userLocation: UserLocation): Promise<unknown> {
   if (name === 'search_items') {
     const matches = await searchInventoryByItem(args.item_name ?? '');
@@ -466,7 +480,9 @@ export async function sendMessage(
   });
 
   const userLocation = { lat, lng };
-  const nearestPantries = await nearestPantryContext(userLocation);
+  const nearestPantries = needsPantryData(userText)
+    ? await withTimeout(nearestPantryContext(userLocation), 8000, [])
+    : [];
   const llmMessages: LlmMessage[] = [
     { role: 'system', content: SYSTEM_PROMPT },
     {

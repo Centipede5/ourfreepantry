@@ -126,3 +126,5 @@ models/
 # Local import artifacts
 pantries.json
 import-manifests/
+/.firebase
+/verification

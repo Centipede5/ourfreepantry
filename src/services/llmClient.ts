@@ -1,6 +1,7 @@
 import { DeviceEventEmitter, NativeModules, Platform } from 'react-native';
+import { FIREBASE_AI_MODEL, firebaseAiChat, firebaseAiChatStream } from './firebaseAiClient';
 import { GOOGLE_GENERATIVE_MODEL, googleChat, googleChatStream } from './googleGenerativeClient';
-import { isLiteRtProvider } from './llmConfig';
+import { hostedProviderName, isLiteRtProvider } from './llmConfig';
 import {
   buildLlmCacheKey,
   getCachedModelResponse,
@@ -135,16 +136,36 @@ function mergeNativeChunk(current: string, chunk: string): string {
   return `${current}${chunk}`;
 }
 
+function hostedModel(): string {
+  return hostedProviderName() === 'google' ? GOOGLE_GENERATIVE_MODEL : FIREBASE_AI_MODEL;
+}
+
+function hostedChat(messages: LlmMessage[], tools?: LlmTool[]): Promise<LlmMessage> {
+  return hostedProviderName() === 'google'
+    ? googleChat(messages, tools)
+    : firebaseAiChat(messages, tools);
+}
+
+function hostedChatStream(
+  messages: LlmMessage[],
+  tools: LlmTool[] | undefined,
+  onChunk: (content: string, chunk: string) => void,
+): Promise<LlmMessage> {
+  return hostedProviderName() === 'google'
+    ? googleChatStream(messages, tools, onChunk)
+    : firebaseAiChatStream(messages, tools, onChunk);
+}
+
 export async function llmChat(messages: LlmMessage[], tools?: LlmTool[]): Promise<LlmMessage> {
   if (!isLiteRtProvider()) {
     return withModelCache(
       buildLlmCacheKey({
-        provider: 'google',
-        model: GOOGLE_GENERATIVE_MODEL,
+        provider: hostedProviderName(),
+        model: hostedModel(),
         messages,
         tools,
       }),
-      () => googleChat(messages, tools)
+      () => hostedChat(messages, tools)
     );
   }
 
@@ -181,8 +202,8 @@ export async function llmChatStream(
 ): Promise<LlmMessage> {
   if (!isLiteRtProvider()) {
     const cacheKey = buildLlmCacheKey({
-      provider: 'google',
-      model: GOOGLE_GENERATIVE_MODEL,
+      provider: hostedProviderName(),
+      model: hostedModel(),
       messages,
       tools,
     });
@@ -191,7 +212,7 @@ export async function llmChatStream(
       onChunk(cached.content, cached.content);
       return cached;
     }
-    const message = await googleChatStream(messages, tools, onChunk);
+    const message = await hostedChatStream(messages, tools, onChunk);
     void setCachedModelResponse(cacheKey, message);
     return message;
   }
