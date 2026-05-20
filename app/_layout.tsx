@@ -16,6 +16,7 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts({ ...Ionicons.font });
   const appFontsReady = Platform.OS === 'web' || fontsLoaded;
   const currentUserKey = useAuthStore((state) => state.currentUser?.uid ?? 'guest');
+  const authLoading = useAuthStore((state) => state.loading);
 
   useEffect(() => {
     if (!appFontsReady) return;
@@ -23,7 +24,6 @@ export default function RootLayout() {
       try {
         await initDatabase();
         useAuthStore.getState().load();
-        await useFavoritesStore.getState().load();
       } catch (e) {
         console.error('Firebase init failed:', e);
       } finally {
@@ -34,11 +34,11 @@ export default function RootLayout() {
   }, [appFontsReady]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || authLoading) return;
     void useFavoritesStore.getState().load().catch((error) => {
       console.warn('Failed to load favorites:', error);
     });
-  }, [currentUserKey, ready]);
+  }, [authLoading, currentUserKey, ready]);
 
   if (!ready) return null;
 

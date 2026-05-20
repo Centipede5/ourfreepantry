@@ -1,7 +1,6 @@
 import {
   addDoc,
   collection,
-  collectionGroup,
   doc,
   getDoc,
   getDocs,
@@ -11,17 +10,17 @@ import {
   where,
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../firebase/client';
-import type { Pantry, PantryHoursType } from '../types/pantry';
+import type { Pantry, PantryHoursType, PantryLatestPhoto } from '../types/pantry';
 import {
   getCachedPantryById,
-  inventoryMatchesText,
   patchCachedPantry,
-  readCachedInventory,
   readCachedPantries,
   type ReadWithSource,
   upsertCachedPantry,
   writeCachedPantries,
 } from './pantryCache';
+import { buildPantrySearchKeywords as buildPantryKeywords, buildSearchKeywordsFromText } from './pantrySummary';
+import { cachedRequest, invalidateRequestCache } from './requestCache';
 import { requireWritePermission } from './writePolicy';
 
 interface PantryDoc {
@@ -45,50 +44,36 @@ interface PantryDoc {
   sourceContact?: string;
   sourceShippingAddress?: string;
   dedupeKey?: string;
+  inventoryCategories?: string[];
+  inventoryPreview?: string[];
+  inventoryKeywords?: string[];
+  latestPhoto?: PantryLatestPhoto | null;
 }
 
 const KM_PER_LAT_DEGREE = 111.32;
+const SEARCH_TOKEN_LIMIT = 10;
 
 export function buildPantrySearchKeywords(input: Pick<PantryDoc, 'name' | 'address' | 'description'>): string[] {
-  const text = `${input.name} ${input.address} ${input.description}`.toLowerCase();
-  const words = text
-    .split(/[^a-z0-9]+/)
-    .map((word) => word.trim())
-    .filter((word) => word.length >= 2);
-  return [...new Set(words)];
+  return buildPantryKeywords(input);
 }
 
 function matchesSearch(pantry: Pantry, search?: string): boolean {
   const queryText = search?.trim().toLowerCase();
   if (!queryText) return true;
-  return `${pantry.name} ${pantry.address} ${pantry.description}`.toLowerCase().includes(queryText);
-}
+  const haystack = [
+    pantry.name,
+    pantry.address,
+    pantry.description,
+    ...pantry.inventoryCategories,
+    ...pantry.inventoryPreview,
+    ...pantry.inventoryKeywords,
+  ]
+    .join(' ')
+    .toLowerCase();
+  if (haystack.includes(queryText)) return true;
 
-async function pantryIdsMatchingInventory(search: string): Promise<Set<string>> {
-  const queryText = search.trim().toLowerCase();
-  if (!queryText) return new Set();
-
-  const snap = await getDocs(collectionGroup(getFirebaseDb(), 'inventory'));
-  return snap.docs.reduce<Set<string>>((ids, row) => {
-    const data = row.data() as { category?: string; items?: string[] };
-    const pantryId = row.ref.parent.parent?.id;
-    if (!pantryId) return ids;
-    if (`${data.category ?? ''} ${(data.items ?? []).join(' ')}`.toLowerCase().includes(queryText)) {
-      ids.add(pantryId);
-    }
-    return ids;
-  }, new Set());
-}
-
-async function cachedPantryIdsMatchingInventory(search: string): Promise<Set<string>> {
-  const queryText = search.trim().toLowerCase();
-  if (!queryText) return new Set();
-
-  const cached = await readCachedInventory();
-  return (cached?.rows ?? []).reduce<Set<string>>((ids, row) => {
-    if (inventoryMatchesText(row, queryText)) ids.add(row.pantryId);
-    return ids;
-  }, new Set());
+  const tokens = buildSearchKeywordsFromText(queryText);
+  return tokens.length > 0 && tokens.some((token) => haystack.includes(token));
 }
 
 function toPantry(id: string, data: PantryDoc): Pantry {
@@ -102,16 +87,37 @@ function toPantry(id: string, data: PantryDoc): Pantry {
     lastUpdated: data.lastUpdated ?? data.updatedAt ?? '',
     fullnessPercent: Number.isFinite(data.fullnessPercent) ? data.fullnessPercent : 50,
     hoursType: data.hoursType ?? 'location_dependant_hours',
+    inventoryCategories: Array.isArray(data.inventoryCategories) ? data.inventoryCategories : [],
+    inventoryPreview: Array.isArray(data.inventoryPreview) ? data.inventoryPreview : [],
+    inventoryKeywords: Array.isArray(data.inventoryKeywords) ? data.inventoryKeywords : [],
+    latestPhoto: data.latestPhoto ?? null,
   };
 }
 
-function filterPantries(rows: Pantry[], search: string | undefined, inventoryMatches: Set<string>): Pantry[] {
-  return rows.filter((pantry) => matchesSearch(pantry, search) || inventoryMatches.has(pantry.id));
+function filterPantries(rows: Pantry[], search: string | undefined): Pantry[] {
+  return rows.filter((pantry) => matchesSearch(pantry, search));
 }
 
 async function getServerPantries(): Promise<Pantry[]> {
   const snap = await getDocs(query(collection(getFirebaseDb(), 'pantries'), orderBy('name')));
   return snap.docs.map((row) => toPantry(row.id, row.data() as PantryDoc));
+}
+
+async function getServerPantriesMatchingSearch(search: string): Promise<Pantry[]> {
+  const tokens = buildSearchKeywordsFromText(search).slice(0, SEARCH_TOKEN_LIMIT);
+  if (tokens.length === 0) return [];
+
+  const pantryCollection = collection(getFirebaseDb(), 'pantries');
+  const [pantrySnap, inventorySnap] = await Promise.all([
+    getDocs(query(pantryCollection, where('searchKeywords', 'array-contains-any', tokens))),
+    getDocs(query(pantryCollection, where('inventoryKeywords', 'array-contains-any', tokens))),
+  ]);
+  const byId = new Map<string, Pantry>();
+  [...pantrySnap.docs, ...inventorySnap.docs].forEach((row) => {
+    byId.set(row.id, toPantry(row.id, row.data() as PantryDoc));
+  });
+
+  return filterPantries([...byId.values()], search).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function distanceKm(fromLat: number, fromLng: number, toLat: number, toLng: number): number {
@@ -163,18 +169,26 @@ async function getServerPantriesNear(
 }
 
 export async function getAllPantriesWithSource(search?: string): Promise<ReadWithSource<Pantry[]>> {
-  try {
-    const rows = await getServerPantries();
-    await writeCachedPantries(rows);
-    if (!search?.trim()) return { data: rows, source: 'server' };
+  const normalizedSearch = search?.trim() ?? '';
+  const cacheKey = normalizedSearch
+    ? `pantries:search:${normalizedSearch.toLowerCase()}`
+    : 'pantries:all';
+  return cachedRequest(
+    cacheKey,
+    () => getAllPantriesWithSourceUncached(normalizedSearch),
+    { shouldCache: (result) => result.source === 'server' }
+  );
+}
 
-    try {
-      const inventoryMatches = await pantryIdsMatchingInventory(search);
-      return { data: filterPantries(rows, search, inventoryMatches), source: 'server' };
-    } catch {
-      const inventoryMatches = await cachedPantryIdsMatchingInventory(search);
-      return { data: filterPantries(rows, search, inventoryMatches), source: 'server' };
+async function getAllPantriesWithSourceUncached(search?: string): Promise<ReadWithSource<Pantry[]>> {
+  try {
+    if (!search?.trim()) {
+      const rows = await getServerPantries();
+      await writeCachedPantries(rows);
+      return { data: rows, source: 'server' };
     }
+    const rows = await getServerPantriesMatchingSearch(search);
+    return { data: rows, source: 'server' };
   } catch (error) {
     const cached = await readCachedPantries();
     if (!cached) throw error;
@@ -183,9 +197,8 @@ export async function getAllPantriesWithSource(search?: string): Promise<ReadWit
       return { data: cached.rows, source: 'cache', cachedAt: cached.savedAt, error };
     }
 
-    const inventoryMatches = await cachedPantryIdsMatchingInventory(search);
     return {
-      data: filterPantries(cached.rows, search, inventoryMatches),
+      data: filterPantries(cached.rows, search),
       source: 'cache',
       cachedAt: cached.savedAt,
       error,
@@ -198,6 +211,20 @@ export async function getAllPantries(search?: string): Promise<Pantry[]> {
 }
 
 export async function getPantriesNearWithSource(
+  lat: number,
+  lng: number,
+  radiusKm = 50,
+  resultLimit = 120
+): Promise<ReadWithSource<Pantry[]>> {
+  const cacheKey = `pantries:near:${lat.toFixed(4)}:${lng.toFixed(4)}:${Math.round(radiusKm)}:${resultLimit}`;
+  return cachedRequest(
+    cacheKey,
+    () => getPantriesNearWithSourceUncached(lat, lng, radiusKm, resultLimit),
+    { shouldCache: (result) => result.source === 'server' }
+  );
+}
+
+async function getPantriesNearWithSourceUncached(
   lat: number,
   lng: number,
   radiusKm = 50,
@@ -221,6 +248,14 @@ export async function getPantriesNearWithSource(
 }
 
 export async function getPantryByIdWithSource(id: string): Promise<ReadWithSource<Pantry | null>> {
+  return cachedRequest(
+    `pantries:id:${id}`,
+    () => getPantryByIdWithSourceUncached(id),
+    { shouldCache: (result) => result.source === 'server' }
+  );
+}
+
+async function getPantryByIdWithSourceUncached(id: string): Promise<ReadWithSource<Pantry | null>> {
   try {
     const snap = await getDoc(doc(getFirebaseDb(), 'pantries', id));
     const pantry = snap.exists() ? toPantry(snap.id, snap.data() as PantryDoc) : null;
@@ -265,9 +300,14 @@ export async function insertPantry(
     createdAt: timestamp,
     updatedAt: timestamp,
     searchKeywords: buildPantrySearchKeywords({ name, address, description }),
+    inventoryCategories: [],
+    inventoryPreview: [],
+    inventoryKeywords: [],
+    latestPhoto: null,
   } satisfies PantryDoc;
   const result = await addDoc(collection(getFirebaseDb(), 'pantries'), payload);
   await upsertCachedPantry(toPantry(result.id, payload));
+  invalidateRequestCache('pantries:');
   return result.id;
 }
 
@@ -289,4 +329,5 @@ export async function updatePantryTimestamp(id: string, fullnessPercent?: number
     lastUpdated: timestamp,
     ...(typeof patch.fullnessPercent === 'number' ? { fullnessPercent: patch.fullnessPercent } : {}),
   });
+  invalidateRequestCache('pantries:');
 }

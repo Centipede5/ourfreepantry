@@ -17,8 +17,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { usePantries } from '../../../src/hooks/usePantries';
 import { useLocation } from '../../../src/hooks/useLocation';
-import { useInventory } from '../../../src/hooks/useInventory';
-import { getInventoryForPantry, replaceInventoryForPantry } from '../../../src/db/inventory';
+import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
 import { savePantryPhoto } from '../../../src/db/photos';
 import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
@@ -34,7 +33,7 @@ import PantryFullnessMeter from '../../../src/components/PantryFullnessMeter';
 import { useFavoritesStore } from '../../../src/store/favoritesStore';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { MapViewport } from '../../../src/types/map';
-import type { InventoryCategory, Pantry } from '../../../src/types/pantry';
+import type { Pantry } from '../../../src/types/pantry';
 import { cachedDataLabel } from '../../../src/utils/cacheStatus';
 
 const NEAR_PANTRY_THRESHOLD_KM = 0.15;
@@ -61,16 +60,14 @@ function timeAgo(isoString: string): string {
 
 function PantryDiscoveryCard({
   pantry,
-  inventory,
   onPress,
 }: {
   pantry: Pantry;
-  inventory: InventoryCategory[];
   onPress: () => void;
 }) {
   const isFav = useFavoritesStore((state) => state.isFav(pantry.id));
   const toggle = useFavoritesStore((state) => state.toggle);
-  const topCategories = inventory.slice(0, 2).map((entry) => entry.category);
+  const topCategories = pantry.inventoryPreview.slice(0, 2);
 
   return (
     <Pressable style={({ pressed }) => [styles.discoveryCard, pressed && styles.cardPressed]} onPress={onPress}>
@@ -139,11 +136,6 @@ function PantryDiscoveryCard({
       </View>
     </Pressable>
   );
-}
-
-function InventoryAwareDiscoveryCard({ pantry, onPress }: { pantry: Pantry; onPress: () => void }) {
-  const { inventory } = useInventory(pantry.id);
-  return <PantryDiscoveryCard pantry={pantry} inventory={inventory} onPress={onPress} />;
 }
 
 export default function DiscoveryScreen() {
@@ -226,31 +218,17 @@ export default function DiscoveryScreen() {
     [pantries, coords]
   );
 
-  const [pantryDetails, setPantryDetails] = useState<Record<string, { categories: string[]; distanceKm?: number }>>({});
-
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.all(
-      sorted.map(async (pantry) => ({
-        pantry,
-        inventory: await getInventoryForPantry(pantry.id),
-      }))
-    ).then((rows) => {
-      if (cancelled) return;
-      setPantryDetails(
-        rows.reduce<Record<string, { categories: string[]; distanceKm?: number }>>((details, row) => {
-          details[row.pantry.id] = {
-            categories: row.inventory.map((inv) => inv.category),
-            distanceKm: row.pantry.distance,
-          };
-          return details;
-        }, {})
-      );
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [sorted]);
+  const pantryDetails = useMemo(
+    () =>
+      sorted.reduce<Record<string, { categories: string[]; distanceKm?: number }>>((details, pantry) => {
+        details[pantry.id] = {
+          categories: pantry.inventoryCategories,
+          distanceKm: pantry.distance,
+        };
+        return details;
+      }, {}),
+    [sorted]
+  );
 
   const nearbyPromptPantry = useMemo(() => {
     return sorted.find(
@@ -405,7 +383,7 @@ export default function DiscoveryScreen() {
           data={sorted}
           keyExtractor={(pantry) => pantry.id}
           renderItem={({ item: pantry }) => (
-            <InventoryAwareDiscoveryCard
+            <PantryDiscoveryCard
               pantry={pantry}
               onPress={() => router.push(`/(tabs)/discovery/${pantry.id}` as never)}
             />

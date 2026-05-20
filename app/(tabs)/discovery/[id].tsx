@@ -145,6 +145,25 @@ export default function PantryDetailScreen() {
       };
     }
 
+    if (loadingPantry) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (pantry?.latestPhoto?.downloadUrl) {
+      setLatestPhoto({
+        id: 'latest',
+        storagePath: pantry.latestPhoto.storagePath,
+        downloadUrl: pantry.latestPhoto.downloadUrl,
+        createdAt: pantry.latestPhoto.createdAt,
+        analysisMode: pantry.latestPhoto.analysisMode as PantryPhotoRecord['analysisMode'],
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
     getLatestPantryPhoto(pantryId)
       .then((photo) => {
         if (!cancelled) setLatestPhoto(photo);
@@ -156,7 +175,7 @@ export default function PantryDetailScreen() {
     return () => {
       cancelled = true;
     };
-  }, [pantryId]);
+  }, [loadingPantry, pantry?.latestPhoto?.downloadUrl, pantryId]);
 
   if (!pantry) {
     return (

@@ -10,6 +10,8 @@
     "export:web": "expo export --platform web && node scripts/apply-web-favicons.mjs",
     "import:pantries": "node scripts/import-pantries.mjs --dry-run",
     "import:pantries:commit": "node scripts/import-pantries.mjs --commit",
+    "backfill:pantry-summaries": "node scripts/backfill-pantry-summaries.mjs --dry-run",
+    "backfill:pantry-summaries:commit": "node scripts/backfill-pantry-summaries.mjs --commit",
     "rollback:pantries": "node scripts/rollback-pantries-import.mjs --dry-run",
     "rollback:pantries:commit": "node scripts/rollback-pantries-import.mjs --commit"
   },

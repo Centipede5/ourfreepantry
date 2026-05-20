@@ -1,5 +1,12 @@
 export type PantryHoursType = 'always_open' | 'location_dependant_hours';
 
+export interface PantryLatestPhoto {
+  storagePath: string;
+  downloadUrl: string;
+  createdAt?: string;
+  analysisMode?: string;
+}
+
 export interface Pantry {
   id: string;
   name: string;
@@ -10,6 +17,10 @@ export interface Pantry {
   lastUpdated: string;
   fullnessPercent: number;
   hoursType: PantryHoursType;
+  inventoryCategories: string[];
+  inventoryPreview: string[];
+  inventoryKeywords: string[];
+  latestPhoto?: PantryLatestPhoto | null;
   distance?: number;
 }
 

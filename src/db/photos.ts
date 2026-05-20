@@ -1,7 +1,10 @@
-import { addDoc, collection, getDocs } from 'firebase/firestore';
+import { addDoc, collection, doc, getDocs, limit, orderBy, query, updateDoc } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { getFirebaseDb, getFirebaseStorage } from '../firebase/client';
+import type { PantryLatestPhoto } from '../types/pantry';
 import type { Gemma4Response } from '../types/gemma4';
+import { patchCachedPantry } from './pantryCache';
+import { invalidateRequestCache } from './requestCache';
 import { currentWriterUid, requireWritePermission } from './writePolicy';
 
 export type PantryPhotoMode = 'inventory' | 'completion' | 'donation' | 'pantry';
@@ -67,17 +70,32 @@ export async function savePantryPhoto(options: {
       : null,
   });
 
-  return {
+  const record = {
     id: metadataRef.id,
     storagePath,
     downloadUrl,
     createdAt,
     analysisMode: options.mode,
   };
+  if (PANTRY_PHOTO_MODES.has(options.mode)) {
+    const latestPhoto: PantryLatestPhoto = {
+      storagePath,
+      downloadUrl,
+      createdAt,
+      analysisMode: options.mode,
+    };
+    await updateDoc(doc(getFirebaseDb(), 'pantries', options.pantryId), { latestPhoto });
+    await patchCachedPantry(options.pantryId, { latestPhoto });
+    invalidateRequestCache('pantries:');
+  }
+
+  return record;
 }
 
 export async function getLatestPantryPhoto(pantryId: string): Promise<PantryPhotoRecord | null> {
-  const snap = await getDocs(collection(getFirebaseDb(), 'pantries', pantryId, 'photos'));
+  const snap = await getDocs(
+    query(collection(getFirebaseDb(), 'pantries', pantryId, 'photos'), orderBy('createdAt', 'desc'), limit(1))
+  );
   const photos = snap.docs
     .map((docSnap) => {
       const data = docSnap.data() as {

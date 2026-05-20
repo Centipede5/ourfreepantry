@@ -1,11 +1,11 @@
 import {
   collection,
-  collectionGroup,
   doc,
   getDocs,
   orderBy,
   query,
   setDoc,
+  updateDoc,
   writeBatch,
   where,
 } from 'firebase/firestore';
@@ -14,12 +14,14 @@ import type { InventoryCategory } from '../types/pantry';
 import {
   getCachedInventoryForPantry,
   inventoryMatchesText,
+  patchCachedPantry,
   readCachedInventory,
   replaceCachedInventoryForPantry,
   type ReadWithSource,
   upsertCachedInventoryRows,
-  writeCachedInventory,
 } from './pantryCache';
+import { buildInventorySummary, buildSearchKeywordsFromText } from './pantrySummary';
+import { invalidateRequestCache, cachedRequest } from './requestCache';
 import { requireWritePermission } from './writePolicy';
 
 interface InventoryDoc {
@@ -59,14 +61,19 @@ function toInventorySearchResult(row: InventoryCategory): InventorySearchResult 
   };
 }
 
-function inventoryFromCollectionGroupDoc(row: { id: string; data: () => unknown; ref: { parent: { parent?: { id: string } | null } } }) {
-  const data = row.data() as InventoryDoc;
-  const pantryId = row.ref.parent.parent?.id;
-  if (!pantryId) return null;
-  return toInventory(row.id, pantryId, data);
+export async function getInventoryForPantryWithSource(
+  pantryId: string
+): Promise<ReadWithSource<InventoryCategory[]>> {
+  return cachedRequest(
+    `inventory:pantry:${pantryId}`,
+    () => getInventoryForPantryWithSourceUncached(pantryId),
+    { shouldCache: (result) => result.source === 'server' }
+  );
 }
 
-export async function getInventoryForPantryWithSource(
+const SEARCH_TOKEN_LIMIT = 10;
+
+async function getInventoryForPantryWithSourceUncached(
   pantryId: string
 ): Promise<ReadWithSource<InventoryCategory[]>> {
   try {
@@ -83,6 +90,20 @@ export async function getInventoryForPantryWithSource(
 async function getServerInventoryForPantry(pantryId: string): Promise<InventoryCategory[]> {
   const snap = await getDocs(query(collection(getFirebaseDb(), 'pantries', pantryId, 'inventory'), orderBy('category')));
   return snap.docs.map((row) => toInventory(row.id, pantryId, row.data() as InventoryDoc));
+}
+
+async function updateParentInventorySummary(
+  pantryId: string,
+  rows: Array<Pick<InventoryCategory, 'category' | 'items'>>
+): Promise<void> {
+  const summary = buildInventorySummary(rows);
+  await updateDoc(doc(getFirebaseDb(), 'pantries', pantryId), {
+    ...summary,
+    lastInventoryUpdatedAt: new Date().toISOString(),
+  });
+  await patchCachedPantry(pantryId, summary);
+  invalidateRequestCache('pantries:');
+  invalidateRequestCache(`inventory:pantry:${pantryId}`);
 }
 
 export async function getInventoryForPantry(pantryId: string): Promise<InventoryCategory[]> {
@@ -105,7 +126,9 @@ export async function insertInventory(
     photoId: photoId ?? null,
   } satisfies InventoryDoc;
   await setDoc(doc(getFirebaseDb(), 'pantries', pantryId, 'inventory', id), payload);
-  await upsertCachedInventoryRows([toInventory(id, pantryId, payload)]);
+  const rows = await getServerInventoryForPantry(pantryId);
+  await updateParentInventorySummary(pantryId, rows);
+  await replaceCachedInventoryForPantry(pantryId, rows);
 }
 
 export async function replaceInventoryForPantry(
@@ -132,18 +155,17 @@ export async function replaceInventoryForPantry(
   });
 
   await batch.commit();
-  await replaceCachedInventoryForPantry(
-    pantryId,
-    categories.map(({ category, items }) =>
-      toInventory(categoryId(category), pantryId, {
+  const rows = categories.map(({ category, items }) =>
+    toInventory(categoryId(category), pantryId, {
         category,
         items,
         capturedAt,
         updatedBy: writer,
         photoId: photoId ?? null,
       })
-    )
   );
+  await updateParentInventorySummary(pantryId, rows);
+  await replaceCachedInventoryForPantry(pantryId, rows);
 }
 
 export async function searchInventoryByItem(
@@ -153,11 +175,13 @@ export async function searchInventoryByItem(
   if (!queryText) return [];
 
   try {
-    const snap = await getDocs(collectionGroup(getFirebaseDb(), 'inventory'));
-    const rows = snap.docs
-      .map(inventoryFromCollectionGroupDoc)
-      .filter((row): row is InventoryCategory => Boolean(row));
-    await writeCachedInventory(rows);
+    const tokens = buildSearchKeywordsFromText(queryText).slice(0, SEARCH_TOKEN_LIMIT);
+    if (tokens.length === 0) return [];
+    const pantrySnap = await getDocs(
+      query(collection(getFirebaseDb(), 'pantries'), where('inventoryKeywords', 'array-contains-any', tokens))
+    );
+    const rows = (await Promise.all(pantrySnap.docs.map((row) => getServerInventoryForPantry(row.id)))).flat();
+    await upsertCachedInventoryRows(rows);
     return rows.filter((row) => inventoryMatchesText(row, queryText)).map(toInventorySearchResult);
   } catch (error) {
     const cached = await readCachedInventory();
@@ -175,11 +199,11 @@ export async function searchInventoryByCategories(
 
   try {
     const snap = await getDocs(
-      query(collectionGroup(getFirebaseDb(), 'inventory'), where('category', 'in', limitedCategories))
+      query(collection(getFirebaseDb(), 'pantries'), where('inventoryCategories', 'array-contains-any', limitedCategories))
     );
-    const rows = snap.docs
-      .map(inventoryFromCollectionGroupDoc)
-      .filter((row): row is InventoryCategory => Boolean(row));
+    const rows = (await Promise.all(snap.docs.map((row) => getServerInventoryForPantry(row.id))))
+      .flat()
+      .filter((row) => limitedCategories.includes(row.category));
     await upsertCachedInventoryRows(rows);
     return rows.map(toInventorySearchResult);
   } catch (error) {
