@@ -1,15 +1,6 @@
 {
   "hosting": [
     {
-      "target": "landing",
-      "public": "landing_page",
-      "ignore": [
-        "firebase.json",
-        "**/.*",
-        "**/node_modules/**"
-      ]
-    },
-    {
       "target": "app",
       "public": "dist",
       "ignore": [
