@@ -1,13 +1,12 @@
 {
-  "projects": {},
+  "projects": {
+    "default": "ourfreepantry"
+  },
   "targets": {
-    "freefoodfinder-6d60c": {
+    "ourfreepantry": {
       "hosting": {
-        "landing": [
-          "freefoodfinder-6d60c"
-        ],
         "app": [
-          "ourfreepantry-app"
+          "ourfreepantry"
         ]
       }
     }

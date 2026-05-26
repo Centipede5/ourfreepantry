@@ -3,10 +3,13 @@ import {
   addUserScore,
   createPasswordUser,
   signInWithGoogleIdToken,
+  signInWithGooglePopup,
   signInWithPassword,
   signOutUser,
   subscribeCurrentUser,
+  updateUserDonationTravelDistanceMiles,
 } from '../db/users';
+import { requestAccountDeletion as requestDeletion } from '../db/accountDeletionRequests';
 import type { AppUser } from '../types/user';
 
 interface AuthStore {
@@ -18,8 +21,11 @@ interface AuthStore {
   signUp: (name: string, email: string, username: string, password: string) => Promise<boolean>;
   signIn: (identifier: string, password: string) => Promise<boolean>;
   signInWithGoogleToken: (idToken: string) => Promise<boolean>;
+  signInWithGooglePopup: () => Promise<boolean>;
   signOut: () => Promise<void>;
   addScore: (amount: number) => Promise<AppUser | null>;
+  updateDonationTravelDistance: (miles: number) => Promise<boolean>;
+  requestAccountDeletion: () => Promise<boolean>;
 }
 
 let unsubscribeAuth: (() => void) | null = null;
@@ -88,6 +94,18 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       set({ loading: false });
     }
   },
+  signInWithGooglePopup: async () => {
+    try {
+      set({ loading: true });
+      set({ currentUser: await signInWithGooglePopup(), error: null });
+      return true;
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Could not sign in with Google.' });
+      return false;
+    } finally {
+      set({ loading: false });
+    }
+  },
   signOut: async () => {
     await signOutUser();
     set({ currentUser: null, error: null });
@@ -98,5 +116,41 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     const updated = await addUserScore(user.uid, amount);
     set({ currentUser: updated });
     return updated;
+  },
+  updateDonationTravelDistance: async (miles) => {
+    const user = get().currentUser;
+    if (!user) {
+      set({ error: 'Sign in before updating donation preferences.' });
+      return false;
+    }
+    try {
+      set({ loading: true });
+      const updated = await updateUserDonationTravelDistanceMiles(user.uid, miles);
+      set({ currentUser: updated, error: null });
+      return true;
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Could not update donation preferences.' });
+      return false;
+    } finally {
+      set({ loading: false });
+    }
+  },
+  requestAccountDeletion: async () => {
+    const user = get().currentUser;
+    if (!user) {
+      set({ error: 'Sign in before requesting account deletion.' });
+      return false;
+    }
+    try {
+      set({ loading: true });
+      await requestDeletion(user);
+      set({ error: null });
+      return true;
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Could not request account deletion.' });
+      return false;
+    } finally {
+      set({ loading: false });
+    }
   },
 }));

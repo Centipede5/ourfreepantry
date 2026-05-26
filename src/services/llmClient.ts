@@ -1,7 +1,6 @@
 import { DeviceEventEmitter, NativeModules, Platform } from 'react-native';
 import { FIREBASE_AI_MODEL, firebaseAiChat, firebaseAiChatStream } from './firebaseAiClient';
-import { GOOGLE_GENERATIVE_MODEL, googleChat, googleChatStream } from './googleGenerativeClient';
-import { hostedProviderName, isLiteRtProvider } from './llmConfig';
+import { isLiteRtProvider } from './llmConfig';
 import {
   buildLlmCacheKey,
   getCachedModelResponse,
@@ -136,14 +135,8 @@ function mergeNativeChunk(current: string, chunk: string): string {
   return `${current}${chunk}`;
 }
 
-function hostedModel(): string {
-  return hostedProviderName() === 'google' ? GOOGLE_GENERATIVE_MODEL : FIREBASE_AI_MODEL;
-}
-
 function hostedChat(messages: LlmMessage[], tools?: LlmTool[]): Promise<LlmMessage> {
-  return hostedProviderName() === 'google'
-    ? googleChat(messages, tools)
-    : firebaseAiChat(messages, tools);
+  return firebaseAiChat(messages, tools);
 }
 
 function hostedChatStream(
@@ -151,17 +144,15 @@ function hostedChatStream(
   tools: LlmTool[] | undefined,
   onChunk: (content: string, chunk: string) => void,
 ): Promise<LlmMessage> {
-  return hostedProviderName() === 'google'
-    ? googleChatStream(messages, tools, onChunk)
-    : firebaseAiChatStream(messages, tools, onChunk);
+  return firebaseAiChatStream(messages, tools, onChunk);
 }
 
 export async function llmChat(messages: LlmMessage[], tools?: LlmTool[]): Promise<LlmMessage> {
   if (!isLiteRtProvider()) {
     return withModelCache(
       buildLlmCacheKey({
-        provider: hostedProviderName(),
-        model: hostedModel(),
+        provider: 'firebase',
+        model: FIREBASE_AI_MODEL,
         messages,
         tools,
       }),
@@ -202,8 +193,8 @@ export async function llmChatStream(
 ): Promise<LlmMessage> {
   if (!isLiteRtProvider()) {
     const cacheKey = buildLlmCacheKey({
-      provider: hostedProviderName(),
-      model: hostedModel(),
+      provider: 'firebase',
+      model: FIREBASE_AI_MODEL,
       messages,
       tools,
     });

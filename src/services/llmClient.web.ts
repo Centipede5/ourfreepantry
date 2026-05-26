@@ -4,13 +4,6 @@ import {
   firebaseAiChat,
   firebaseAiChatStream,
 } from './firebaseAiClient';
-import {
-  GOOGLE_GENERATIVE_BASE,
-  GOOGLE_GENERATIVE_MODEL,
-  googleChat,
-  googleChatStream,
-} from './googleGenerativeClient';
-import { hostedProviderName } from './llmConfig';
 import type { LlmMessage, LlmTool } from './llmTypes';
 import {
   buildLlmCacheKey,
@@ -19,21 +12,11 @@ import {
   withModelCache,
 } from './modelCache';
 
-function hostedModel(): string {
-  return hostedProviderName() === 'google' ? GOOGLE_GENERATIVE_MODEL : FIREBASE_AI_MODEL;
-}
-
-function hostedBase(): string {
-  return hostedProviderName() === 'google' ? GOOGLE_GENERATIVE_BASE : FIREBASE_AI_BASE;
-}
-
-export const LLM_MODEL = hostedModel();
-export const LLM_BASE = hostedBase();
+export const LLM_MODEL = FIREBASE_AI_MODEL;
+export const LLM_BASE = FIREBASE_AI_BASE;
 
 function hostedChat(messages: LlmMessage[], tools?: LlmTool[]): Promise<LlmMessage> {
-  return hostedProviderName() === 'google'
-    ? googleChat(messages, tools)
-    : firebaseAiChat(messages, tools);
+  return firebaseAiChat(messages, tools);
 }
 
 function hostedChatStream(
@@ -41,15 +24,13 @@ function hostedChatStream(
   tools: LlmTool[] | undefined,
   onChunk: (content: string, chunk: string) => void
 ): Promise<LlmMessage> {
-  return hostedProviderName() === 'google'
-    ? googleChatStream(messages, tools, onChunk)
-    : firebaseAiChatStream(messages, tools, onChunk);
+  return firebaseAiChatStream(messages, tools, onChunk);
 }
 
 function hostedCacheKey(messages: LlmMessage[], tools?: LlmTool[]): string {
   return buildLlmCacheKey({
-    provider: hostedProviderName(),
-    model: hostedModel(),
+    provider: 'firebase',
+    model: FIREBASE_AI_MODEL,
     messages,
     tools,
   });

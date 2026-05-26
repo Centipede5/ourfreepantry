@@ -1,8 +1,9 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import {
   View,
   Text,
   FlatList,
+  ActivityIndicator,
   StyleSheet,
   Pressable,
   Platform,
@@ -18,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { usePantries } from '../../../src/hooks/usePantries';
 import { useLocation } from '../../../src/hooks/useLocation';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
+import { saveModelScanLog } from '../../../src/db/modelScanLogs';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
 import { savePantryPhoto } from '../../../src/db/photos';
 import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
@@ -35,12 +37,25 @@ import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../
 import type { MapViewport } from '../../../src/types/map';
 import type { Pantry } from '../../../src/types/pantry';
 import { cachedDataLabel } from '../../../src/utils/cacheStatus';
+import {
+  getDiscoveryPantryQueryOptions,
+  isActivePantry,
+  type DiscoveryPantryFilterMode,
+} from '../../../src/utils/discoveryPantrySearch';
+import {
+  trackPantryClicked,
+  trackPantryDirectionsClicked,
+  trackPantryListScrolledBottom,
+  trackPantrySearchChanged,
+} from '../../../src/analytics/pantryEvents';
 
 const NEAR_PANTRY_THRESHOLD_KM = 0.15;
 const DISCOVERY_RADIUS_KM = 50;
 const DISCOVERY_RESULT_LIMIT = 120;
 const DISCOVERY_MAP_RESULT_LIMIT = 250;
 const MAP_VIEWPORT_DEBOUNCE_MS = 500;
+
+type PantryFilterMode = DiscoveryPantryFilterMode;
 
 function formatDistance(km?: number): string {
   if (km === undefined) return 'Nearby';
@@ -50,7 +65,9 @@ function formatDistance(km?: number): string {
 }
 
 function timeAgo(isoString: string): string {
-  const diff = Date.now() - new Date(isoString).getTime();
+  const timestamp = new Date(isoString).getTime();
+  if (!Number.isFinite(timestamp)) return 'recently';
+  const diff = Date.now() - timestamp;
   const mins = Math.max(0, Math.floor(diff / 60000));
   if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
@@ -67,7 +84,7 @@ function PantryDiscoveryCard({
 }) {
   const isFav = useFavoritesStore((state) => state.isFav(pantry.id));
   const toggle = useFavoritesStore((state) => state.toggle);
-  const topCategories = pantry.inventoryPreview.slice(0, 2);
+  const topCategories = (Array.isArray(pantry.inventoryPreview) ? pantry.inventoryPreview : []).slice(0, 2);
 
   return (
     <Pressable style={({ pressed }) => [styles.discoveryCard, pressed && styles.cardPressed]} onPress={onPress}>
@@ -123,6 +140,7 @@ function PantryDiscoveryCard({
           style={styles.directionsBtn}
           onPress={(event) => {
             event.stopPropagation?.();
+            void trackPantryDirectionsClicked(pantry, 'discovery_card');
             void chooseDirectionsAppForPantry(pantry);
           }}
         >
@@ -143,11 +161,13 @@ export default function DiscoveryScreen() {
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [topTab, setTopTab] = useState<'find' | 'filter'>('find');
+  const [pantryFilterMode, setPantryFilterMode] = useState<PantryFilterMode>('all');
   const [dismissedPromptIds, setDismissedPromptIds] = useState<Set<string>>(() => new Set());
   const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
   const [analysisEstimateMs, setAnalysisEstimateMs] = useState(() => estimateAnalysisDurationMs());
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const { coords, getDistance } = useLocation();
+  const trackedListBottomRef = useRef(false);
+  const { coords, getDistance, loading: locationLoading } = useLocation();
   const userViewport = useMemo<MapViewport>(
     () => ({
       centerLat: coords.lat,
@@ -160,7 +180,8 @@ export default function DiscoveryScreen() {
   const [mapViewport, setMapViewport] = useState<MapViewport>(userViewport);
   const [debouncedMapViewport, setDebouncedMapViewport] = useState<MapViewport>(userViewport);
   const searchActive = search.trim().length > 0;
-  const useMapViewport = viewMode === 'map' && !searchActive;
+  const useGlobalActiveSearch = pantryFilterMode === 'active';
+  const useMapViewport = viewMode === 'map' && !searchActive && !useGlobalActiveSearch;
 
   useEffect(() => {
     if (viewMode === 'map') return;
@@ -176,13 +197,34 @@ export default function DiscoveryScreen() {
     return () => clearTimeout(handle);
   }, [mapViewport, useMapViewport]);
 
-  const { pantries, loading, invalidate, isCacheFallback, cachedAt } = usePantries(search, {
-    center: useMapViewport
-      ? { lat: debouncedMapViewport.centerLat, lng: debouncedMapViewport.centerLng }
-      : coords,
-    radiusKm: useMapViewport ? debouncedMapViewport.radiusKm : DISCOVERY_RADIUS_KM,
-    limit: useMapViewport ? DISCOVERY_MAP_RESULT_LIMIT : DISCOVERY_RESULT_LIMIT,
-  });
+  useEffect(() => {
+    trackedListBottomRef.current = false;
+  }, [pantryFilterMode, search, viewMode]);
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (!trimmed) return;
+    const handle = setTimeout(() => {
+      void trackPantrySearchChanged(trimmed);
+    }, 600);
+    return () => clearTimeout(handle);
+  }, [search]);
+
+  const pantryQueryOptions = {
+    ...getDiscoveryPantryQueryOptions({
+      pantryFilterMode,
+      useMapViewport,
+      coords,
+      debouncedMapViewport,
+      discoveryRadiusKm: DISCOVERY_RADIUS_KM,
+      discoveryResultLimit: DISCOVERY_RESULT_LIMIT,
+      discoveryMapResultLimit: DISCOVERY_MAP_RESULT_LIMIT,
+    }),
+    enabled: !locationLoading,
+  };
+
+  const { pantries, loading, error, invalidate, isCacheFallback, cachedAt, isDistanceFallback } = usePantries(search, pantryQueryOptions);
+  const pantryListLoading = locationLoading || loading;
 
   useFocusEffect(
     useCallback(() => {
@@ -193,6 +235,11 @@ export default function DiscoveryScreen() {
   function openFindFoodSection() {
     setTopTab('find');
     invalidate();
+  }
+
+  function openPantryDetails(pantry: Pantry, source: 'discovery_list' | 'discovery_map') {
+    void trackPantryClicked(pantry, source);
+    router.push(`/(tabs)/discovery/${pantry.id}` as never);
   }
 
   const onMapViewportChange = useCallback((viewport: MapViewport) => {
@@ -207,22 +254,27 @@ export default function DiscoveryScreen() {
     });
   }, [search]);
 
+  const filteredPantries = useMemo(
+    () => (pantryFilterMode === 'active' ? pantries.filter(isActivePantry) : pantries),
+    [pantries, pantryFilterMode]
+  );
+
   const sorted = useMemo(
     () =>
-      pantries
+      filteredPantries
         .map((pantry) => ({
           ...pantry,
           distance: getDistance(pantry.lat, pantry.lng),
         }))
         .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0)),
-    [pantries, coords]
+    [filteredPantries, coords]
   );
 
   const pantryDetails = useMemo(
     () =>
       sorted.reduce<Record<string, { categories: string[]; distanceKm?: number }>>((details, pantry) => {
         details[pantry.id] = {
-          categories: pantry.inventoryCategories,
+          categories: Array.isArray(pantry.inventoryCategories) ? pantry.inventoryCategories : [],
           distanceKm: pantry.distance,
         };
         return details;
@@ -247,13 +299,28 @@ export default function DiscoveryScreen() {
     });
   }
 
-  async function analyzeNearbyPantryPhoto(pantry: Pantry, imageUri: string, base64?: string | null) {
+  async function analyzeNearbyPantryPhoto(
+    pantry: Pantry,
+    imageUri: string,
+    kind: 'take' | 'upload',
+    base64?: string | null
+  ) {
     const startedAt = Date.now();
     setAnalysisImageUri(imageUri);
     setAnalysisEstimateMs(estimateAnalysisDurationMs());
     setIsAnalyzing(true);
     try {
       const result = await analyzeImage(imageUri, base64 ?? undefined);
+      await saveModelScanLog({
+        mode: 'inventory',
+        kind,
+        result,
+        sourceScreen: 'discovery_list',
+        pantryId: pantry.id,
+        pantryName: pantry.name,
+      }).catch((error) => {
+        console.warn('Failed to save model scan log', error);
+      });
       rememberAnalysisDuration(Date.now() - startedAt);
       const photo = await savePantryPhoto({
         pantryId: pantry.id,
@@ -296,7 +363,7 @@ export default function DiscoveryScreen() {
 
     const res = await ImagePicker.launchCameraAsync({ quality: 0.8, base64: true });
     if (res.canceled || !res.assets[0]) return;
-    await analyzeNearbyPantryPhoto(pantry, res.assets[0].uri, res.assets[0].base64);
+    await analyzeNearbyPantryPhoto(pantry, res.assets[0].uri, 'take', res.assets[0].base64);
   }
 
   async function uploadNearbyPantryPhoto(pantry: Pantry) {
@@ -308,7 +375,7 @@ export default function DiscoveryScreen() {
 
     const res = await ImagePicker.launchImageLibraryAsync({ quality: 0.8, base64: true, mediaTypes: ['images'] });
     if (res.canceled || !res.assets[0]) return;
-    await analyzeNearbyPantryPhoto(pantry, res.assets[0].uri, res.assets[0].base64);
+    await analyzeNearbyPantryPhoto(pantry, res.assets[0].uri, 'upload', res.assets[0].base64);
   }
 
   return (
@@ -346,11 +413,37 @@ export default function DiscoveryScreen() {
               <Ionicons name="location-outline" size={18} color={colors.primary} />
             </View>
             <Text style={styles.locationText} numberOfLines={1}>
-              Near your location
+              {locationLoading ? 'Finding your location' : 'Near your location'}
             </Text>
             <Ionicons name="chevron-down" size={17} color={colors.textSecondary} />
           </View>
-          <Text style={styles.title}>Find Food</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.title} numberOfLines={1}>Find Food</Text>
+            <View style={styles.pantryFilterToggle}>
+              {(['all', 'active'] as const).map((mode) => {
+                const selected = pantryFilterMode === mode;
+                return (
+                  <Pressable
+                    key={mode}
+                    accessibilityRole="button"
+                    accessibilityLabel={mode === 'all' ? 'All pantries' : 'Active pantries'}
+                    accessibilityState={{ selected }}
+                    style={[styles.pantryFilterOption, selected && styles.pantryFilterOptionActive]}
+                    onPress={() => setPantryFilterMode(mode)}
+                  >
+                    <Text
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.85}
+                      numberOfLines={1}
+                      style={[styles.pantryFilterText, selected && styles.pantryFilterTextActive]}
+                    >
+                      {mode === 'all' ? 'All Pantries' : 'Active Pantries'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
         </View>
         <View style={styles.headerButtons}>
           <Pressable
@@ -378,6 +471,10 @@ export default function DiscoveryScreen() {
         <Text style={styles.cacheNotice}>{cachedDataLabel(cachedAt)}</Text>
       )}
 
+      {isDistanceFallback && !searchActive && (
+        <Text style={styles.cacheNotice}>Showing the closest pantries we could find.</Text>
+      )}
+
       {viewMode === 'list' ? (
         <FlatList
           data={sorted}
@@ -385,7 +482,7 @@ export default function DiscoveryScreen() {
           renderItem={({ item: pantry }) => (
             <PantryDiscoveryCard
               pantry={pantry}
-              onPress={() => router.push(`/(tabs)/discovery/${pantry.id}` as never)}
+              onPress={() => openPantryDetails(pantry, 'discovery_list')}
             />
           )}
           contentContainerStyle={styles.feed}
@@ -395,22 +492,58 @@ export default function DiscoveryScreen() {
           windowSize={7}
           ListHeaderComponent={
             <View style={styles.feedSectionHeader}>
-              <Text style={styles.feedTitle}>Nearby pantries</Text>
+              <Text style={styles.feedTitle}>
+                {pantryFilterMode === 'active' ? 'Active pantries' : 'Nearby pantries'}
+              </Text>
               <Pressable onPress={() => setViewMode('map')}>
                 <Text style={styles.seeMapText}>Map</Text>
               </Pressable>
             </View>
           }
           ListEmptyComponent={
-            !loading ? (
+            pantryListLoading ? (
+              <View style={styles.listLoading}>
+                <ActivityIndicator size="large" color={colors.primary} />
+                <Text style={styles.listLoadingText}>
+                  {locationLoading ? 'Finding your location...' : 'Loading pantries...'}
+                </Text>
+              </View>
+            ) : error ? (
+              <View style={styles.empty}>
+                <Ionicons name="cloud-offline-outline" size={40} color={colors.textMuted} />
+                <Text style={styles.emptyText}>
+                  Could not load pantries. Check your connection and try again.
+                </Text>
+                <Pressable style={styles.retryBtn} onPress={invalidate}>
+                  <Ionicons name="refresh" size={16} color={colors.surface} />
+                  <Text style={styles.retryText}>Retry</Text>
+                </Pressable>
+              </View>
+            ) : (
               <View style={styles.empty}>
                 <Ionicons name="leaf-outline" size={40} color={colors.textMuted} />
                 <Text style={styles.emptyText}>
-                  {search ? 'No pantries match your search.' : 'No pantries found nearby.'}
+                  {pantryFilterMode === 'active'
+                    ? search
+                      ? 'No active pantries match your search.'
+                      : isDistanceFallback
+                        ? 'No active pantries nearby. Showing the closest active pantries we could find.'
+                        : 'No active pantries found.'
+                    : search
+                      ? 'No pantries match your search.'
+                      : isDistanceFallback
+                        ? 'Showing the closest pantries we could find.'
+                        : 'No pantries found nearby.'}
                 </Text>
               </View>
-            ) : null
+            )
           }
+          onEndReached={() => {
+            if (trackedListBottomRef.current || sorted.length === 0) return;
+            trackedListBottomRef.current = true;
+            void trackPantryListScrolledBottom(sorted.length, 'discovery_list');
+          }}
+          onEndReachedThreshold={0.7}
         />
       ) : (
         <View style={styles.mapWrap}>
@@ -422,12 +555,14 @@ export default function DiscoveryScreen() {
             mapCenterLng={useMapViewport ? debouncedMapViewport.centerLng : coords.lng}
             pantryDetails={pantryDetails}
             onViewportChange={onMapViewportChange}
-            onMarkerPress={(p) => router.push(`/(tabs)/discovery/${p.id}` as never)}
+            onMarkerPress={(p) => openPantryDetails(p, 'discovery_map')}
             style={styles.map}
           />
-          {loading && (
+          {pantryListLoading && (
             <View style={styles.mapLoadingBadge}>
-              <Text style={styles.mapLoadingText}>Updating map...</Text>
+              <Text style={styles.mapLoadingText}>
+                {locationLoading ? 'Finding your location...' : 'Updating map...'}
+              </Text>
             </View>
           )}
         </View>
@@ -544,6 +679,46 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: fontSize.xxxl,
     fontWeight: fontWeight.bold,
+    flexShrink: 0,
+  },
+  titleRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    minWidth: 0,
+  },
+  pantryFilterToggle: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    flex: 1,
+    flexDirection: 'row',
+    maxWidth: 190,
+    minWidth: 0,
+    padding: 2,
+  },
+  pantryFilterOption: {
+    alignItems: 'center',
+    borderRadius: radii.full,
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 30,
+    minWidth: 0,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  pantryFilterOptionActive: {
+    backgroundColor: colors.primary,
+  },
+  pantryFilterText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+  },
+  pantryFilterTextActive: {
+    color: colors.surface,
   },
   headerButtons: {
     flexDirection: 'row',
@@ -609,6 +784,20 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
+  },
+  listLoading: {
+    alignItems: 'center',
+    gap: spacing.md,
+    justifyContent: 'center',
+    minHeight: 260,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xxl,
+  },
+  listLoadingText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    textAlign: 'center',
   },
   seeMapText: {
     color: colors.primary,
@@ -751,6 +940,21 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
     paddingHorizontal: spacing.xl,
+  },
+  retryBtn: {
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: radii.sm,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+  },
+  retryText: {
+    color: colors.surface,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
   },
   nearbyPrompt: {
     alignItems: 'center',

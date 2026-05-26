@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Image,
+  Modal,
   View,
   Text,
   FlatList,
@@ -17,11 +18,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getPantryByIdWithSource, updatePantryTimestamp } from '../../../src/db/pantries';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
+import { saveModelScanLog } from '../../../src/db/modelScanLogs';
 import { getLatestPantryPhoto, savePantryPhoto, type PantryPhotoRecord } from '../../../src/db/photos';
+import { submitPhotoReport } from '../../../src/db/photoReports';
+import { isPhotoReported, markPhotoReported, reportedPhotoKey } from '../../../src/db/reportedPhotos';
 import { useInventory } from '../../../src/hooks/useInventory';
 import { useLocation } from '../../../src/hooks/useLocation';
 import CategoryBadge from '../../../src/components/CategoryBadge';
 import PantryFullnessMeter from '../../../src/components/PantryFullnessMeter';
+import TermsGate from '../../../src/components/TermsGate';
 import FoodPhotoAnalysisOverlay, {
   estimateAnalysisDurationMs,
   rememberAnalysisDuration,
@@ -30,11 +35,23 @@ import { analyzeImage } from '../../../src/services/gemma4Mock';
 import { chooseDirectionsAppForPantry } from '../../../src/utils/directions';
 import { pantryHoursLabel } from '../../../src/utils/pantryHours';
 import { cachedDataLabel } from '../../../src/utils/cacheStatus';
+import {
+  trackPantryBackClicked,
+  trackPantryDetailScrolledBottom,
+  trackPantryDirectionsClicked,
+  trackPantryPhotoAction,
+  trackPantryViewed,
+} from '../../../src/analytics/pantryEvents';
+import { useAuthStore } from '../../../src/store/authStore';
+import { useAuthRequiredModalStore } from '../../../src/store/authRequiredModalStore';
+import { useLegalConsentStore } from '../../../src/store/legalConsentStore';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { InventoryCategory, Pantry } from '../../../src/types/pantry';
 
 function timeAgo(isoString: string): string {
-  const diff = Date.now() - new Date(isoString).getTime();
+  const timestamp = new Date(isoString).getTime();
+  if (!Number.isFinite(timestamp)) return 'Updated recently';
+  const diff = Date.now() - timestamp;
   const mins = Math.floor(diff / 60000);
   if (mins < 60) return `Updated ${mins}m ago`;
   const hrs = Math.floor(mins / 60);
@@ -91,6 +108,13 @@ export default function PantryDetailScreen() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [latestPhoto, setLatestPhoto] = useState<PantryPhotoRecord | null>(null);
   const [photoExpanded, setPhotoExpanded] = useState(false);
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+  const [reportConfirmVisible, setReportConfirmVisible] = useState(false);
+  const [reportSuccessVisible, setReportSuccessVisible] = useState(false);
+  const [reportedPhotoKeys, setReportedPhotoKeys] = useState<Set<string>>(() => new Set());
+  const [pendingTermsPhotoAction, setPendingTermsPhotoAction] = useState<'take' | 'choose' | null>(null);
+  const trackedBottomRef = useRef(false);
+  const trackedPantryViewRef = useRef<string | null>(null);
   const {
     inventory,
     invalidate,
@@ -98,8 +122,12 @@ export default function PantryDetailScreen() {
     cachedAt: inventoryCachedAt,
   } = useInventory(pantryId);
   const { getDistance } = useLocation();
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const openAuthRequired = useAuthRequiredModalStore((s) => s.open);
+  const hasAcceptedCurrentTerms = useLegalConsentStore((s) => s.hasAcceptedCurrentTerms);
   const isDonationMode = donation === '1';
   const donationFood = food?.trim() || 'food';
+  const analyticsSource = isDonationMode ? 'donation_detail' : 'pantry_detail';
 
   useEffect(() => {
     let cancelled = false;
@@ -177,6 +205,42 @@ export default function PantryDetailScreen() {
     };
   }, [loadingPantry, pantry?.latestPhoto?.downloadUrl, pantryId]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const key = pantry && latestPhoto
+      ? reportedPhotoKey({
+          pantryId: pantry.id,
+          photoId: latestPhoto.id,
+          photoStoragePath: latestPhoto.storagePath,
+          photoDownloadUrl: latestPhoto.downloadUrl,
+        })
+      : null;
+
+    if (!key) return () => {
+      cancelled = true;
+    };
+
+    isPhotoReported(key)
+      .then((reported) => {
+        if (!cancelled && reported) {
+          setReportedPhotoKeys((current) => new Set(current).add(key));
+        }
+      })
+      .catch(() => {
+        // Local cache failures should not prevent reporting.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pantry?.id, latestPhoto?.id, latestPhoto?.storagePath, latestPhoto?.downloadUrl]);
+
+  useEffect(() => {
+    if (!pantry || trackedPantryViewRef.current === pantry.id) return;
+    trackedPantryViewRef.current = pantry.id;
+    void trackPantryViewed(pantry, analyticsSource);
+  }, [analyticsSource, pantry]);
+
   if (!pantry) {
     return (
       <SafeAreaView style={styles.safe}>
@@ -188,19 +252,52 @@ export default function PantryDetailScreen() {
   const distance = getDistance(pantry.lat, pantry.lng);
   const showCacheNotice = pantryCacheFallback || inventoryCacheFallback;
   const cacheNoticeAt = inventoryCachedAt ?? pantryCachedAt;
+  const latestPhotoKey = latestPhoto
+    ? reportedPhotoKey({
+        pantryId: pantry.id,
+        photoId: latestPhoto.id,
+        photoStoragePath: latestPhoto.storagePath,
+        photoDownloadUrl: latestPhoto.downloadUrl,
+      })
+    : null;
+  const latestPhotoReported = latestPhotoKey ? reportedPhotoKeys.has(latestPhotoKey) : false;
 
   function openDirections() {
+    void trackPantryDirectionsClicked(pantry!, analyticsSource);
     void chooseDirectionsAppForPantry(pantry!);
   }
 
-  async function analyzeAndSavePantryPhoto(imageUri: string, base64?: string | null) {
+  function goBack() {
+    void trackPantryBackClicked(pantry!, analyticsSource);
+    router.back();
+  }
+
+  async function analyzeAndSavePantryPhoto(
+    imageUri: string,
+    kind: 'take' | 'upload',
+    base64?: string | null
+  ) {
     if (!pantry) return;
+    if (!currentUser) {
+      openAuthRequired();
+      return;
+    }
     const startedAt = Date.now();
     setAnalysisImageUri(imageUri);
     setAnalysisEstimateMs(estimateAnalysisDurationMs());
     setIsAnalyzing(true);
     try {
       const result = await analyzeImage(imageUri, base64 ?? undefined);
+      await saveModelScanLog({
+        mode: 'inventory',
+        kind,
+        result,
+        sourceScreen: 'pantry_detail',
+        pantryId: pantry.id,
+        pantryName: pantry.name,
+      }).catch((error) => {
+        console.warn('Failed to save model scan log', error);
+      });
       rememberAnalysisDuration(Date.now() - startedAt);
       const photo = await savePantryPhoto({
         pantryId: pantry.id,
@@ -231,6 +328,16 @@ export default function PantryDetailScreen() {
   }
 
   async function takePantryPhoto() {
+    if (!pantry) return;
+    if (!currentUser) {
+      openAuthRequired();
+      return;
+    }
+    if (!hasAcceptedCurrentTerms()) {
+      setPendingTermsPhotoAction('take');
+      return;
+    }
+    void trackPantryPhotoAction(pantry, analyticsSource, 'take_photo');
     if (Platform.OS === 'web') {
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -238,7 +345,7 @@ export default function PantryDetailScreen() {
         base64: true,
       });
       if (!res.canceled && res.assets[0]) {
-        await analyzeAndSavePantryPhoto(res.assets[0].uri, res.assets[0].base64);
+        await analyzeAndSavePantryPhoto(res.assets[0].uri, 'upload', res.assets[0].base64);
       }
       return;
     }
@@ -251,11 +358,21 @@ export default function PantryDetailScreen() {
 
     const res = await ImagePicker.launchCameraAsync({ quality: 0.8, base64: true });
     if (!res.canceled && res.assets[0]) {
-      await analyzeAndSavePantryPhoto(res.assets[0].uri, res.assets[0].base64);
+      await analyzeAndSavePantryPhoto(res.assets[0].uri, 'take', res.assets[0].base64);
     }
   }
 
   async function choosePantryPhoto() {
+    if (!pantry) return;
+    if (!currentUser) {
+      openAuthRequired();
+      return;
+    }
+    if (!hasAcceptedCurrentTerms()) {
+      setPendingTermsPhotoAction('choose');
+      return;
+    }
+    void trackPantryPhotoAction(pantry, analyticsSource, 'upload_photo');
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Permission needed', 'Allow photo access to upload pantry photos.');
@@ -268,7 +385,7 @@ export default function PantryDetailScreen() {
       base64: true,
     });
     if (!res.canceled && res.assets[0]) {
-      await analyzeAndSavePantryPhoto(res.assets[0].uri, res.assets[0].base64);
+      await analyzeAndSavePantryPhoto(res.assets[0].uri, 'upload', res.assets[0].base64);
     }
   }
 
@@ -284,17 +401,142 @@ export default function PantryDetailScreen() {
     } as never);
   }
 
+  async function submitLatestPhotoReport() {
+    if (!pantry || !latestPhoto || isSubmittingReport) return;
+    const photoKey = reportedPhotoKey({
+      pantryId: pantry.id,
+      photoId: latestPhoto.id,
+      photoStoragePath: latestPhoto.storagePath,
+      photoDownloadUrl: latestPhoto.downloadUrl,
+    });
+    setIsSubmittingReport(true);
+    try {
+      await submitPhotoReport({
+        pantryId: pantry.id,
+        pantryName: pantry.name,
+        pantryAddress: pantry.address,
+        photoId: latestPhoto.id,
+        photoStoragePath: latestPhoto.storagePath,
+        photoDownloadUrl: latestPhoto.downloadUrl,
+        photoCreatedAt: latestPhoto.createdAt ?? null,
+        photoAnalysisMode: latestPhoto.analysisMode ?? null,
+      });
+      await markPhotoReported({
+        photoKey,
+        pantryId: pantry.id,
+        photoId: latestPhoto.id,
+        photoStoragePath: latestPhoto.storagePath,
+        photoDownloadUrl: latestPhoto.downloadUrl,
+      });
+      setReportedPhotoKeys((current) => new Set(current).add(photoKey));
+      setReportConfirmVisible(false);
+      setReportSuccessVisible(true);
+    } catch {
+      Alert.alert('Report failed', 'We could not send this report. Please try again.');
+    } finally {
+      setIsSubmittingReport(false);
+    }
+  }
+
+  function confirmLatestPhotoReport() {
+    if (!pantry || !latestPhoto || isSubmittingReport || latestPhotoReported) return;
+    void trackPantryPhotoAction(pantry, analyticsSource, 'report_photo');
+    setReportConfirmVisible(true);
+  }
+
+  function continuePhotoActionAfterTerms() {
+    const action = pendingTermsPhotoAction;
+    setPendingTermsPhotoAction(null);
+    if (action === 'take') void takePantryPhoto();
+    if (action === 'choose') void choosePantryPhoto();
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
+      <TermsGate
+        visible={pendingTermsPhotoAction !== null}
+        onAccepted={continuePhotoActionAfterTerms}
+        onCancel={() => setPendingTermsPhotoAction(null)}
+      />
       {isAnalyzing && (
         <FoodPhotoAnalysisOverlay imageUri={analysisImageUri} estimatedMs={analysisEstimateMs} />
       )}
+      <Modal
+        animationType="fade"
+        transparent
+        visible={reportConfirmVisible}
+        onRequestClose={() => {
+          if (!isSubmittingReport) setReportConfirmVisible(false);
+        }}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.reportModal}>
+            <View style={styles.reportModalIcon}>
+              <Ionicons name="flag-outline" size={22} color={colors.error} />
+            </View>
+            <Text style={styles.reportModalTitle}>Report this photo?</Text>
+            <Text style={styles.reportModalBody}>
+              Send this pantry photo to our team for review if it is inappropriate or unsafe.
+            </Text>
+            <View style={styles.reportModalActions}>
+              <Pressable
+                disabled={isSubmittingReport}
+                style={[styles.reportModalCancel, isSubmittingReport && styles.reportModalDisabled]}
+                onPress={() => setReportConfirmVisible(false)}
+              >
+                <Text style={styles.reportModalCancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                disabled={isSubmittingReport}
+                style={[styles.reportModalSubmit, isSubmittingReport && styles.reportModalDisabled]}
+                onPress={() => void submitLatestPhotoReport()}
+              >
+                <Text style={styles.reportModalSubmitText}>
+                  {isSubmittingReport ? 'Sending...' : 'Submit Report'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      <Modal
+        animationType="fade"
+        transparent
+        visible={reportSuccessVisible}
+        onRequestClose={() => setReportSuccessVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.reportModal}>
+            <View style={styles.reportSuccessIcon}>
+              <Ionicons name="checkmark-circle-outline" size={24} color={colors.primary} />
+            </View>
+            <Text style={styles.reportModalTitle}>Report submitted</Text>
+            <Text style={styles.reportModalBody}>
+              Thanks. We saved this report and will review the pantry photo.
+            </Text>
+            <Pressable style={styles.reportModalDone} onPress={() => setReportSuccessVisible(false)}>
+              <Text style={styles.reportModalSubmitText}>Done</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
+        <Pressable onPress={goBack} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.text} />
         </Pressable>
       </View>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={400}
+        onScroll={({ nativeEvent }) => {
+          if (trackedBottomRef.current) return;
+          const distanceFromBottom =
+            nativeEvent.layoutMeasurement.height + nativeEvent.contentOffset.y - nativeEvent.contentSize.height;
+          if (distanceFromBottom < -48) return;
+          trackedBottomRef.current = true;
+          void trackPantryDetailScrolledBottom(pantry, analyticsSource);
+        }}
+      >
         {isDonationMode && (
           <View style={styles.donationContextCard}>
             <Text style={styles.donationContextText}>
@@ -312,29 +554,54 @@ export default function PantryDetailScreen() {
             <Text style={styles.heroDesc}>{pantry.description}</Text>
           ) : null}
           {!isDonationMode && latestPhoto ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: photoExpanded }}
+            <View
               style={[styles.latestPhotoWrap, photoExpanded && styles.latestPhotoWrapExpanded]}
-              onPress={() => setPhotoExpanded((expanded) => !expanded)}
             >
-              <Image
-                source={{ uri: latestPhoto.downloadUrl }}
-                style={photoExpanded ? styles.latestPhotoExpanded : styles.latestPhotoThumb}
-                resizeMode="cover"
-              />
-              <View style={styles.latestPhotoTextWrap}>
-                <Text style={styles.latestPhotoLabel}>Latest pantry photo</Text>
-                <Text style={styles.latestPhotoMeta}>
-                  {latestPhoto.createdAt ? timeAgo(latestPhoto.createdAt) : 'Recently uploaded'}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: photoExpanded }}
+                style={[styles.latestPhotoMain, photoExpanded && styles.latestPhotoMainExpanded]}
+                onPress={() => setPhotoExpanded((expanded) => !expanded)}
+              >
+                <Image
+                  source={{ uri: latestPhoto.downloadUrl }}
+                  style={photoExpanded ? styles.latestPhotoExpanded : styles.latestPhotoThumb}
+                  resizeMode="cover"
+                />
+                <View style={styles.latestPhotoTextWrap}>
+                  <Text style={styles.latestPhotoLabel}>Latest pantry photo</Text>
+                  <Text style={styles.latestPhotoMeta}>
+                    {latestPhoto.createdAt ? timeAgo(latestPhoto.createdAt) : 'Recently uploaded'}
+                  </Text>
+                </View>
+                <Ionicons
+                  name={photoExpanded ? 'chevron-up' : 'expand-outline'}
+                  size={18}
+                  color={colors.primary}
+                />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={latestPhotoReported ? 'Photo already reported' : 'Report inappropriate photo'}
+                disabled={isSubmittingReport || latestPhotoReported}
+                hitSlop={8}
+                style={[
+                  styles.reportPhotoBtn,
+                  (isSubmittingReport || latestPhotoReported) && styles.reportPhotoBtnDisabled,
+                  latestPhotoReported && styles.reportPhotoBtnReported,
+                ]}
+                onPress={confirmLatestPhotoReport}
+              >
+                <Ionicons
+                  name={latestPhotoReported ? 'checkmark-circle-outline' : 'flag-outline'}
+                  size={16}
+                  color={latestPhotoReported ? colors.primary : colors.error}
+                />
+                <Text style={[styles.reportPhotoText, latestPhotoReported && styles.reportPhotoTextReported]}>
+                  {latestPhotoReported ? 'Reported' : isSubmittingReport ? 'Reporting' : 'Report'}
                 </Text>
-              </View>
-              <Ionicons
-                name={photoExpanded ? 'chevron-up' : 'expand-outline'}
-                size={18}
-                color={colors.primary}
-              />
-            </Pressable>
+              </Pressable>
+            </View>
           ) : null}
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
@@ -495,6 +762,18 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     flexDirection: 'column',
   },
+  latestPhotoMain: {
+    alignItems: 'center',
+    flex: 1,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    minWidth: 0,
+  },
+  latestPhotoMainExpanded: {
+    alignItems: 'stretch',
+    alignSelf: 'stretch',
+    flexDirection: 'column',
+  },
   latestPhotoThumb: {
     borderRadius: radii.md,
     height: 64,
@@ -519,6 +798,129 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: fontSize.xs,
     marginTop: 2,
+  },
+  reportPhotoBtn: {
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+    borderRadius: radii.full,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs + 1,
+  },
+  reportPhotoBtnDisabled: {
+    opacity: 0.6,
+  },
+  reportPhotoBtnReported: {
+    backgroundColor: colors.primaryLight,
+    borderColor: colors.primarySoft,
+  },
+  reportPhotoText: {
+    color: colors.error,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+  },
+  reportPhotoTextReported: {
+    color: colors.primary,
+  },
+  modalBackdrop: {
+    alignItems: 'center',
+    backgroundColor: colors.overlay,
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  reportModal: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    maxWidth: 420,
+    padding: spacing.lg,
+    width: '100%',
+    ...shadows.lg,
+  },
+  reportModalIcon: {
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
+    borderRadius: radii.full,
+    height: 44,
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+    width: 44,
+  },
+  reportSuccessIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    borderRadius: radii.full,
+    height: 44,
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+    width: 44,
+  },
+  reportModalTitle: {
+    color: colors.text,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    marginBottom: spacing.sm,
+    textAlign: 'center',
+  },
+  reportModalBody: {
+    color: colors.textSecondary,
+    fontSize: fontSize.md,
+    lineHeight: 21,
+    marginBottom: spacing.lg,
+    textAlign: 'center',
+  },
+  reportModalActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    width: '100%',
+  },
+  reportModalCancel: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceTint,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+  },
+  reportModalCancelText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+  },
+  reportModalSubmit: {
+    alignItems: 'center',
+    backgroundColor: colors.error,
+    borderRadius: radii.full,
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+  },
+  reportModalDone: {
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: radii.full,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm + 2,
+  },
+  reportModalSubmitText: {
+    color: colors.surface,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+  },
+  reportModalDisabled: {
+    opacity: 0.6,
   },
   metaRow: {
     flexDirection: 'row',

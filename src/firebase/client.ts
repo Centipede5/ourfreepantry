@@ -5,6 +5,7 @@ import * as FirebaseAuth from 'firebase/auth';
 import type { Auth, Persistence } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
+import { initializeFirebaseAppCheck } from './appCheck';
 
 const requiredConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -13,6 +14,11 @@ const requiredConfig = {
   storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
+};
+
+const firebaseConfig = {
+  ...requiredConfig,
+  measurementId: process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
 let authInstance: Auth | null = null;
@@ -38,7 +44,9 @@ export function isFirebaseConfigured(): boolean {
 
 export function getFirebaseApp(): FirebaseApp {
   assertFirebaseConfig();
-  return getApps().length > 0 ? getApp() : initializeApp(requiredConfig);
+  const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  initializeFirebaseAppCheck(app);
+  return app;
 }
 
 export function getFirebaseAuth(): Auth {

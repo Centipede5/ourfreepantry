@@ -50,7 +50,8 @@
           "locationWhenInUsePermission": "Used to find nearby food pantries."
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-build-properties"
     ]
   }
 }

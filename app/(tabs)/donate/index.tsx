@@ -22,6 +22,7 @@ export default function DonateFoodScreen() {
     void launchAnalysis({
       mode: 'donation',
       kind: source,
+      context: { sourceScreen: 'donate' },
       copy: {
         analyzingTitle: 'Gemma4 is analyzing your donation',
         previewCaption: 'Looks good? Tap below to detect your donation items.',

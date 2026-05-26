@@ -16,9 +16,7 @@ import type { LlmMessage, LlmTool, LlmToolCall } from './llmTypes';
 
 export const FIREBASE_AI_BASE = 'firebase-ai://google-ai';
 export const FIREBASE_AI_MODEL =
-  process.env.EXPO_PUBLIC_FIREBASE_AI_MODEL ||
-  process.env.EXPO_PUBLIC_GOOGLE_GENERATIVE_MODEL ||
-  'gemma-4-26b-a4b-it';
+  process.env.EXPO_PUBLIC_FIREBASE_AI_MODEL || 'gemma-4-26b-a4b-it';
 
 function messageRole(role: LlmMessage['role']): Content['role'] {
   if (role === 'assistant') return 'model';

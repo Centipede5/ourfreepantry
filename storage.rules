@@ -3,7 +3,7 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     function guestWritesEnabled() {
-      return true;
+      return false;
     }
 
     function canWriteSharedData() {
@@ -18,7 +18,8 @@ service firebase.storage {
 
     match /pantries/{pantryId}/uploads/{fileName} {
       allow read: if true;
-      allow write: if canWriteSharedData() && isImageUpload();
+      allow create: if canWriteSharedData() && isImageUpload();
+      allow update, delete: if false;
     }
 
     match /{allPaths=**} {

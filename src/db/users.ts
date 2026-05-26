@@ -1,9 +1,11 @@
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  deleteUser,
   onAuthStateChanged,
   signInWithCredential,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   type User,
@@ -23,6 +25,10 @@ import {
 } from 'firebase/firestore';
 import { getFirebaseAuth, getFirebaseDb } from '../firebase/client';
 import type { AppUser, AuthProvider } from '../types/user';
+import {
+  DEFAULT_DONATION_TRAVEL_DISTANCE_MI,
+  normalizeDonationTravelDistanceMiles,
+} from '../utils/donationPreferences';
 
 interface UserDoc {
   provider: AuthProvider;
@@ -30,9 +36,12 @@ interface UserDoc {
   username: string;
   email: string;
   score: number;
+  donationTravelDistanceMiles?: number;
   createdAt: string;
   updatedAt: string;
 }
+
+const pendingPasswordProfiles = new Map<string, UserDoc>();
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -58,6 +67,9 @@ function toUser(uid: string, data: UserDoc): AppUser {
     username: data.username,
     email: data.email,
     score: data.score ?? 0,
+    donationTravelDistanceMiles: normalizeDonationTravelDistanceMiles(
+      data.donationTravelDistanceMiles ?? DEFAULT_DONATION_TRAVEL_DISTANCE_MI
+    ),
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
   };
@@ -116,7 +128,7 @@ export function subscribeCurrentUser(callback: (user: AppUser | null) => void): 
       return;
     }
 
-    void ensureUserProfile(firebaseUser).then(callback).catch((error) => {
+    void getAppUser(firebaseUser.uid).then(callback).catch((error) => {
       console.warn('Failed to load Firebase user profile', error);
       callback(null);
     });
@@ -138,23 +150,28 @@ export async function createPasswordUser(
   if (!normalizedUsername) {
     throw new Error('Username must contain letters, numbers, or underscores.');
   }
-  const usernameSnap = await getDoc(doc(getFirebaseDb(), 'usernames', normalizedUsername));
-  if (usernameSnap.exists()) {
-    throw new Error('Username already exists.');
-  }
   const credential = await createUserWithEmailAndPassword(getFirebaseAuth(), normalizedEmail, password);
-  await updateProfile(credential.user, { displayName: name.trim() });
-
   const timestamp = nowIso();
-  return createProfileTransaction(credential.user.uid, {
+  const profile: UserDoc = {
     provider: 'password',
     name: name.trim(),
     username: normalizedUsername,
     email: normalizedEmail,
     score: 0,
+    donationTravelDistanceMiles: DEFAULT_DONATION_TRAVEL_DISTANCE_MI,
     createdAt: timestamp,
     updatedAt: timestamp,
-  });
+  };
+  pendingPasswordProfiles.set(credential.user.uid, profile);
+  try {
+    await updateProfile(credential.user, { displayName: name.trim() });
+    return await createProfileTransaction(credential.user.uid, profile);
+  } catch (error) {
+    await deleteUser(credential.user).catch(() => undefined);
+    throw error;
+  } finally {
+    pendingPasswordProfiles.delete(credential.user.uid);
+  }
 }
 
 async function emailForIdentifier(identifier: string): Promise<string> {
@@ -181,9 +198,23 @@ export async function signInWithGoogleIdToken(idToken: string): Promise<AppUser>
   return ensureUserProfile(result.user, 'google');
 }
 
+export async function signInWithGooglePopup(): Promise<AppUser> {
+  const provider = new GoogleAuthProvider();
+  provider.addScope('email');
+  provider.addScope('profile');
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const result = await signInWithPopup(getFirebaseAuth(), provider);
+  return ensureUserProfile(result.user, 'google');
+}
+
 export async function ensureUserProfile(firebaseUser: User, providerOverride?: AuthProvider): Promise<AppUser> {
   const existing = await getAppUser(firebaseUser.uid);
   if (existing) return existing;
+
+  const pendingPasswordProfile = pendingPasswordProfiles.get(firebaseUser.uid);
+  if (pendingPasswordProfile) {
+    return createProfileTransaction(firebaseUser.uid, pendingPasswordProfile);
+  }
 
   const timestamp = nowIso();
   const email = normalizeEmail(firebaseUser.email ?? '');
@@ -195,6 +226,7 @@ export async function ensureUserProfile(firebaseUser: User, providerOverride?: A
     username,
     email,
     score: 0,
+    donationTravelDistanceMiles: DEFAULT_DONATION_TRAVEL_DISTANCE_MI,
     createdAt: timestamp,
     updatedAt: timestamp,
   });
@@ -204,6 +236,18 @@ export async function addUserScore(uid: string, amount: number): Promise<AppUser
   const userRef = doc(getFirebaseDb(), 'users', uid);
   await updateDoc(userRef, {
     score: increment(amount),
+    updatedAt: nowIso(),
+  });
+  return getAppUser(uid);
+}
+
+export async function updateUserDonationTravelDistanceMiles(
+  uid: string,
+  miles: number
+): Promise<AppUser | null> {
+  const donationTravelDistanceMiles = normalizeDonationTravelDistanceMiles(miles);
+  await updateDoc(doc(getFirebaseDb(), 'users', uid), {
+    donationTravelDistanceMiles,
     updatedAt: nowIso(),
   });
   return getAppUser(uid);

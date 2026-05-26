@@ -17,11 +17,19 @@ import { usePantries } from '../../../src/hooks/usePantries';
 import {
   categoriesToDonationItems,
   getDemandMatches,
+  getDonationSpotBadgeLabels,
+  getDonationSpotHighlights,
   type DonationItem,
   type DemandMatch,
+  type DonationSpotBadgeLabel,
 } from '../../../src/services/demandMatching';
+import { useAuthStore } from '../../../src/store/authStore';
 import { useDonationFlowStore } from '../../../src/store/donationFlowStore';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
+import {
+  DEFAULT_DONATION_TRAVEL_DISTANCE_MI,
+  formatDonationTravelDistanceMiles,
+} from '../../../src/utils/donationPreferences';
 import { pantryHoursLabel } from '../../../src/utils/pantryHours';
 
 const DONATION_RADIUS_KM = 50;
@@ -41,10 +49,15 @@ function formatDistance(km: number): string {
 }
 
 function confidenceLabel(score: number): string {
-  if (score >= 85) return 'Excellent match';
-  if (score >= 72) return 'Strong match';
-  if (score >= 58) return 'Useful match';
-  return 'General option';
+  if (score >= 85) return 'Priority donation spot';
+  if (score >= 72) return 'Strong donation spot';
+  if (score >= 58) return 'Useful donation spot';
+  return 'General donation spot';
+}
+
+function formatRankValue(miles: number): string {
+  if (miles < 10) return miles.toFixed(1);
+  return String(Math.round(miles));
 }
 
 function donationFoodLabel(donationItems: DonationItem[]): string {
@@ -62,17 +75,53 @@ function donationFoodLabel(donationItems: DonationItem[]): string {
 
 function MatchCard({
   match,
+  badges,
   index,
   onDonateHere,
 }: {
   match: DemandMatch;
+  badges: DonationSpotBadgeLabel[];
   index: number;
   onDonateHere: () => void;
 }) {
   const hasSpecificMatch = match.specificDemandScore !== null;
 
   return (
-    <View style={[styles.matchCard, hasSpecificMatch && styles.matchCardHighlighted]}>
+    <View
+      style={[
+        styles.matchCard,
+        badges.length > 0 && styles.matchCardWithBadges,
+        hasSpecificMatch && styles.matchCardHighlighted,
+      ]}
+    >
+      {badges.length > 0 && (
+        <View style={styles.spotBadgeRow}>
+          {badges.map((badge) => (
+            <View
+              key={badge}
+              style={[
+                styles.spotBadge,
+                badge === 'best donation spot' ? styles.bestSpotBadge : styles.closestSpotBadge,
+              ]}
+            >
+              <Ionicons
+                name={badge === 'best donation spot' ? 'ribbon' : 'navigate'}
+                size={12}
+                color={badge === 'best donation spot' ? colors.surface : colors.primary}
+              />
+              <Text
+                style={[
+                  styles.spotBadgeText,
+                  badge === 'best donation spot' && styles.bestSpotBadgeText,
+                ]}
+              >
+                {badge}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+
       <View style={styles.matchTop}>
         <View style={[styles.rankBadge, { backgroundColor: match.markerColor }]}>
           <Text style={styles.rankText}>{index + 1}</Text>
@@ -82,8 +131,8 @@ function MatchCard({
           <Text style={styles.matchAddress} numberOfLines={1}>{match.pantry.address}</Text>
         </View>
         <View style={styles.scoreBadge}>
-          <Text style={styles.scoreNumber}>{match.overallScore}</Text>
-          <Text style={styles.scoreLabel}>score</Text>
+          <Text style={styles.scoreNumber}>{formatRankValue(match.donationRankValueMiles)}</Text>
+          <Text style={styles.scoreLabel}>value mi</Text>
         </View>
       </View>
 
@@ -142,6 +191,9 @@ function MatchCard({
 export default function DonationRecommendationsScreen() {
   const router = useRouter();
   const { coords, getDistance } = useLocation();
+  const donationTravelDistanceMiles = useAuthStore(
+    (s) => s.currentUser?.donationTravelDistanceMiles ?? DEFAULT_DONATION_TRAVEL_DISTANCE_MI
+  );
   const { pantries } = usePantries(undefined, {
     center: coords,
     radiusKm: DONATION_RADIUS_KM,
@@ -181,9 +233,11 @@ export default function DonationRecommendationsScreen() {
   );
 
   const matches = useMemo(
-    () => getDemandMatches(pantries, donationItems, getDistance),
-    [donationItems, getDistance, pantries]
+    () => getDemandMatches(pantries, donationItems, getDistance, {}, donationTravelDistanceMiles),
+    [donationItems, donationTravelDistanceMiles, getDistance, pantries]
   );
+
+  const donationHighlights = useMemo(() => getDonationSpotHighlights(matches), [matches]);
 
   const markerColors = useMemo(
     () =>
@@ -241,6 +295,7 @@ export default function DonationRecommendationsScreen() {
   const shouldShowMatches = analysis !== null || skippedPhoto;
   const donationLabel = donationFoodLabel(donationItems);
   const mappedPantries = matches.map((match) => ({ ...match.pantry, distance: match.distanceKm }));
+  const travelPreferenceLabel = formatDonationTravelDistanceMiles(donationTravelDistanceMiles);
 
   if (!analysis && !skippedPhoto) {
     return (
@@ -268,8 +323,8 @@ export default function DonationRecommendationsScreen() {
             <Text style={styles.title}>Donation Recommendations</Text>
             <Text style={styles.subtitle}>
               {skippedPhoto
-                ? 'Nearby pantries ranked by general donation need.'
-                : 'Review detected items, then choose a pantry.'}
+                ? `Nearby pantries ranked by distance and fullness using ${travelPreferenceLabel} mi.`
+                : `Review detected items, then choose a pantry. Ranking uses ${travelPreferenceLabel} mi.`}
             </Text>
           </View>
           <Pressable style={styles.resetBtn} onPress={startOver}>
@@ -356,6 +411,7 @@ export default function DonationRecommendationsScreen() {
               <MatchCard
                 key={match.pantry.id}
                 match={match}
+                badges={getDonationSpotBadgeLabels(match.pantry.id, donationHighlights)}
                 index={index}
                 onDonateHere={() =>
                   router.push({
@@ -575,7 +631,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     borderWidth: 1,
     padding: spacing.md,
+    position: 'relative',
     ...shadows.sm,
+  },
+  matchCardWithBadges: {
+    marginTop: spacing.sm,
+    paddingTop: spacing.lg,
   },
   matchCardHighlighted: {
     borderColor: colors.success,
@@ -628,6 +689,40 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.semibold,
+  },
+  spotBadgeRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs,
+    left: spacing.md,
+    maxWidth: '92%',
+    position: 'absolute',
+    top: -10,
+    zIndex: 2,
+  },
+  spotBadge: {
+    alignItems: 'center',
+    borderRadius: radii.full,
+    flexDirection: 'row',
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 5,
+  },
+  bestSpotBadge: {
+    backgroundColor: colors.primary,
+  },
+  closestSpotBadge: {
+    backgroundColor: colors.primaryLight,
+    borderColor: colors.borderStrong,
+    borderWidth: 1,
+  },
+  spotBadgeText: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+  },
+  bestSpotBadgeText: {
+    color: colors.surface,
   },
   demandRows: {
     flexDirection: 'row',

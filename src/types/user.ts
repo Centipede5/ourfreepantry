@@ -7,6 +7,7 @@ export interface AppUser {
   username: string;
   email: string;
   score: number;
+  donationTravelDistanceMiles: number;
   createdAt: string;
   updatedAt: string;
 }

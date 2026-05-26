@@ -21,6 +21,7 @@ import {
   upsertCachedInventoryRows,
 } from './pantryCache';
 import { buildInventorySummary, buildSearchKeywordsFromText } from './pantrySummary';
+import { getBundledInventoryForPantry, getBundledInventoryRows } from './pantrySeedFallback';
 import { invalidateRequestCache, cachedRequest } from './requestCache';
 import { requireWritePermission } from './writePolicy';
 
@@ -82,7 +83,13 @@ async function getInventoryForPantryWithSourceUncached(
     return { data: rows, source: 'server' };
   } catch (error) {
     const cached = await getCachedInventoryForPantry(pantryId);
-    if (!cached.cachedAt) throw error;
+    if (!cached.cachedAt) {
+      return {
+        data: getBundledInventoryForPantry(pantryId),
+        source: 'cache',
+        error,
+      };
+    }
     return { data: cached.rows, source: 'cache', cachedAt: cached.cachedAt, error };
   }
 }
@@ -185,8 +192,8 @@ export async function searchInventoryByItem(
     return rows.filter((row) => inventoryMatchesText(row, queryText)).map(toInventorySearchResult);
   } catch (error) {
     const cached = await readCachedInventory();
-    if (!cached) throw error;
-    return cached.rows.filter((row) => inventoryMatchesText(row, queryText)).map(toInventorySearchResult);
+    const rows = cached?.rows ?? getBundledInventoryRows();
+    return rows.filter((row) => inventoryMatchesText(row, queryText)).map(toInventorySearchResult);
   }
 }
 
@@ -208,8 +215,8 @@ export async function searchInventoryByCategories(
     return rows.map(toInventorySearchResult);
   } catch (error) {
     const cached = await readCachedInventory();
-    if (!cached) throw error;
-    return cached.rows
+    const rows = cached?.rows ?? getBundledInventoryRows();
+    return rows
       .filter((row) => limitedCategories.includes(row.category))
       .map(toInventorySearchResult);
   }

@@ -16,10 +16,14 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
+import TermsGate from '../../../src/components/TermsGate';
 import { insertPantry } from '../../../src/db/pantries';
 import { savePantryPhoto } from '../../../src/db/photos';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import { useLocation } from '../../../src/hooks/useLocation';
+import { useAuthStore } from '../../../src/store/authStore';
+import { useAuthRequiredModalStore } from '../../../src/store/authRequiredModalStore';
+import { useLegalConsentStore } from '../../../src/store/legalConsentStore';
 import { usePantryStore } from '../../../src/store/pantryStore';
 import type { PantryHoursType } from '../../../src/types/pantry';
 
@@ -28,14 +32,25 @@ export default function AddPantryScreen() {
   const { coords } = useLocation();
 
   const bumpPantries = usePantryStore((s) => s.bump);
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const openAuthRequired = useAuthRequiredModalStore((s) => s.open);
+  const hasAcceptedCurrentTerms = useLegalConsentStore((s) => s.hasAcceptedCurrentTerms);
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState('');
   const [hoursType, setHoursType] = useState<PantryHoursType>('location_dependant_hours');
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showTermsGate, setShowTermsGate] = useState(false);
+
+  function requireSignedInForPantryWrite(): boolean {
+    if (currentUser) return true;
+    openAuthRequired({ message: 'Create an account or sign in before adding pantry updates.' });
+    return false;
+  }
 
   async function pickImage() {
+    if (!requireSignedInForPantryWrite()) return;
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Permission needed', 'Allow photo access to add a pantry image.');
@@ -46,6 +61,7 @@ export default function AddPantryScreen() {
   }
 
   async function takePhoto() {
+    if (!requireSignedInForPantryWrite()) return;
     if (Platform.OS === 'web') {
       const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
       if (!res.canceled && res.assets[0]) setImageUri(res.assets[0].uri);
@@ -74,6 +90,11 @@ export default function AddPantryScreen() {
   }
 
   async function save() {
+    if (!requireSignedInForPantryWrite()) return;
+    if (!hasAcceptedCurrentTerms()) {
+      setShowTermsGate(true);
+      return;
+    }
     if (!name.trim()) {
       Alert.alert('Name required', 'Please enter a name for the pantry.');
       return;
@@ -101,6 +122,14 @@ export default function AddPantryScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <TermsGate
+        visible={showTermsGate}
+        onAccepted={() => {
+          setShowTermsGate(false);
+          void save();
+        }}
+        onCancel={() => setShowTermsGate(false)}
+      />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

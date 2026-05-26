@@ -1,5 +1,5 @@
 import type { ChatMessage, ToolCall, ToolName } from '../types/chat';
-import { getAllPantries, getPantryById } from '../db/pantries';
+import { getAllPantries, getPantriesNear, getPantryById } from '../db/pantries';
 import { getInventoryForPantry, searchInventoryByItem } from '../db/inventory';
 import { llmChat, llmChatStream } from './llmClient';
 import type { LlmMessage, LlmTool, LlmToolCall } from './llmClient';
@@ -160,7 +160,7 @@ async function pantryToolResult(pantry: Pantry, userLocation: UserLocation): Pro
 }
 
 async function nearestPantryContext(userLocation: UserLocation): Promise<PantryToolResult[]> {
-  const pantries = await getAllPantries();
+  const pantries = await getPantriesNear(userLocation.lat, userLocation.lng, 50, 4, { minResults: 4 });
   return Promise.all(
     sortPantriesByDistance(pantries, userLocation)
       .slice(0, 4)

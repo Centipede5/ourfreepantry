@@ -5,6 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { initializeApp } from 'firebase/app';
 import { collection, getDocs, getFirestore } from 'firebase/firestore';
+import { geohashForLocation } from 'geofire-common';
 
 const DEFAULT_JSON_PATH = 'pantries.json';
 const SOURCE = 'pantries_json';
@@ -204,6 +205,7 @@ function mapJsonRow(row) {
     inventoryPreview: [],
     inventoryKeywords: [],
     latestPhoto: null,
+    geohash: geohashForLocation([lat, lng]),
     source: SOURCE,
     sourceId,
     sourceType,

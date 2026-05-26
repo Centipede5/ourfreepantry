@@ -2,24 +2,41 @@ import {
   addDoc,
   collection,
   doc,
-  getDoc,
-  getDocs,
+  getDocFromServer,
+  getDocsFromServer,
+  limit as queryLimit,
   orderBy,
   query,
+  startAt,
   updateDoc,
   where,
+  endAt,
 } from 'firebase/firestore';
+import { geohashQueryBounds } from 'geofire-common';
 import { getFirebaseDb } from '../firebase/client';
 import type { Pantry, PantryHoursType, PantryLatestPhoto } from '../types/pantry';
+import {
+  distanceKm,
+  expandedPantrySearchRadii,
+  filterPantriesByDistance,
+  pantryGeohash,
+  sortPantriesByDistance,
+} from '../utils/pantryGeo';
 import {
   getCachedPantryById,
   patchCachedPantry,
   readCachedPantries,
   type ReadWithSource,
   upsertCachedPantry,
+  upsertCachedPantryRows,
   writeCachedPantries,
 } from './pantryCache';
 import { buildPantrySearchKeywords as buildPantryKeywords, buildSearchKeywordsFromText } from './pantrySummary';
+import {
+  getBundledPantryFallbackById,
+  getBundledPantryFallbackNearby,
+  getBundledPantryFallbackRows,
+} from './pantrySeedFallback';
 import { cachedRequest, invalidateRequestCache } from './requestCache';
 import { requireWritePermission } from './writePolicy';
 
@@ -48,10 +65,11 @@ interface PantryDoc {
   inventoryPreview?: string[];
   inventoryKeywords?: string[];
   latestPhoto?: PantryLatestPhoto | null;
+  geohash?: string;
 }
 
-const KM_PER_LAT_DEGREE = 111.32;
 const SEARCH_TOKEN_LIMIT = 10;
+const DEFAULT_NEARBY_MIN_RESULTS = 1;
 
 export function buildPantrySearchKeywords(input: Pick<PantryDoc, 'name' | 'address' | 'description'>): string[] {
   return buildPantryKeywords(input);
@@ -60,13 +78,16 @@ export function buildPantrySearchKeywords(input: Pick<PantryDoc, 'name' | 'addre
 function matchesSearch(pantry: Pantry, search?: string): boolean {
   const queryText = search?.trim().toLowerCase();
   if (!queryText) return true;
+  const inventoryCategories = Array.isArray(pantry.inventoryCategories) ? pantry.inventoryCategories : [];
+  const inventoryPreview = Array.isArray(pantry.inventoryPreview) ? pantry.inventoryPreview : [];
+  const inventoryKeywords = Array.isArray(pantry.inventoryKeywords) ? pantry.inventoryKeywords : [];
   const haystack = [
     pantry.name,
     pantry.address,
     pantry.description,
-    ...pantry.inventoryCategories,
-    ...pantry.inventoryPreview,
-    ...pantry.inventoryKeywords,
+    ...inventoryCategories,
+    ...inventoryPreview,
+    ...inventoryKeywords,
   ]
     .join(' ')
     .toLowerCase();
@@ -98,8 +119,9 @@ function filterPantries(rows: Pantry[], search: string | undefined): Pantry[] {
   return rows.filter((pantry) => matchesSearch(pantry, search));
 }
 
-async function getServerPantries(): Promise<Pantry[]> {
-  const snap = await getDocs(query(collection(getFirebaseDb(), 'pantries'), orderBy('name')));
+async function getServerPantries(resultLimit?: number): Promise<Pantry[]> {
+  const constraints = resultLimit ? [orderBy('name'), queryLimit(resultLimit)] : [orderBy('name')];
+  const snap = await getDocsFromServer(query(collection(getFirebaseDb(), 'pantries'), ...constraints));
   return snap.docs.map((row) => toPantry(row.id, row.data() as PantryDoc));
 }
 
@@ -109,8 +131,8 @@ async function getServerPantriesMatchingSearch(search: string): Promise<Pantry[]
 
   const pantryCollection = collection(getFirebaseDb(), 'pantries');
   const [pantrySnap, inventorySnap] = await Promise.all([
-    getDocs(query(pantryCollection, where('searchKeywords', 'array-contains-any', tokens))),
-    getDocs(query(pantryCollection, where('inventoryKeywords', 'array-contains-any', tokens))),
+    getDocsFromServer(query(pantryCollection, where('searchKeywords', 'array-contains-any', tokens))),
+    getDocsFromServer(query(pantryCollection, where('inventoryKeywords', 'array-contains-any', tokens))),
   ]);
   const byId = new Map<string, Pantry>();
   [...pantrySnap.docs, ...inventorySnap.docs].forEach((row) => {
@@ -120,52 +142,31 @@ async function getServerPantriesMatchingSearch(search: string): Promise<Pantry[]
   return filterPantries([...byId.values()], search).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function distanceKm(fromLat: number, fromLng: number, toLat: number, toLng: number): number {
-  const radiusKm = 6371;
-  const dLat = ((toLat - fromLat) * Math.PI) / 180;
-  const dLng = ((toLng - fromLng) * Math.PI) / 180;
-  const startLat = (fromLat * Math.PI) / 180;
-  const endLat = (toLat * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(startLat) * Math.cos(endLat) * Math.sin(dLng / 2) ** 2;
-  return radiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+function isActivePantry(pantry: Pantry, nowMs = Date.now()): boolean {
+  const createdAt = pantry.latestPhoto?.createdAt;
+  if (!createdAt) return false;
+  const photoTime = new Date(createdAt).getTime();
+  return Number.isFinite(photoTime) && nowMs - photoTime <= 7 * 24 * 60 * 60 * 1000;
 }
 
-function nearbyRows(rows: Pantry[], lat: number, lng: number, radiusKm: number, resultLimit?: number): Pantry[] {
-  return rows
-    .map((pantry) => ({ ...pantry, distance: distanceKm(lat, lng, pantry.lat, pantry.lng) }))
-    .filter((pantry) => pantry.distance !== undefined && pantry.distance <= radiusKm)
-    .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
-    .slice(0, resultLimit ?? rows.length);
-}
-
-async function getServerPantriesNear(
+async function getServerPantriesInGeohashRadius(
   lat: number,
   lng: number,
   radiusKm: number,
-  resultLimit?: number
+  resultLimit: number
 ): Promise<Pantry[]> {
-  const latDelta = radiusKm / KM_PER_LAT_DEGREE;
-  const cosLat = Math.max(Math.cos((lat * Math.PI) / 180), 0.01);
-  const lngDelta = radiusKm / (KM_PER_LAT_DEGREE * cosLat);
-  const snap = await getDocs(
-    query(
-      collection(getFirebaseDb(), 'pantries'),
-      where('lat', '>=', lat - latDelta),
-      where('lat', '<=', lat + latDelta),
-      orderBy('lat')
+  const bounds = geohashQueryBounds([lat, lng], radiusKm * 1000);
+  const pantryCollection = collection(getFirebaseDb(), 'pantries');
+  const snapshots = await Promise.all(
+    bounds.map(([start, end]) =>
+      getDocsFromServer(query(pantryCollection, orderBy('geohash'), startAt(start), endAt(end), queryLimit(resultLimit)))
     )
   );
-  return nearbyRows(
-    snap.docs
-      .map((row) => toPantry(row.id, row.data() as PantryDoc))
-      .filter((pantry) => Math.abs(pantry.lng - lng) <= lngDelta),
-    lat,
-    lng,
-    radiusKm,
-    resultLimit
-  );
+  const byId = new Map<string, Pantry>();
+  snapshots.flatMap((snap) => snap.docs).forEach((row) => {
+    byId.set(row.id, toPantry(row.id, row.data() as PantryDoc));
+  });
+  return [...byId.values()];
 }
 
 export async function getAllPantriesWithSource(search?: string): Promise<ReadWithSource<Pantry[]>> {
@@ -180,6 +181,16 @@ export async function getAllPantriesWithSource(search?: string): Promise<ReadWit
   );
 }
 
+export async function getCachedAllPantriesWithSource(search?: string): Promise<ReadWithSource<Pantry[]> | null> {
+  const cached = await readCachedPantries();
+  if (!cached) return null;
+  return {
+    data: search?.trim() ? filterPantries(cached.rows, search) : cached.rows,
+    source: 'cache',
+    cachedAt: cached.savedAt,
+  };
+}
+
 async function getAllPantriesWithSourceUncached(search?: string): Promise<ReadWithSource<Pantry[]>> {
   try {
     if (!search?.trim()) {
@@ -191,7 +202,13 @@ async function getAllPantriesWithSourceUncached(search?: string): Promise<ReadWi
     return { data: rows, source: 'server' };
   } catch (error) {
     const cached = await readCachedPantries();
-    if (!cached) throw error;
+    if (!cached) {
+      return {
+        data: getBundledPantryFallbackRows(search),
+        source: 'cache',
+        error,
+      };
+    }
 
     if (!search?.trim()) {
       return { data: cached.rows, source: 'cache', cachedAt: cached.savedAt, error };
@@ -214,36 +231,109 @@ export async function getPantriesNearWithSource(
   lat: number,
   lng: number,
   radiusKm = 50,
-  resultLimit = 120
+  resultLimit = 120,
+  options: { activeOnly?: boolean; minResults?: number } = {}
 ): Promise<ReadWithSource<Pantry[]>> {
-  const cacheKey = `pantries:near:${lat.toFixed(4)}:${lng.toFixed(4)}:${Math.round(radiusKm)}:${resultLimit}`;
+  const cacheKey = [
+    'pantries:near',
+    lat.toFixed(4),
+    lng.toFixed(4),
+    Math.round(radiusKm),
+    resultLimit,
+    options.activeOnly ? 'active' : 'all',
+    options.minResults ?? DEFAULT_NEARBY_MIN_RESULTS,
+  ].join(':');
   return cachedRequest(
     cacheKey,
-    () => getPantriesNearWithSourceUncached(lat, lng, radiusKm, resultLimit),
+    () => getPantriesNearWithSourceUncached(lat, lng, radiusKm, resultLimit, options),
     { shouldCache: (result) => result.source === 'server' }
   );
+}
+
+export async function getCachedPantriesNearWithSource(
+  lat: number,
+  lng: number,
+  radiusKm = 50,
+  resultLimit = 120,
+  options: { activeOnly?: boolean; minResults?: number } = {}
+): Promise<ReadWithSource<Pantry[]> | null> {
+  const cached = await readCachedPantries();
+  if (!cached) return null;
+  const predicate = options.activeOnly ? isActivePantry : undefined;
+  const minResults = options.minResults ?? DEFAULT_NEARBY_MIN_RESULTS;
+  const radii = expandedPantrySearchRadii(radiusKm);
+  const lastRadius = radii[radii.length - 1] ?? radiusKm;
+
+  for (const searchRadius of radii) {
+    const data = filterPantriesByDistance(cached.rows, lat, lng, searchRadius, resultLimit, predicate);
+    if (data.length >= minResults || searchRadius === lastRadius) {
+      return {
+        data,
+        source: 'cache',
+        cachedAt: cached.savedAt,
+        isDistanceFallback: searchRadius > radiusKm && data.length > 0,
+        resultRadiusKm: searchRadius,
+        requestedRadiusKm: radiusKm,
+      };
+    }
+  }
+
+  return {
+    data: [],
+    source: 'cache',
+    cachedAt: cached.savedAt,
+    requestedRadiusKm: radiusKm,
+    resultRadiusKm: radiusKm,
+  };
 }
 
 async function getPantriesNearWithSourceUncached(
   lat: number,
   lng: number,
   radiusKm = 50,
-  resultLimit = 120
+  resultLimit = 120,
+  options: { activeOnly?: boolean; minResults?: number } = {}
 ): Promise<ReadWithSource<Pantry[]>> {
+  const predicate = options.activeOnly ? isActivePantry : undefined;
+  const minResults = options.minResults ?? DEFAULT_NEARBY_MIN_RESULTS;
   try {
+    const radii = expandedPantrySearchRadii(radiusKm);
+    const lastRadius = radii[radii.length - 1] ?? radiusKm;
+    for (const searchRadius of radii) {
+      const geohashRows = await getServerPantriesInGeohashRadius(lat, lng, searchRadius, resultLimit);
+      const rows = filterPantriesByDistance(geohashRows, lat, lng, searchRadius, resultLimit, predicate);
+      if (rows.length >= minResults || searchRadius === lastRadius) {
+        const data = rows.length > 0
+          ? rows
+          : sortPantriesByDistance((await getServerPantries(resultLimit)).filter((row) => predicate?.(row) ?? true), lat, lng)
+            .slice(0, resultLimit);
+        await upsertCachedPantryRows(data);
+        return {
+          data,
+          source: 'server',
+          isDistanceFallback: searchRadius > radiusKm && data.length > 0,
+          resultRadiusKm: data.length > 0 ? searchRadius : undefined,
+          requestedRadiusKm: radiusKm,
+        };
+      }
+    }
+
     return {
-      data: await getServerPantriesNear(lat, lng, radiusKm, resultLimit),
+      data: [],
       source: 'server',
+      requestedRadiusKm: radiusKm,
     };
   } catch (error) {
-    const cached = await readCachedPantries();
-    if (!cached) throw error;
-    return {
-      data: nearbyRows(cached.rows, lat, lng, radiusKm, resultLimit),
-      source: 'cache',
-      cachedAt: cached.savedAt,
-      error,
-    };
+    const cached = await getCachedPantriesNearWithSource(lat, lng, radiusKm, resultLimit, options);
+    if (!cached) {
+      const fallback = getBundledPantryFallbackNearby(lat, lng, radiusKm, resultLimit, options);
+      return {
+        ...fallback,
+        source: 'cache',
+        error,
+      };
+    }
+    return { ...cached, error };
   }
 }
 
@@ -257,13 +347,19 @@ export async function getPantryByIdWithSource(id: string): Promise<ReadWithSourc
 
 async function getPantryByIdWithSourceUncached(id: string): Promise<ReadWithSource<Pantry | null>> {
   try {
-    const snap = await getDoc(doc(getFirebaseDb(), 'pantries', id));
+    const snap = await getDocFromServer(doc(getFirebaseDb(), 'pantries', id));
     const pantry = snap.exists() ? toPantry(snap.id, snap.data() as PantryDoc) : null;
     if (pantry) await upsertCachedPantry(pantry);
     return { data: pantry, source: 'server' };
   } catch (error) {
     const cached = await getCachedPantryById(id);
-    if (!cached.cachedAt) throw error;
+    if (!cached.cachedAt) {
+      return {
+        data: getBundledPantryFallbackById(id),
+        source: 'cache',
+        error,
+      };
+    }
     return { data: cached.pantry, source: 'cache', cachedAt: cached.cachedAt, error };
   }
 }
@@ -272,8 +368,14 @@ export async function getPantryById(id: string): Promise<Pantry | null> {
   return (await getPantryByIdWithSource(id)).data;
 }
 
-export async function getPantriesNear(lat: number, lng: number, radiusKm = 20): Promise<Pantry[]> {
-  return (await getPantriesNearWithSource(lat, lng, radiusKm)).data;
+export async function getPantriesNear(
+  lat: number,
+  lng: number,
+  radiusKm = 20,
+  resultLimit = 120,
+  options: { activeOnly?: boolean; minResults?: number } = {}
+): Promise<Pantry[]> {
+  return (await getPantriesNearWithSource(lat, lng, radiusKm, resultLimit, options)).data;
 }
 
 export async function insertPantry(
@@ -304,6 +406,7 @@ export async function insertPantry(
     inventoryPreview: [],
     inventoryKeywords: [],
     latestPhoto: null,
+    geohash: pantryGeohash(lat, lng),
   } satisfies PantryDoc;
   const result = await addDoc(collection(getFirebaseDb(), 'pantries'), payload);
   await upsertCachedPantry(toPantry(result.id, payload));

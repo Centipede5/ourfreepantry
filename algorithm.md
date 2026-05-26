@@ -2,24 +2,35 @@
 
 The donation ranking logic lives in `src/services/demandMatching.ts`.
 
-When a donor scans food on the Donate Food screen, the image analysis returns food categories, item names, and confidence scores. Those categories are converted into donation items, then every pantry is scored and sorted from highest score to lowest.
-
-## Overall Score
-
-When scanned donation items are available, each pantry receives this score:
+Donation spots are ranked by a route value in miles:
 
 ```ts
-overallScore =
-  specificDemandScore * 0.55 +
-  globalActivityScore * 0.25 +
-  proximityScore * 0.20
+rankValue = x_p + d_u * f_p
 ```
 
-The final value is rounded and displayed as the pantry match score.
+Where:
 
-## Specific Demand Score
+- `x_p` is the current distance from the user to pantry `p`, in miles.
+- `d_u` is the additional distance the user is willing to travel to fill an empty pantry.
+- `f_p` is the pantry fullness estimate normalized from `fullnessPercent` into `0..1`.
 
-`specificDemandScore` measures how well the scanned donation matches that pantry's current demand profile.
+Lower values rank higher. An empty pantry has `f_p = 0`, so it receives no fullness penalty. A full pantry has `f_p = 1`, so it is penalized by the user's full `d_u` value.
+
+Signed-in users can set `d_u` on the Account screen. Guests and users without a saved value use the default:
+
+```ts
+d_u = 1 mile
+```
+
+## Donation Badges
+
+The first ranked result is labeled `best donation spot`.
+
+The nearest pantry by raw distance is labeled `closest to you` only when it is different from the best donation spot.
+
+## Demand Labels
+
+When a donor scans food on the Donate Food screen, the image analysis still returns food categories, item names, and confidence scores. These are used for explanatory labels on each donation card, but they do not control the final rank order.
 
 For each donated category:
 
@@ -34,7 +45,7 @@ specificDemandScore =
   sum(categoryScore * confidence) / sum(confidence)
 ```
 
-The result is rounded.
+The result is rounded and displayed as a match explanation.
 
 ### Category Demand
 
@@ -48,18 +59,7 @@ Produce: 58
 Snacks: 50
 ```
 
-If a pantry does not have a named demand profile, it uses the default profile:
-
-```ts
-globalActivityScore: 62
-Canned Goods: 66
-Grains: 62
-Protein: 70
-Produce: 58
-Snacks: 50
-```
-
-Unknown categories default to `58`.
+If a pantry does not have a named demand profile, it uses the default profile. Unknown categories default to `58`.
 
 ### Keyword Boosts
 
@@ -78,58 +78,10 @@ Keyword boosts are summed for matched words, then capped at `16` for a category.
 
 ### Saturation Penalty
 
-The algorithm penalizes a pantry when it already has recorded inventory in the donated category:
+The explanatory demand score is reduced when a pantry already has recorded inventory in the donated category:
 
 ```ts
 saturationPenalty = currentInventoryCount * 2.25
 ```
 
 The penalty is capped at `18`.
-
-## Global Activity Score
-
-`globalActivityScore` is a fixed score in each pantry's demand profile. It represents how active or generally useful that pantry is as a donation destination.
-
-It also drives the label shown in the donation cards:
-
-```ts
-score >= 88 -> "Very active pantry"
-score >= 74 -> "Active pantry"
-otherwise   -> "Steady pantry"
-```
-
-## Proximity Score
-
-`proximityScore` is based on distance from the user:
-
-```ts
-proximityScore = 100 - distanceKm * 10
-```
-
-The result is clamped between `20` and `100`, so far-away pantries are penalized but never drop below `20` from distance alone.
-
-## Fallback Ranking
-
-If there are no analyzed donation items, the algorithm falls back to a general ranking:
-
-```ts
-overallScore =
-  globalActivityScore * 0.55 +
-  proximityScore * 0.45
-```
-
-This mode does not use category matching.
-
-## Marker Colors
-
-Map marker color is based on the final `overallScore`:
-
-```ts
-score >= 82 -> green
-score >= 68 -> orange
-otherwise   -> gray
-```
-
-## Current Caveat
-
-`fullnessPercent` is displayed on pantry cards and pantry pages, but it is not currently part of the donation ranking formula. The only inventory-related ranking input is the recorded item count for the donated category, used through the saturation penalty.

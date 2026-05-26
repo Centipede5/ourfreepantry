@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import {
+  Alert,
   View,
   Text,
   TextInput,
@@ -16,17 +17,19 @@ import { LLM_PROVIDER } from '../../../src/services/llmConfig';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useChatStore } from '../../../src/store/chatStore';
 import { sendMessage } from '../../../src/services/aiChatMock';
+import { submitAiReport } from '../../../src/db/aiReports';
 import ChatBubble from '../../../src/components/ChatBubble';
 import ToolCallBubble from '../../../src/components/ToolCallBubble';
 import { useLocation } from '../../../src/hooks/useLocation';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { ChatMessage } from '../../../src/types/chat';
 
-const DIET_OPTIONS = ['halal', 'kosher', 'vegetarian', 'vegan'];
-const ALLERGY_OPTIONS = ['peanut', 'treenut', 'egg', 'wheat'];
+const DIET_OPTIONS = ['vegetarian', 'vegan', 'halal', 'kosher'];
+const ALLERGY_OPTIONS = ["dairy","eggs","peanuts","tree nuts","fish","shellfish","soy","wheat","sesame"];
 
 export function FoodAssistantChat() {
   const [input, setInput] = useState('');
+  const [reportedMessageIds, setReportedMessageIds] = useState<Set<string>>(() => new Set());
   const [dietChoice, setDietChoice] = useState(DIET_OPTIONS[0]);
   const [allergyChoice, setAllergyChoice] = useState(ALLERGY_OPTIONS[0]);
   const [openDropdown, setOpenDropdown] = useState<'diet' | 'allergy' | 'combinedDiet' | 'combinedAllergy' | null>(null);
@@ -46,8 +49,8 @@ export function FoodAssistantChat() {
       ]
     : messages;
 
-  const dietPrompt = `Find me ${dietChoice} food near me`;
-  const allergyPrompt = `I have a ${allergyChoice} allergy, help me find food near me`;
+  const dietPrompt = `Find ${dietChoice} food near me`;
+  const allergyPrompt = `I am allergic to ${allergyChoice}, help me find food near me`;
   const combinedPrompt = `I am allergic to ${allergyChoice}, please help me find a ${dietChoice} meal near me`;
 
   function submitSuggestion(text: string) {
@@ -121,7 +124,40 @@ export function FoodAssistantChat() {
         </>
       );
     }
-    return <ChatBubble message={item} />;
+    return (
+      <ChatBubble
+        message={item}
+        reported={reportedMessageIds.has(item.id)}
+        onReport={item.role === 'assistant' ? confirmReportAiMessage : undefined}
+      />
+    );
+  }
+
+  function confirmReportAiMessage(message: ChatMessage) {
+    Alert.alert(
+      'Report AI response?',
+      'This sends the response and recent chat context to OurFreePantry for safety review.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Report',
+          style: 'destructive',
+          onPress: () => {
+            void submitAiReport(message, messages)
+              .then(() => {
+                setReportedMessageIds((current) => new Set(current).add(message.id));
+                Alert.alert('Report submitted', 'Thanks. We saved this AI response report for review.');
+              })
+              .catch((error) => {
+                Alert.alert(
+                  'Report failed',
+                  error instanceof Error ? error.message : 'Could not submit this report.'
+                );
+              });
+          },
+        },
+      ]
+    );
   }
 
   return (
@@ -133,8 +169,6 @@ export function FoodAssistantChat() {
             <Text style={styles.subtitle}>
               {LLM_PROVIDER === 'litert'
                 ? 'Powered by Gemma4 E2B via LiteRT-LM'
-                : LLM_PROVIDER === 'google'
-                ? 'Powered by Gemma4 via Google API'
                 : 'Powered by Gemma4 via Firebase AI'}
             </Text>
         </View>

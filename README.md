@@ -26,7 +26,7 @@ OurFreePantry is designed around three practical goals:
 
 This repository is a first draft submission project for the Gemma 4 Good Hackathon. The app explores how Gemma 4 can support public-good workflows by turning photos and natural-language assistance into concrete local actions: identifying donation items, explaining matches, and helping users navigate food access options.
 
-The current implementation supports a hosted Firebase AI Logic path for Gemma 4, a temporary direct Google Generative API rollback path, and a native LiteRT-LM provider path for on-device experimentation.
+The current implementation supports a hosted Firebase AI Logic path for Gemma 4 and a native LiteRT-LM provider path for on-device experimentation.
 
 ## Why Gemma 4
 
@@ -38,7 +38,7 @@ Gemma 4 is the right model family for this project because the problem is local,
 - **Structured recommendations:** Pantry routing is more useful when the model output can be turned into reliable app state. The app uses detected categories and item names as inputs to a deterministic ranking algorithm instead of asking users to interpret a free-form answer.
 - **Agentic app behavior:** Gemma 4 is useful beyond one response. The assistant can participate in multi-step flows such as identifying items, asking for corrections, explaining the best pantry match, and helping the user move to directions or pantry details.
 - **Public-good deployment flexibility:** The same product concept can use hosted Firebase AI Logic during development and larger-scale web demos, then move toward on-device inference where privacy, cost, latency, or offline access matter more.
-- **Open model ecosystem:** Gemma 4's support across tools such as Google AI Studio, LiteRT-LM, Ollama, Hugging Face, and other runtimes makes it realistic to prototype quickly and then deploy in the environment that best fits community organizations.
+- **Open model ecosystem:** Gemma 4's support across Firebase AI Logic, LiteRT-LM, Ollama, Hugging Face, and other runtimes makes it realistic to prototype quickly and then deploy in the environment that best fits community organizations.
 
 ### LiteRT-LM Path
 
@@ -117,7 +117,7 @@ OurFreePantry is an Expo React Native app using file-based routing through Expo 
 - Expo Camera and Image Picker for pantry and donation photos
 - React Native Maps on native platforms
 - Web-specific map fallback through platform files
-- Firebase AI Logic, direct Google rollback, and LiteRT-LM provider paths for Gemma workflows
+- Firebase AI Logic and LiteRT-LM provider paths for Gemma workflows
 
 ### Project Structure
 
@@ -174,14 +174,6 @@ EXPO_PUBLIC_FIRESTORE_DATABASE_ID=our-free-pantry-database
 ```
 
 Before public release, configure Firebase App Check for the app's registered web and native clients. The code does not initialize App Check yet; this setup is required to protect Firebase AI Logic usage in production.
-
-The old direct Google Generative Language path is still available temporarily for rollback:
-
-```text
-EXPO_PUBLIC_LLM_PROVIDER=google
-EXPO_PUBLIC_GOOGLE_GENERATIVE_API_KEY=your_google_ai_studio_api_key
-EXPO_PUBLIC_GOOGLE_GENERATIVE_MODEL=gemma-4-26b-a4b-it
-```
 
 To experiment with the native LiteRT-LM path instead, set:
 

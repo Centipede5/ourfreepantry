@@ -28,6 +28,7 @@ web_modules/
 
 # TypeScript
 *.tsbuildinfo
+functions/lib/
 
 # Tool caches
 .npm
@@ -66,6 +67,8 @@ web_modules/
 .env.production.local
 .env.local
 .env*.local
+functions/.env*
+!functions/.env.example
 
 # Web framework output
 .next
@@ -90,6 +93,7 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 /ios
+android/keystore.properties
 
 # Metro
 .metro-health-check*

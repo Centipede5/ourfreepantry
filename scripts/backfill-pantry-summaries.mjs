@@ -5,6 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { geohashForLocation } from 'geofire-common';
 
 const BATCH_SIZE = 450;
 const PANTRY_PHOTO_MODES = new Set(['inventory', 'completion', 'pantry']);
@@ -107,6 +108,12 @@ function buildInventorySummary(rows) {
   };
 }
 
+function pantryGeohash(data) {
+  const lat = Number(data.lat);
+  const lng = Number(data.lng);
+  return Number.isFinite(lat) && Number.isFinite(lng) ? geohashForLocation([lat, lng]) : null;
+}
+
 async function readInventoryRows(pantryRef) {
   const snapshot = await pantryRef.collection('inventory').orderBy('category').get();
   return snapshot.docs.map((row) => {
@@ -141,7 +148,8 @@ function summaryNeedsWrite(data, next) {
     JSON.stringify(data.inventoryCategories ?? []) !== JSON.stringify(next.inventoryCategories) ||
     JSON.stringify(data.inventoryPreview ?? []) !== JSON.stringify(next.inventoryPreview) ||
     JSON.stringify(data.inventoryKeywords ?? []) !== JSON.stringify(next.inventoryKeywords) ||
-    JSON.stringify(data.latestPhoto ?? null) !== JSON.stringify(next.latestPhoto ?? null)
+    JSON.stringify(data.latestPhoto ?? null) !== JSON.stringify(next.latestPhoto ?? null) ||
+    (next.geohash !== undefined && data.geohash !== next.geohash)
   );
 }
 
@@ -178,9 +186,11 @@ async function main() {
     const data = pantryDoc.data();
     const inventoryRows = await readInventoryRows(pantryDoc.ref);
     const latestPhoto = await readLatestPhoto(pantryDoc.ref);
+    const geohash = pantryGeohash(data);
     const next = {
       searchKeywords: buildPantrySearchKeywords(data),
       ...buildInventorySummary(inventoryRows),
+      ...(geohash ? { geohash } : {}),
       ...(latestPhoto ? { latestPhoto } : { latestPhoto: FieldValue.delete() }),
     };
 
@@ -201,4 +211,3 @@ main().catch((error) => {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
 });
-

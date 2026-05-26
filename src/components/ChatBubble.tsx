@@ -1,10 +1,13 @@
-import { ActivityIndicator, View, Text, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, View, Text, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import Markdown from 'react-native-markdown-display';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../theme';
 import type { ChatMessage } from '../types/chat';
 
 interface Props {
   message: ChatMessage;
+  onReport?: (message: ChatMessage) => void;
+  reported?: boolean;
 }
 
 const markdownStyles = {
@@ -96,7 +99,7 @@ const markdownStyles = {
   },
 };
 
-export default function ChatBubble({ message }: Props) {
+export default function ChatBubble({ message, onReport, reported }: Props) {
   const isUser = message.role === 'user';
   const isThinking = message.role === 'thinking';
 
@@ -121,7 +124,27 @@ export default function ChatBubble({ message }: Props) {
         {isUser ? (
           <Text style={styles.userText}>{message.content}</Text>
         ) : (
-          <Markdown style={markdownStyles}>{message.content}</Markdown>
+          <>
+            <Markdown style={markdownStyles}>{message.content}</Markdown>
+            {onReport && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={reported ? 'AI response already reported' : 'Report AI response'}
+                disabled={reported}
+                style={[styles.reportBtn, reported && styles.reportBtnDisabled]}
+                onPress={() => onReport(message)}
+              >
+                <Ionicons
+                  name={reported ? 'checkmark-circle-outline' : 'flag-outline'}
+                  size={14}
+                  color={reported ? colors.primary : colors.error}
+                />
+                <Text style={[styles.reportText, reported && styles.reportTextDone]}>
+                  {reported ? 'Reported' : 'Report'}
+                </Text>
+              </Pressable>
+            )}
+          </>
         )}
       </View>
     </View>
@@ -172,5 +195,29 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm,
     fontWeight: fontWeight.medium,
     lineHeight: 18,
+  },
+  reportBtn: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderColor: '#FECACA',
+    borderRadius: radii.full,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  reportBtnDisabled: {
+    borderColor: colors.primarySoft,
+    opacity: 0.72,
+  },
+  reportText: {
+    color: colors.error,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+  },
+  reportTextDone: {
+    color: colors.primary,
   },
 });

@@ -17,6 +17,9 @@ export interface ReadWithSource<T> {
   source: ReadSource;
   cachedAt?: string;
   error?: unknown;
+  isDistanceFallback?: boolean;
+  requestedRadiusKm?: number;
+  resultRadiusKm?: number;
 }
 
 function localStorageForCache(): Storage | null {
@@ -67,6 +70,30 @@ function sortPantries(rows: Pantry[]): Pantry[] {
   return [...rows].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function normalizePantry(row: Partial<Pantry> | null | undefined): Pantry | null {
+  if (!row || !row.id || !row.name) return null;
+
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    address: typeof row.address === 'string' ? row.address : '',
+    lat: Number(row.lat) || 0,
+    lng: Number(row.lng) || 0,
+    description: typeof row.description === 'string' ? row.description : '',
+    lastUpdated: typeof row.lastUpdated === 'string' ? row.lastUpdated : '',
+    fullnessPercent:
+      typeof row.fullnessPercent === 'number' && Number.isFinite(row.fullnessPercent)
+        ? row.fullnessPercent
+        : 50,
+    hoursType: row.hoursType === 'always_open' ? 'always_open' : 'location_dependant_hours',
+    inventoryCategories: Array.isArray(row.inventoryCategories) ? row.inventoryCategories : [],
+    inventoryPreview: Array.isArray(row.inventoryPreview) ? row.inventoryPreview : [],
+    inventoryKeywords: Array.isArray(row.inventoryKeywords) ? row.inventoryKeywords : [],
+    latestPhoto: row.latestPhoto ?? null,
+    ...(typeof row.distance === 'number' && Number.isFinite(row.distance) ? { distance: row.distance } : {}),
+  };
+}
+
 function sortInventory(rows: InventoryCategory[]): InventoryCategory[] {
   return [...rows].sort((a, b) => {
     const pantryCompare = a.pantryId.localeCompare(b.pantryId);
@@ -74,18 +101,39 @@ function sortInventory(rows: InventoryCategory[]): InventoryCategory[] {
   });
 }
 
+function normalizeInventory(row: Partial<InventoryCategory> | null | undefined): InventoryCategory | null {
+  if (!row || !row.id || !row.pantryId || !row.category) return null;
+
+  return {
+    id: String(row.id),
+    pantryId: String(row.pantryId),
+    category: String(row.category),
+    items: Array.isArray(row.items) ? row.items : [],
+    capturedAt: typeof row.capturedAt === 'string' ? row.capturedAt : '',
+  };
+}
+
 export function inventoryMatchesText(row: Pick<InventoryCategory, 'category' | 'items'>, search: string): boolean {
   const queryText = search.trim().toLowerCase();
   if (!queryText) return false;
-  return `${row.category} ${row.items.join(' ')}`.toLowerCase().includes(queryText);
+  const items = Array.isArray(row.items) ? row.items : [];
+  return `${row.category} ${items.join(' ')}`.toLowerCase().includes(queryText);
 }
 
 export async function readCachedPantries(): Promise<CacheRecord<Pantry> | null> {
-  return readCacheRecord<Pantry>(PANTRIES_CACHE_KEY);
+  const cached = await readCacheRecord<Partial<Pantry>>(PANTRIES_CACHE_KEY);
+  if (!cached) return null;
+  return {
+    savedAt: cached.savedAt,
+    rows: cached.rows.map(normalizePantry).filter((row): row is Pantry => row !== null),
+  };
 }
 
 export async function writeCachedPantries(rows: Pantry[]): Promise<void> {
-  await writeCacheRecord(PANTRIES_CACHE_KEY, sortPantries(rows));
+  await writeCacheRecord(
+    PANTRIES_CACHE_KEY,
+    sortPantries(rows.map(normalizePantry).filter((row): row is Pantry => row !== null))
+  );
 }
 
 export async function upsertCachedPantry(row: Pantry): Promise<void> {
@@ -95,6 +143,16 @@ export async function upsertCachedPantry(row: Pantry): Promise<void> {
     ? rows.map((current) => (current.id === row.id ? row : current))
     : [...rows, row];
   await writeCachedPantries(next);
+}
+
+export async function upsertCachedPantryRows(rows: Pantry[]): Promise<void> {
+  if (rows.length === 0) return;
+
+  const cached = await readCachedPantries();
+  const byId = new Map<string, Pantry>();
+  (cached?.rows ?? []).forEach((row) => byId.set(row.id, row));
+  rows.forEach((row) => byId.set(row.id, row));
+  await writeCachedPantries([...byId.values()]);
 }
 
 export async function patchCachedPantry(id: string, patch: Partial<Pantry>): Promise<void> {
@@ -114,11 +172,19 @@ export async function getCachedPantryById(id: string): Promise<{ pantry: Pantry 
 }
 
 export async function readCachedInventory(): Promise<CacheRecord<InventoryCategory> | null> {
-  return readCacheRecord<InventoryCategory>(INVENTORY_CACHE_KEY);
+  const cached = await readCacheRecord<Partial<InventoryCategory>>(INVENTORY_CACHE_KEY);
+  if (!cached) return null;
+  return {
+    savedAt: cached.savedAt,
+    rows: cached.rows.map(normalizeInventory).filter((row): row is InventoryCategory => row !== null),
+  };
 }
 
 export async function writeCachedInventory(rows: InventoryCategory[]): Promise<void> {
-  await writeCacheRecord(INVENTORY_CACHE_KEY, sortInventory(rows));
+  await writeCacheRecord(
+    INVENTORY_CACHE_KEY,
+    sortInventory(rows.map(normalizeInventory).filter((row): row is InventoryCategory => row !== null))
+  );
 }
 
 export async function replaceCachedInventoryForPantry(

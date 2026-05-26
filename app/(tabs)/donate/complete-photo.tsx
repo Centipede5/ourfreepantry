@@ -5,10 +5,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
 import { savePantryPhoto } from '../../../src/db/photos';
-import { usePantries } from '../../../src/hooks/usePantries';
 import { usePhotoAnalysisLauncher } from '../../../src/hooks/usePhotoAnalysisLauncher';
 import { useAuthStore } from '../../../src/store/authStore';
 import { useDonationFlowStore } from '../../../src/store/donationFlowStore';
+import { usePantryStore } from '../../../src/store/pantryStore';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../../../src/theme';
 
 const DONATION_COMPLETION_POINTS = 10;
@@ -18,7 +18,7 @@ export default function DonationCompletePhotoScreen() {
   const { id, pantry } = useLocalSearchParams<{ id?: string; pantry?: string; food?: string }>();
   const addScore = useAuthStore((state) => state.addScore);
   const setCompletionPhotoUri = useDonationFlowStore((state) => state.setCompletionPhotoUri);
-  const { invalidate } = usePantries();
+  const invalidate = usePantryStore((state) => state.bump);
   const { launchAnalysis, analysisNode, isAnalyzing } = usePhotoAnalysisLauncher();
 
   function openCompletionPhoto(source: 'take' | 'upload') {
@@ -26,6 +26,7 @@ export default function DonationCompletePhotoScreen() {
       mode: 'completion',
       kind: source,
       context: {
+        sourceScreen: 'donation_completion',
         pantryId: id,
         pantryName: pantry ?? '',
       },

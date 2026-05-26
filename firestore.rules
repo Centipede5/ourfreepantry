@@ -3,7 +3,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function guestWritesEnabled() {
-      return true;
+      return false;
     }
 
     function canWriteSharedData() {
@@ -25,6 +25,172 @@ service cloud.firestore {
         allow create: if canWriteSharedData();
         allow update, delete: if false;
       }
+    }
+
+    match /imageReports/{reportId} {
+      function hasValidReportShape() {
+        return request.resource.data.keys().hasOnly([
+          'pantryId',
+          'pantryName',
+          'pantryAddress',
+          'photoId',
+          'photoStoragePath',
+          'photoDownloadUrl',
+          'photoCreatedAt',
+          'photoAnalysisMode',
+          'reporterUid',
+          'reporterType',
+          'status',
+          'createdAt',
+          'sourceScreen'
+        ])
+        && request.resource.data.pantryId is string
+        && request.resource.data.pantryName is string
+        && request.resource.data.pantryAddress is string
+        && request.resource.data.photoId is string
+        && request.resource.data.photoStoragePath is string
+        && request.resource.data.photoDownloadUrl is string
+        && (request.resource.data.photoCreatedAt == null || request.resource.data.photoCreatedAt is string)
+        && (request.resource.data.photoAnalysisMode == null || request.resource.data.photoAnalysisMode in ['inventory', 'completion', 'donation', 'pantry'])
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt is string
+        && request.resource.data.sourceScreen == 'pantry_detail';
+      }
+
+      function hasValidReporter() {
+        return (
+          request.auth != null
+          && request.resource.data.reporterUid == request.auth.uid
+          && request.resource.data.reporterType == 'authenticated'
+        ) || (
+          request.auth == null
+          && request.resource.data.reporterUid == null
+          && request.resource.data.reporterType == 'guest'
+        );
+      }
+
+      allow create: if hasValidReportShape() && hasValidReporter();
+      allow read, update, delete: if false;
+    }
+
+    match /aiReports/{reportId} {
+      function hasValidAiReportShape() {
+        return request.resource.data.keys().hasOnly([
+          'messageId',
+          'conversationExcerpt',
+          'reporterUid',
+          'reporterType',
+          'status',
+          'createdAt',
+          'sourceScreen'
+        ])
+        && request.resource.data.messageId is string
+        && request.resource.data.conversationExcerpt is string
+        && request.resource.data.conversationExcerpt.size() <= 1200
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt is string
+        && request.resource.data.sourceScreen == 'chat';
+      }
+
+      function hasValidAiReporter() {
+        return (
+          request.auth != null
+          && request.resource.data.reporterUid == request.auth.uid
+          && request.resource.data.reporterType == 'authenticated'
+        ) || (
+          request.auth == null
+          && request.resource.data.reporterUid == null
+          && request.resource.data.reporterType == 'guest'
+        );
+      }
+
+      allow create: if hasValidAiReportShape() && hasValidAiReporter();
+      allow read, update, delete: if false;
+    }
+
+    match /accountDeletionRequests/{uid} {
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email is string
+        && request.resource.data.provider in ['password', 'google']
+        && request.resource.data.requestedAt is string
+        && request.resource.data.status == 'new';
+      allow read, delete: if false;
+    }
+
+    match /modelScanLogs/{scanLogId} {
+      function hasValidModelScanLogResult() {
+        return request.resource.data.result is map
+          && request.resource.data.result.keys().hasOnly([
+            'rawCaption',
+            'fullnessPercent',
+            'analyzedAt',
+            'categories'
+          ])
+          && request.resource.data.result.rawCaption is string
+          && request.resource.data.result.rawCaption.size() <= 2000
+          && (request.resource.data.result.fullnessPercent == null
+            || request.resource.data.result.fullnessPercent is number)
+          && request.resource.data.result.analyzedAt is string
+          && request.resource.data.result.categories is list
+          && request.resource.data.result.categories.size() <= 40;
+      }
+
+      function hasValidModelScanLogShape() {
+        return request.resource.data.keys().hasOnly([
+          'schemaVersion',
+          'createdAt',
+          'reporterUid',
+          'reporterType',
+          'mode',
+          'kind',
+          'sourceScreen',
+          'pantryId',
+          'pantryName',
+          'modelProvider',
+          'modelName',
+          'platform',
+          'appVersion',
+          'result'
+        ])
+        && request.resource.data.schemaVersion == 1
+        && request.resource.data.createdAt is string
+        && request.resource.data.reporterType in ['authenticated', 'guest']
+        && (request.resource.data.reporterUid == null || request.resource.data.reporterUid is string)
+        && request.resource.data.mode in ['donation', 'inventory', 'completion']
+        && request.resource.data.kind in ['take', 'upload']
+        && (request.resource.data.sourceScreen == null
+          || request.resource.data.sourceScreen in [
+            'donate',
+            'upload',
+            'donation_completion',
+            'discovery_list',
+            'pantry_detail'
+          ])
+        && (request.resource.data.pantryId == null || request.resource.data.pantryId is string)
+        && (request.resource.data.pantryName == null || request.resource.data.pantryName is string)
+        && request.resource.data.modelProvider is string
+        && request.resource.data.modelName is string
+        && request.resource.data.platform is string
+        && (request.resource.data.appVersion == null || request.resource.data.appVersion is string)
+        && hasValidModelScanLogResult();
+      }
+
+      function hasValidModelScanReporter() {
+        return (
+          request.auth != null
+          && request.resource.data.reporterUid == request.auth.uid
+          && request.resource.data.reporterType == 'authenticated'
+        ) || (
+          request.auth == null
+          && request.resource.data.reporterUid == null
+          && request.resource.data.reporterType == 'guest'
+        );
+      }
+
+      allow create: if hasValidModelScanLogShape() && hasValidModelScanReporter();
+      allow read, update, delete: if false;
     }
 
     match /users/{uid} {

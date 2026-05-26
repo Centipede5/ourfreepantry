@@ -1,5 +1,9 @@
 import type { Gemma4Category } from '../types/gemma4';
 import type { InventoryCategory, Pantry } from '../types/pantry';
+import {
+  DEFAULT_DONATION_TRAVEL_DISTANCE_MI,
+  normalizeDonationTravelDistanceMiles,
+} from '../utils/donationPreferences';
 
 export interface DonationItem {
   category: string;
@@ -16,6 +20,9 @@ export interface DemandProfile {
 export interface DemandMatch {
   pantry: Pantry;
   distanceKm: number;
+  donationRankValueMiles: number;
+  donationTravelDistanceMiles: number;
+  fullnessRatio: number;
   globalActivityScore: number;
   globalLabel: string;
   specificDemandScore: number | null;
@@ -24,6 +31,13 @@ export interface DemandMatch {
   markerColor: string;
   matchedCategories: string[];
 }
+
+export interface DonationSpotHighlights {
+  bestDonationSpotId: string | null;
+  closestPantryId: string | null;
+}
+
+export type DonationSpotBadgeLabel = 'best donation spot' | 'closest to you';
 
 const DEFAULT_PROFILE: DemandProfile = {
   globalActivityScore: 62,
@@ -312,6 +326,8 @@ const CATEGORY_ALIASES: Record<string, string> = {
   condiments: 'Condiments',
 };
 
+const KM_TO_MI = 0.621371;
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -323,6 +339,24 @@ function normalizeCategory(category: string): string {
 
 function distanceScore(distanceKm: number): number {
   return clamp(100 - distanceKm * 10, 20, 100);
+}
+
+function fullnessRatio(fullnessPercent: number): number {
+  return clamp(Number.isFinite(fullnessPercent) ? fullnessPercent / 100 : 0.5, 0, 1);
+}
+
+export function donationRankValueMiles(
+  distanceKm: number,
+  fullnessPercent: number,
+  donationTravelDistanceMiles = DEFAULT_DONATION_TRAVEL_DISTANCE_MI
+): number {
+  const distanceMiles = Math.max(0, distanceKm * KM_TO_MI);
+  const travelDistanceMiles = normalizeDonationTravelDistanceMiles(donationTravelDistanceMiles);
+  return distanceMiles + travelDistanceMiles * fullnessRatio(fullnessPercent);
+}
+
+function displayScoreFromRankValue(rankValueMiles: number): number {
+  return Math.round(clamp(100 - rankValueMiles * 12, 0, 100));
 }
 
 function globalLabel(score: number): string {
@@ -428,33 +462,79 @@ export function getDemandMatches(
   pantries: Pantry[],
   donationItems: DonationItem[],
   getDistance: (lat: number, lng: number) => number,
-  inventoryByPantry: Record<string, InventoryCategory[]> = {}
+  inventoryByPantry: Record<string, InventoryCategory[]> = {},
+  donationTravelDistanceMiles = DEFAULT_DONATION_TRAVEL_DISTANCE_MI
 ): DemandMatch[] {
   const normalizedItems = normalizeDonationItems(donationItems);
+  const normalizedTravelDistanceMiles = normalizeDonationTravelDistanceMiles(donationTravelDistanceMiles);
 
   return pantries
     .map((pantry) => {
       const profile = getProfile(pantry);
       const distanceKm = getDistance(pantry.lat, pantry.lng);
+      const rankValueMiles = donationRankValueMiles(
+        distanceKm,
+        pantry.fullnessPercent,
+        normalizedTravelDistanceMiles
+      );
       const specific = computeSpecificDemand(pantry, profile, normalizedItems, inventoryByPantry);
       const labelCategories = specific.score === null ? [topDemandCategory(profile)] : specific.categories;
       const proximityScore = distanceScore(distanceKm);
       const hasItems = specific.score !== null;
-      const overallScore = hasItems
+      const legacyDemandScore = hasItems
         ? specific.score! * 0.55 + profile.globalActivityScore * 0.25 + proximityScore * 0.2
         : profile.globalActivityScore * 0.55 + proximityScore * 0.45;
+      const overallScore = displayScoreFromRankValue(rankValueMiles);
 
       return {
         pantry,
         distanceKm,
+        donationRankValueMiles: rankValueMiles,
+        donationTravelDistanceMiles: normalizedTravelDistanceMiles,
+        fullnessRatio: fullnessRatio(pantry.fullnessPercent),
         globalActivityScore: profile.globalActivityScore,
         globalLabel: globalLabel(profile.globalActivityScore),
         specificDemandScore: specific.score,
         specificLabel: demandLabel(specific.score, labelCategories),
         overallScore: Math.round(overallScore),
-        markerColor: markerColor(overallScore),
+        markerColor: markerColor(Math.max(overallScore, legacyDemandScore * 0.25)),
         matchedCategories: labelCategories,
       };
     })
-    .sort((a, b) => b.overallScore - a.overallScore);
+    .sort((a, b) => {
+      const rankCompare = a.donationRankValueMiles - b.donationRankValueMiles;
+      if (rankCompare !== 0) return rankCompare;
+
+      const distanceCompare = a.distanceKm - b.distanceKm;
+      if (distanceCompare !== 0) return distanceCompare;
+
+      return a.pantry.name.localeCompare(b.pantry.name);
+    });
+}
+
+export function getDonationSpotHighlights(matches: DemandMatch[]): DonationSpotHighlights {
+  const bestDonationSpotId = matches[0]?.pantry.id ?? null;
+  const closestPantryId = matches.reduce<string | null>((closestId, match) => {
+    if (!closestId) return match.pantry.id;
+
+    const currentClosest = matches.find((candidate) => candidate.pantry.id === closestId);
+    if (!currentClosest) return match.pantry.id;
+
+    return match.distanceKm < currentClosest.distanceKm ? match.pantry.id : closestId;
+  }, null);
+
+  return { bestDonationSpotId, closestPantryId };
+}
+
+export function getDonationSpotBadgeLabels(
+  pantryId: string,
+  highlights: DonationSpotHighlights
+): DonationSpotBadgeLabel[] {
+  return [
+    ...(pantryId === highlights.bestDonationSpotId ? ['best donation spot' as const] : []),
+    ...(highlights.closestPantryId !== highlights.bestDonationSpotId
+      && pantryId === highlights.closestPantryId
+      ? ['closest to you' as const]
+      : []),
+  ];
 }

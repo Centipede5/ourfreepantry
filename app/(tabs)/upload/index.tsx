@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import CategoryBadge from '../../../src/components/CategoryBadge';
+import TermsGate from '../../../src/components/TermsGate';
 import { replaceInventoryForPantry } from '../../../src/db/inventory';
 import { updatePantryTimestamp } from '../../../src/db/pantries';
 import { savePantryPhoto } from '../../../src/db/photos';
@@ -20,6 +21,8 @@ import { useLocation } from '../../../src/hooks/useLocation';
 import { usePantries } from '../../../src/hooks/usePantries';
 import { usePhotoAnalysisLauncher } from '../../../src/hooks/usePhotoAnalysisLauncher';
 import { useAuthStore } from '../../../src/store/authStore';
+import { useAuthRequiredModalStore } from '../../../src/store/authRequiredModalStore';
+import { useLegalConsentStore } from '../../../src/store/legalConsentStore';
 import { colors, spacing, radii, fontSize, fontWeight, shadows } from '../../../src/theme';
 import type { Gemma4Response } from '../../../src/types/gemma4';
 
@@ -34,6 +37,7 @@ export default function UploadScreen() {
   const [result, setResult] = useState<Gemma4Response | null>(null);
   const [selectedPantryId, setSelectedPantryId] = useState<string | null>(null);
   const [scoreAwarded, setScoreAwarded] = useState(0);
+  const [pendingTermsKind, setPendingTermsKind] = useState<'take' | 'upload' | null>(null);
   const { coords } = useLocation();
   const { pantries, invalidate } = usePantries(undefined, {
     center: coords,
@@ -41,13 +45,27 @@ export default function UploadScreen() {
     limit: UPLOAD_RESULT_LIMIT,
   });
   const currentUser = useAuthStore((s) => s.currentUser);
+  const openAuthRequired = useAuthRequiredModalStore((s) => s.open);
   const addScore = useAuthStore((s) => s.addScore);
+  const hasAcceptedCurrentTerms = useLegalConsentStore((s) => s.hasAcceptedCurrentTerms);
   const { launchAnalysis, analysisNode, isAnalyzing } = usePhotoAnalysisLauncher();
 
+  function requireSignedInForUpload(): boolean {
+    if (currentUser) return true;
+    openAuthRequired();
+    return false;
+  }
+
   function launchInventoryAnalysis(kind: 'take' | 'upload') {
+    if (!requireSignedInForUpload()) return;
+    if (!hasAcceptedCurrentTerms()) {
+      setPendingTermsKind(kind);
+      return;
+    }
     void launchAnalysis({
       mode: 'inventory',
       kind,
+      context: { sourceScreen: 'upload' },
       copy: {
         analyzingTitle: 'Gemma4 is analyzing pantry stock',
         previewCaption: 'Looks good? Tap below to analyze the pantry stock.',
@@ -62,7 +80,14 @@ export default function UploadScreen() {
     });
   }
 
+  function continueAfterTermsAccepted() {
+    const kind = pendingTermsKind;
+    setPendingTermsKind(null);
+    if (kind) launchInventoryAnalysis(kind);
+  }
+
   async function save() {
+    if (!requireSignedInForUpload()) return;
     if (!result || !selectedPantryId) {
       Alert.alert('Select a pantry', 'Choose which pantry to save this inventory to.');
       return;
@@ -108,12 +133,17 @@ export default function UploadScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       {analysisNode}
+      <TermsGate
+        visible={pendingTermsKind !== null}
+        onAccepted={continueAfterTermsAccepted}
+        onCancel={() => setPendingTermsKind(null)}
+      />
       <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>Restock the network</Text>
           <Text style={styles.title}>Upload Stock</Text>
           <Text style={styles.accountHint}>
-            {currentUser ? `Signed in as ${currentUser.name} - ${currentUser.score} pts` : 'Guest mode - sign in to earn score'}
+            {currentUser ? `Signed in as ${currentUser.name} - ${currentUser.score} pts` : 'Sign in from Account before uploading stock'}
           </Text>
         </View>
         {step !== 'pick' && (

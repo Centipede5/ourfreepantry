@@ -2,6 +2,32 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
+def appGoogleServicesFile = file("google-services.json")
+def rootGoogleServicesFile = rootProject.file("../google-services.json")
+def hasGoogleServicesFile = appGoogleServicesFile.exists() || rootGoogleServicesFile.exists()
+
+if (hasGoogleServicesFile && !appGoogleServicesFile.exists()) {
+    tasks.register("copyRootGoogleServices") {
+        inputs.file(rootGoogleServicesFile)
+        outputs.file(appGoogleServicesFile)
+        doLast {
+            appGoogleServicesFile.bytes = rootGoogleServicesFile.bytes
+        }
+    }
+}
+
+if (hasGoogleServicesFile) {
+    apply plugin: "com.google.gms.google-services"
+}
+
+if (hasGoogleServicesFile && !appGoogleServicesFile.exists()) {
+    tasks.configureEach { task ->
+        if (task.name.startsWith("process") && task.name.endsWith("GoogleServices")) {
+            task.dependsOn("copyRootGoogleServices")
+        }
+    }
+}
+
 tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
     kotlinOptions {
         freeCompilerArgs += ["-Xskip-metadata-version-check"]
@@ -9,6 +35,31 @@ tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
 }
 
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
+
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+def releaseSigningValue = { String name ->
+    def fromProject = findProperty(name)
+    if (fromProject != null && fromProject.toString().trim()) {
+        return fromProject.toString()
+    }
+    def fromKeystoreFile = keystoreProperties.getProperty(name)
+    if (fromKeystoreFile != null && fromKeystoreFile.toString().trim()) {
+        return fromKeystoreFile.toString()
+    }
+    def fromEnv = System.getenv(name)
+    return fromEnv != null && fromEnv.trim() ? fromEnv : null
+}
+
+def releaseStoreFile = releaseSigningValue("OURFREEPANTRY_UPLOAD_STORE_FILE")
+def releaseStorePassword = releaseSigningValue("OURFREEPANTRY_UPLOAD_STORE_PASSWORD")
+def releaseKeyAlias = releaseSigningValue("OURFREEPANTRY_UPLOAD_KEY_ALIAS")
+def releaseKeyPassword = releaseSigningValue("OURFREEPANTRY_UPLOAD_KEY_PASSWORD")
+def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -110,15 +161,23 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
@@ -135,6 +194,25 @@ android {
     }
     androidResources {
         ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+}
+
+tasks.register("validateReleaseSigning") {
+    doLast {
+        if (!hasReleaseSigning) {
+            throw new GradleException("Release signing is not configured. Set OURFREEPANTRY_UPLOAD_STORE_FILE, OURFREEPANTRY_UPLOAD_STORE_PASSWORD, OURFREEPANTRY_UPLOAD_KEY_ALIAS, and OURFREEPANTRY_UPLOAD_KEY_PASSWORD in android/keystore.properties, Gradle properties, or environment variables.")
+        }
+    }
+}
+
+tasks.matching { it.name in ["bundleRelease", "packageRelease", "assembleRelease"] }.configureEach {
+    dependsOn("validateReleaseSigning")
+}
+
+gradle.taskGraph.whenReady { graph ->
+    def releaseTasks = [":app:bundleRelease", ":app:packageRelease", ":app:assembleRelease"]
+    if (!hasReleaseSigning && releaseTasks.any { graph.hasTask(it) }) {
+        throw new GradleException("Release signing is not configured. Set OURFREEPANTRY_UPLOAD_STORE_FILE, OURFREEPANTRY_UPLOAD_STORE_PASSWORD, OURFREEPANTRY_UPLOAD_KEY_ALIAS, and OURFREEPANTRY_UPLOAD_KEY_PASSWORD in android/keystore.properties, Gradle properties, or environment variables.")
     }
 }
 

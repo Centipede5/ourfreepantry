@@ -15,6 +15,7 @@ import FoodPhotoAnalysisOverlay, {
   estimateAnalysisDurationMs,
   rememberAnalysisDuration,
 } from '../components/FoodPhotoAnalysisOverlay';
+import { saveModelScanLog } from '../db/modelScanLogs';
 import { analyzeDonationImage, analyzeImage } from '../services/gemma4Mock';
 import { colors, fontSize, fontWeight, radii, shadows, spacing } from '../theme';
 import type { Gemma4Response } from '../types/gemma4';
@@ -31,6 +32,7 @@ export interface PhotoAnalysisResult {
   mode: PhotoAnalysisMode;
   photo: PhotoAnalysisPhoto;
   analysis: Gemma4Response;
+  scanLogId?: string;
   context?: Record<string, unknown>;
 }
 
@@ -90,12 +92,22 @@ export function usePhotoAnalysisLauncher() {
       const analysis = active.mode === 'donation'
         ? await analyzeDonationImage(active.photo.uri, active.photo.base64 ?? undefined)
         : await analyzeImage(active.photo.uri, active.photo.base64 ?? undefined);
+      const scanLogId = await saveModelScanLog({
+        mode: active.mode,
+        kind: active.kind,
+        result: analysis,
+        context: active.context,
+      }).catch((error) => {
+        console.warn('Failed to save model scan log', error);
+        return undefined;
+      });
 
       rememberAnalysisDuration(Date.now() - startedAt);
       await active.onSuccess({
         mode: active.mode,
         photo: active.photo,
         analysis,
+        scanLogId,
         context: active.context,
       });
       setSession(null);
@@ -103,7 +115,7 @@ export function usePhotoAnalysisLauncher() {
       const detail = error instanceof Error ? error.message : String(error);
       console.warn('Food photo analysis failed', error);
       active.onError?.(error);
-      const isHostedAiError = detail.includes('Firebase AI') || detail.includes('Google Generative Language');
+      const isHostedAiError = detail.includes('Firebase AI');
       const message = isHostedAiError
         ? active.copy?.aiErrorMessage ?? 'Firebase AI error'
         : detail || 'The model could not analyze this photo. Please try again.';
